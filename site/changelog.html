@@ -442,7 +442,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="./diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-11-21">v0.5.8</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-11-25">v0.5.9</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -494,7 +494,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <h2 id="toc-title">On this page</h2>
    
   <ul class="collapse">
-  <li><a href="#v0.5.8" id="toc-v0.5.8" class="nav-link active" data-scroll-target="#v0.5.8">v0.5.8</a></li>
+  <li><a href="#v0.5.9" id="toc-v0.5.9" class="nav-link active" data-scroll-target="#v0.5.9">v0.5.9</a></li>
+  <li><a href="#v0.5.8" id="toc-v0.5.8" class="nav-link" data-scroll-target="#v0.5.8">v0.5.8</a></li>
   <li><a href="#v0.4.7" id="toc-v0.4.7" class="nav-link" data-scroll-target="#v0.4.7">v0.4.7</a></li>
   <li><a href="#v0.4.6" id="toc-v0.4.6" class="nav-link" data-scroll-target="#v0.4.6">v0.4.6</a></li>
   <li><a href="#v0.3.5" id="toc-v0.3.5" class="nav-link" data-scroll-target="#v0.3.5">v0.3.5</a></li>
@@ -526,12 +527,29 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 
 
 <p>This changelog is the repository's <a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">CHANGELOG.md</a>, rendered at build time.</p>
+<section id="v0.5.9" class="level1 changelog-version">
+<h1 class="changelog-version">v0.5.9</h1>
+<p><em>2026-11-25</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.5.9">GitHub</a></p>
+<p>No format change: caches made by 0.3.5 and later open as they are. A faster memoized call, and documentation corrections.</p>
+<section id="changed" class="level3">
+<h3 class="anchored" data-anchor-id="changed">Changed</h3>
+<ul>
+<li>A memoized call with positional arguments only, on a function decorated without <code>typed</code> or <code>ignore</code>, builds its key directly: a cache hit spends about 100 ns in the wrapper instead of about 400 (1.19 µs a hit against 1.50 on 3.14, on an Apple M5 Max). The key is the same tuple as before, so entries memoized by earlier versions are still found. Calls with keyword arguments build their key as before.</li>
+</ul>
+</section>
+<section id="documentation" class="level3">
+<h3 class="anchored" data-anchor-id="documentation">Documentation</h3>
+<ul>
+<li>Corrected: why a plain <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> slows past two or three worker processes is now measured, not guessed. The operating system serializes the shared lock every WAL read takes on the <code>-shm</code> file when several processes take it on one file: a loop that only takes and releases that lock falls the same way, and so do Python’s <code>sqlite3</code> module and diskcache’s plain <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. It’s severe on macOS; on an x86-64 Linux host a plain <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> keeps climbing and only bends past 4 processes. <a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> is still the answer (<code>bench/results/read-sentinel-2026-11-24.md</code>).</li>
+</ul>
+</section>
+</section>
 <section id="v0.5.8" class="level1 changelog-version">
 <h1 class="changelog-version">v0.5.8</h1>
 <p><em>2026-11-21</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.5.8">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are. One behavior change, for a child process forked at the wrong moment, and fixes from the same review as 0.4.7 that touch the engine’s core.</p>
-<section id="changed" class="level3">
-<h3 class="anchored" data-anchor-id="changed">Changed</h3>
+<section id="changed-1" class="level3">
+<h3 class="anchored" data-anchor-id="changed-1">Changed</h3>
 <ul>
 <li><strong>A child forked inside a transaction, or from inside a cache call that has its connection out, can’t use that cache at all.</strong> Every call on it in that child raises the new <a href="reference/ForkedInsideTransactionError.html#diskcache_oxide.ForkedInsideTransactionError" class="gdls-link gdls-code">ForkedInsideTransactionError</a>, a <code>RuntimeError</code>, at once, reads included, for the life of the process, on a <code>durable=True</code> handle too; <a href="reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> still works, other caches are unaffected, and on a <a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> only the shard involved is refused. Before, a child forked inside <code>with cache.transact():</code> could still read, and one forked from a pickle hook or a <code>decode</code> function reading a small value inside a call could read and write. Both were unsafe: such a child holds none of the file locks SQLite believes it holds, so once the parent closed, its reads went stale and its <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> calls returned <code>True</code> and were lost, with no error and nothing for <a href="reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> to find. Fork before or after the block, or start workers with <code>spawn</code> or <code>forkserver</code> (D-020; see <a href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/concurrency-and-forks.html#forking-from-inside-your-own-transaction">Concurrency and forks</a>). The child logs one warning on the <code>diskcache_oxide</code> logger naming the directories.</li>
 <li>A <a href="reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> lookup and a <code>durable=True</code> Django alias raise <a href="reference/ForkedInsideTransactionError.html#diskcache_oxide.ForkedInsideTransactionError" class="gdls-link gdls-code">ForkedInsideTransactionError</a> in such a child, where any other failed open hands out a <a href="reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and retries. No retry can help that child, and a silent <a href="reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> would hide a fork in the wrong place for the life of the worker.</li>
@@ -592,8 +610,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>A value holding a lone surrogate inside it, such as <code>{'q': '\ud800'}</code> (one can arrive in a JSON body and end up in a session), is now pickled under <code>pickle=True</code>, as diskcache stores it, instead of raising <code>UnicodeEncodeError</code> at <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>. Without pickle it still raises, and a lone surrogate in a top-level <code>str</code> still raises either way, as it does in diskcache. Values the serializer could already store are written exactly as before.</li>
 </ul>
 </section>
-<section id="documentation" class="level3">
-<h3 class="anchored" data-anchor-id="documentation">Documentation</h3>
+<section id="documentation-1" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-1">Documentation</h3>
 <ul>
 <li>An “Example apps” section: walkthroughs of the FastAPI example (<code>examples/webapp</code>) and the Django example (<code>examples/django</code>), file by file.</li>
 <li>The Django page has measured numbers: reads, writes, worker processes and threads against diskcache’s backend and Django’s own <code>FileBasedCache</code>, <code>DatabaseCache</code> and <code>LocMemCache</code> (<code>bench/django.py</code>), and why <a href="reference/DjangoCache.aget.html#diskcache_oxide.DjangoCache.aget" class="gdls-link gdls-code">aget</a> hops to a thread though the read is faster than the hop.</li>
@@ -617,8 +635,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><p>Windows on x86_64, with wheels for CPython 3.14, 3.14t, 3.15 and 3.15t. The API and the on-disk format are the same; caches made on macOS or Linux aren’t affected. Windows has no <code>fork()</code>, so the fork guarantees are Unix-only. Getting started has a new Windows section: an open cache’s directory can’t be deleted, new directories inherit their parent’s permissions, and a value file another program holds past about 50 ms of retries is left until <code>check(fix=True)</code> removes it, an hour after it was written. SQLite uses its own Win32 mutexes there (<code>_sqlite_mutex_status()</code> reports <code>'native'</code>).</p></li>
 </ul>
 </section>
-<section id="changed-1" class="level3">
-<h3 class="anchored" data-anchor-id="changed-1">Changed</h3>
+<section id="changed-2" class="level3">
+<h3 class="anchored" data-anchor-id="changed-2">Changed</h3>
 <ul>
 <li><p>The <a href="reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> protocol gained <a href="reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a>, so a hand-written fake checked with <code>isinstance(x, CacheLike)</code> needs it too.</p></li>
 <li><p>An explicit <a href="reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> can return less than it did, since background maintenance may have removed the rows first, and <a href="reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> and the write-ahead log’s size can change between calls.</p></li>
@@ -637,8 +655,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>iter(cache)</code> and <code>reversed(cache)</code> no longer sort the whole table for every page of keys. Without SQLite statistics, the planner read insertion order through the key index and sorted it, so walking a large cache took time in proportion to its size for every 512 keys (about 2 s for 200,000 entries on an M5 Max, now 22 ms); each page now seeks on the row id.</li>
 </ul>
 </section>
-<section id="documentation-1" class="level3">
-<h3 class="anchored" data-anchor-id="documentation-1">Documentation</h3>
+<section id="documentation-2" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-2">Documentation</h3>
 <ul>
 <li>An example app in <code>examples/webapp</code>: a FastAPI app with gunicorn, a background worker and Docker Compose, built the way the docs recommend, with tests that run it as real processes. Every page shows which cache reads served it.</li>
 <li>One recommended production setup throughout the docs: a durable <a href="reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> registry with <code>timeout=1.0</code> for data that can be rebuilt, and state (sessions, job claims, locks, queues) in plain caches opened directly, with eviction off, under one <code>/var/lib/my-app</code> directory. The Caches guide explains why state never goes through the registry.</li>
@@ -670,8 +688,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>retry=True</code> (keyword-only) on <a href="reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>, <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, <a href="reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a>, <a href="reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a>, <a href="reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop</a>, <a href="reference/Cache.touch.html#diskcache_oxide.Cache.touch" class="gdls-link gdls-code">touch</a>, <a href="reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a>, <a href="reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="gdls-link gdls-code">decr</a>, <a href="reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a>, <a href="reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull</a>, <a href="reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear</a> and <a href="reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="gdls-link gdls-code">evict</a>: this cache’s own <a href="reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> is retried until the call gets through, even on a <code>durable=True</code> handle; one raised by your code (a hook, a <code>clock</code>) is not. A retried <a href="reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a>, <a href="reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull</a>, <a href="reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear</a> or <a href="reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="gdls-link gdls-code">evict</a> returns everything it removed.</li>
 </ul>
 </section>
-<section id="changed-2" class="level3">
-<h3 class="anchored" data-anchor-id="changed-2">Changed</h3>
+<section id="changed-3" class="level3">
+<h3 class="anchored" data-anchor-id="changed-3">Changed</h3>
 <ul>
 <li>Iterating a cache is typed <code>Iterator[Key]</code> rather than <code>Iterator[str]</code>, since keys can now be other types; <code>iterkeys(prefix=...)</code> is still <code>Iterator[str]</code>. Type-checked code that treats every iterated key as a <code>str</code> needs a narrowing (<code>isinstance(key, str)</code>).</li>
 <li>The <code>TypeError</code> for a key of the wrong type now names the types that are accepted.</li>

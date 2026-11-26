@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "diskcache-oxide-core"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "getrandom",
  "libc",
@@ -97,7 +97,7 @@ dependencies = [
 
 [[package]]
 name = "diskcache-oxide-py"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "arc-swap",
  "base64",
