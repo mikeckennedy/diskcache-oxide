@@ -3,11 +3,9 @@
 This changelog is generated automatically from [GitHub Releases](https://github.com/mikeckennedy/diskcache-oxide/releases).
 
 
-# v0.5.9
+# v0.5.9 (unreleased)
 
-*2026-11-25* · [GitHub](https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.5.9)
-
-No format change: caches made by 0.3.5 and later open as they are. A faster memoized call, and documentation corrections.
+[GitHub](https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md)
 
 
 ### Changed
