@@ -34,6 +34,8 @@ MIB = 1024 * 1024
 CHUNK = MIB
 BACKENDS = ('oxide', 'diskcache')
 OPS = ('set bytes', 'get bytes', 'set read=True', 'get read=True')
+# The plan 35 prototype's streamed calls, at two chunk sizes (MiB); measured only on a build that has them.
+STREAM_OPS = ('set stream 1', 'set stream 4', 'get stream 1', 'get stream 4')
 
 
 def peak_bytes() -> int:
@@ -52,6 +54,12 @@ def open_cache(backend: str, directory: str) -> Any:
     return diskcache.Cache(directory, size_limit=64 * 1024 * MIB)
 
 
+def has_streaming() -> bool:
+    import diskcache_oxide
+
+    return hasattr(diskcache_oxide.Cache, 'stream_set')
+
+
 def child(backend: str, op: str, directory: str, source: str, size: int) -> None:
     """One operation, timed and measured; prints one JSON line."""
     with open_cache(backend, directory) as cache:
@@ -68,6 +76,23 @@ def child(backend: str, op: str, directory: str, source: str, size: int) -> None
             seconds = time.perf_counter() - start
             assert isinstance(value, bytes) and len(value) == size, 'get returned the wrong value'
             del value
+        elif op.startswith('set stream'):
+            chunk = int(op.split()[-1]) * MIB
+            with open(source, 'rb') as file:
+                before = peak_bytes()
+                start = time.perf_counter()
+                cache.stream_set('k', file, chunk=chunk)
+                seconds = time.perf_counter() - start
+        elif op.startswith('get stream'):
+            chunk = int(op.split()[-1]) * MIB
+            before = peak_bytes()
+            start = time.perf_counter()
+            reader = cache.stream_open('k')
+            total = 0
+            while data := reader.read(chunk):
+                total += len(data)
+            seconds = time.perf_counter() - start
+            assert total == size, 'the streamed read returned the wrong length'
         elif op == 'set read=True':
             with open(source, 'rb') as file:
                 before = peak_bytes()
@@ -98,7 +123,7 @@ def run_child(backend: str, op: str, directory: str, source: str, size: int) -> 
 
 def store(backend: str, directory: str, source: str, how: str) -> None:
     """Puts the value in place for a get, in its own process, so the get's child starts clean."""
-    op = 'set bytes' if how == 'bytes' else 'set read=True'
+    op = 'set bytes' if how == 'bytes' or backend == 'oxide' else 'set read=True'
     result = run_child(backend, op, directory, source, os.path.getsize(source))
     if 'error' in result:
         raise RuntimeError(f'{backend} could not store the value for a get: {result["error"]}')
@@ -115,8 +140,10 @@ def measure(sizes: list[int], rounds: int) -> dict[str, Any]:
                     out.write(os.urandom(MIB))
             for round_no in range(rounds):
                 for backend in BACKENDS:
-                    for op in OPS:
+                    for op in OPS + STREAM_OPS:
                         if backend == 'oxide' and 'read=True' in op:
+                            continue
+                        if 'stream' in op and (backend != 'oxide' or not has_streaming()):
                             continue
                         directory = os.path.join(tmp, f'{backend}-{op.replace(" ", "-")}-{round_no}')
                         if op.startswith('get'):
@@ -135,7 +162,7 @@ def table(results: dict[str, Any], sizes: list[int]) -> str:
     ]
     for size_mib in sizes:
         for backend in BACKENDS:
-            for op in OPS:
+            for op in OPS + STREAM_OPS:
                 runs = results.get(f'{size_mib}|{backend}|{op}')
                 if not runs:
                     continue
