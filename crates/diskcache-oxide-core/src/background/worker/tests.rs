@@ -244,17 +244,21 @@ fn the_thread_stops_for_a_fork_and_comes_back_after() {
     store.release_handle();
 }
 
-/// Rows written while this thread holds a pending fork: through a connection of its own, since the
-/// store's calls wait for the fork.
+/// A row written while this thread holds a pending fork: through a connection of its own, since the
+/// store's calls wait for the fork. Counted in `state` as a store's write is, so `len` is 1 until the
+/// row is swept: without that, `len` reads 0 before any sweep and -1 after one.
 fn expired_rows_behind_the_fork(store: &Store) {
     let conn = crate::open::connect(store.directory(), T).unwrap();
     let then = wall_now() - 60.0;
+    conn.execute_batch("BEGIN IMMEDIATE").unwrap();
     conn.execute(
         "INSERT INTO cache (key_type, key, mode, value, filename, size, store_time, expire_time, store_seq, tag_type)
          VALUES (1, 'behind', 4, x'00', NULL, 1, ?1, ?1, 1000000, 0)",
         [then],
     )
     .unwrap();
+    conn.execute("UPDATE state SET count = count + 1, size = size + 1 WHERE only = 1", []).unwrap();
+    conn.execute_batch("COMMIT").unwrap();
 }
 
 #[test]
