@@ -101,14 +101,13 @@ In roughly this order:
 - **`Deque` and `Index`, until someone asks.** If you need one, open an issue. An `Index` is only as general as the key types, and both default to a temporary directory, which diskcache-oxide doesn't do.
 - **`disk=` and `Disk` subclasses.** A Python class on every read and write would undo the Rust engine; `serializer=` and `register_type()` cover what people used them for.
 - **Pickled keys.** Keys are never pickled, so listing keys never runs pickle and a key's identity doesn't depend on pickle's bytes.
-- **`read=True` and `read()`** (streaming a file in and out). Folded into the large-file cache idea below.
 - **Persisted statistics.** `stats()` counts per process, in memory, because diskcache's persisted counters make every `get` a write.
 
 ## Further out
 
 Ideas being considered, not yet committed to:
 
-- **A large-file cache**, handing out an open file rather than a path, which is where diskcache's `read=True` would fit.
+- **Handing out a value file's path**, for code that needs a real file on disk (`sendfile`, a subprocess, `mmap`). [`read=True` and `read()`](large-values.qmd) stream a value in and out today; a path would have to stay valid while the cache evicts, which is the part still being designed.
 - **Encryption at rest**, if a real need appears: SQLCipher for the database, authenticated encryption for spill files.
 
 ## Non-goals

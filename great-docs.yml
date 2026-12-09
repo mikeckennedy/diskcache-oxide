@@ -72,6 +72,7 @@ user_guide:
   - section: "Core Features"
     contents:
       - serialization.qmd
+      - large-values.qmd
       - null-cache.qmd
       - caches.qmd
       - fanoutcache.qmd
@@ -121,13 +122,17 @@ authors:
 reference:
   title: "API Reference"
   desc: >-
-    The public API of diskcache-oxide: Cache, FanoutCache, NullCache, the CacheLike, TransactionalCacheLike and ShardedCacheLike protocols,
+    The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and StreamingCacheLike protocols,
     the Caches registry, exceptions, types and serialization, memoize, the coordination recipes, and SQLite utilities.
   sections:
     - title: Cache
       desc: "Disk-backed cache backed by SQLite, shared safely across threads and processes."
       contents:
         - Cache
+    - title: Large values
+      desc: "The stream cache.read(key) returns, for a value read in pieces instead of all at once."
+      contents:
+        - ValueReader
     - title: FanoutCache
       desc: "A cache sharded over several SQLite databases, so writers in many processes stop queueing on one write lock."
       contents:
@@ -139,6 +144,7 @@ reference:
         - CacheLike
         - TransactionalCacheLike
         - ShardedCacheLike
+        - StreamingCacheLike
     - title: DjangoCache
       desc: "diskcache-oxide as a Django cache backend: 'BACKEND': 'diskcache_oxide.DjangoCache'."
       contents:

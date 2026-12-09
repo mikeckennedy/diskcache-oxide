@@ -137,3 +137,20 @@ pub const MODE_JSON: i64 = 4;
 pub const MODE_PICKLE: i64 = 5;
 pub const MODE_INT: i64 = 6;
 pub const MODE_REAL: i64 = 7;
+/// Added to one of the modes 1 to 5 (so 9 to 13): the value compressed as one zstd frame (0.6.10).
+/// Only ever in a value file, whose row keeps the value's own length in `value`; builds before it
+/// refuse the mode and leave the row alone. 8 itself, 14 and 15 are no mode at all.
+pub const MODE_PACKED: i64 = 8;
+
+/// The mode of a compressed value whose own mode is `inner`, if a value of that mode can be
+/// compressed: the opaque-bytes modes, 1 to 5.
+#[must_use]
+pub const fn packed(inner: i64) -> Option<i64> {
+    if inner >= MODE_STR && inner <= MODE_PICKLE { Some(MODE_PACKED | inner) } else { None }
+}
+
+/// The value's own mode if `mode` is a compressed value's (9 to 13), else `None`.
+#[must_use]
+pub const fn unpacked(mode: i64) -> Option<i64> {
+    if mode > MODE_PACKED && mode <= (MODE_PACKED | MODE_PICKLE) { Some(mode & !MODE_PACKED) } else { None }
+}

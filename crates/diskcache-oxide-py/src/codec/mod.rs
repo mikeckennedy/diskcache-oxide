@@ -59,6 +59,9 @@ impl Mode {
             5 => Self::Pickle,
             6 => Self::Int,
             7 => Self::Float,
+            // A compressed value's mode is its own plus 8: the core inflates it, and it decodes
+            // (and is refused) as what it is.
+            9..=13 => return Self::from_column(mode - 8),
             _ => return None,
         })
     }
@@ -221,8 +224,10 @@ impl Codec {
         }
     }
 
-    /// Decodes a row's value. A mode-5 row raises `UnsafeValueError` unless `pickle`; a row that
-    /// can't be decoded (unknown mode, wrong storage class, malformed bytes) raises `CorruptValueError`.
+    /// Decodes a row's value. A mode-5 row raises `UnsafeValueError` unless `pickle`; a row in a mode
+    /// this build doesn't know raises `ForeignValueError` (a later release's value, left for a build
+    /// that can read it); a row that can't be decoded (wrong storage class, malformed bytes) raises
+    /// `CorruptValueError`. A compressed value (modes 9 to 13) arrives here inflated by the core.
     pub fn decode(&self, py: Python<'_>, mode: i64, stored: Stored<'_>) -> PyResult<Py<PyAny>> {
         let Some(mode) = Mode::from_column(mode) else {
             return Err(ForeignValueError::new_err(format!("unknown value mode {mode}")));

@@ -17,7 +17,7 @@ use crate::schema::{
     CREATE, DB_FILENAME, DEFAULT_CULL_LIMIT, DEFAULT_SIZE_LIMIT, EvictionPolicy, FORMAT_VERSION, MIN_SIZE_LIMIT,
 };
 use crate::{Error, Result};
-use crate::{lockwait, sqlite};
+use crate::{compress, lockwait, sqlite};
 
 /// Settings a caller passed explicitly. `None` keeps whatever is stored (or the default for a new
 /// cache), so a reopen that doesn't mention a setting never overwrites another opener's value.
@@ -26,6 +26,11 @@ pub struct Requested {
     pub size_limit: Option<i64>,
     pub cull_limit: Option<i64>,
     pub eviction_policy: Option<EvictionPolicy>,
+    /// The level streamed values are compressed at, [`compress::MIN_LEVEL`] to
+    /// [`compress::MAX_LEVEL`], or 0 for never.
+    pub compress: Option<i32>,
+    /// Whether a plain write of a large `bytes` value is compressed too, at that level.
+    pub compress_all: Option<bool>,
 }
 
 /// The persisted limits in effect after opening. Write paths read the policy inside their own
@@ -35,6 +40,10 @@ pub struct Limits {
     pub size_limit: i64,
     pub cull_limit: i64,
     pub eviction_policy: EvictionPolicy,
+    /// See [`Requested::compress`]. Unlike the limits, a handle writes by the copy it read when it
+    /// opened or last asked: the choice is made before a write takes any lock.
+    pub compress: i32,
+    pub compress_all: bool,
 }
 
 impl Requested {
@@ -51,6 +60,15 @@ impl Requested {
             && limit < 0
         {
             return Err(Error::InvalidSetting(format!("cull_limit must not be negative, got {limit}")));
+        }
+        if let Some(level) = self.compress
+            && !(0..=compress::MAX_LEVEL).contains(&level)
+        {
+            return Err(Error::InvalidSetting(format!(
+                "compress must be a level from {} to {}, or 0 for off, got {level}",
+                compress::MIN_LEVEL,
+                compress::MAX_LEVEL
+            )));
         }
         Ok(())
     }
@@ -306,31 +324,94 @@ pub fn prepare_creating(
     check_role(&database_path(conn), role, read_role(conn, timeout)?)?;
 
     let stored = read_limits(conn, timeout)?;
-    let wanted = Limits {
-        size_limit: requested.size_limit.unwrap_or(stored.size_limit),
-        cull_limit: requested.cull_limit.unwrap_or(stored.cull_limit),
-        eviction_policy: requested.eviction_policy.unwrap_or(stored.eviction_policy),
-    };
+    let wanted = requested.over(stored);
     if wanted != stored {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(sqlite)?;
-        tx.execute(
-            "UPDATE state SET size_limit = ?1, cull_limit = ?2, eviction_policy = ?3 WHERE only = 1",
-            (wanted.size_limit, wanted.cull_limit, wanted.eviction_policy.code()),
-        )
-        .map_err(sqlite)?;
+        store_limits(&tx, wanted, stored, timeout)?;
         tx.commit().map_err(sqlite)?;
     }
     Ok(wanted)
 }
 
-/// Reads the persisted limits.
+impl Requested {
+    /// The settings in effect once this request is applied over `stored`.
+    #[must_use]
+    pub fn over(&self, stored: Limits) -> Limits {
+        Limits {
+            size_limit: self.size_limit.unwrap_or(stored.size_limit),
+            cull_limit: self.cull_limit.unwrap_or(stored.cull_limit),
+            eviction_policy: self.eviction_policy.unwrap_or(stored.eviction_policy),
+            compress: self.compress.unwrap_or(stored.compress),
+            compress_all: self.compress_all.unwrap_or(stored.compress_all),
+        }
+    }
+}
+
+/// The `settings` rows that hold the compression level and whether plain writes compress too.
+/// Rows, not `state` columns, so the schema is what 0.5 made: a build from before them never reads
+/// either name. A database with no such row uses the default, so opening one writes nothing.
+const COMPRESS_SETTING: &str = "compress";
+const COMPRESS_ALL_SETTING: &str = "compress_all";
+
+const UPSERT_SETTING: &str = "INSERT INTO settings (name, value) VALUES (?1, ?2)
+                               ON CONFLICT (name) DO UPDATE SET value = excluded.value";
+
+/// Persists what differs between `wanted` and `stored`, inside the caller's write transaction.
+pub(crate) fn store_limits(tx: &Connection, wanted: Limits, stored: Limits, timeout: Duration) -> Result<()> {
+    let sqlite = |e| Error::from_sqlite(e, timeout);
+    if (wanted.size_limit, wanted.cull_limit, wanted.eviction_policy)
+        != (stored.size_limit, stored.cull_limit, stored.eviction_policy)
+    {
+        tx.execute(
+            "UPDATE state SET size_limit = ?1, cull_limit = ?2, eviction_policy = ?3 WHERE only = 1",
+            (wanted.size_limit, wanted.cull_limit, wanted.eviction_policy.code()),
+        )
+        .map_err(sqlite)?;
+    }
+    if wanted.compress != stored.compress {
+        tx.execute(UPSERT_SETTING, (COMPRESS_SETTING, wanted.compress)).map_err(sqlite)?;
+    }
+    if wanted.compress_all != stored.compress_all {
+        tx.execute(UPSERT_SETTING, (COMPRESS_ALL_SETTING, i64::from(wanted.compress_all))).map_err(sqlite)?;
+    }
+    Ok(())
+}
+
+/// Reads the persisted limits and compression settings.
 pub fn read_limits(conn: &Connection, timeout: Duration) -> Result<Limits> {
+    let sqlite = |e| Error::from_sqlite(e, timeout);
     let (size_limit, cull_limit, policy): (i64, i64, i64) = conn
         .query_row("SELECT size_limit, cull_limit, eviction_policy FROM state WHERE only = 1", [], |row| {
             Ok((row.get(0)?, row.get(1)?, row.get(2)?))
         })
-        .map_err(|e| Error::from_sqlite(e, timeout))?;
-    Ok(Limits { size_limit, cull_limit, eviction_policy: EvictionPolicy::try_from(policy)? })
+        .map_err(sqlite)?;
+    // A missing row is the default, and so is one that holds anything but what this build writes
+    // (a damaged page, a hand, a later build's idea): a setting must never keep a cache from opening.
+    let (mut level, mut all) = (compress::DEFAULT_LEVEL, false);
+    let mut stmt = conn
+        .prepare_cached("SELECT name, value FROM settings WHERE name IN ('compress', 'compress_all')")
+        .map_err(sqlite)?;
+    let mut rows = stmt.query([]).map_err(sqlite)?;
+    while let Some(row) = rows.next().map_err(sqlite)? {
+        let (name, value) = (row.get_ref(0).map_err(sqlite)?, row.get_ref(1).map_err(sqlite)?);
+        let rusqlite::types::ValueRef::Integer(value) = value else { continue };
+        match name.as_str().unwrap_or_default() {
+            COMPRESS_SETTING => {
+                if let Some(stored) = i32::try_from(value).ok().filter(|n| (0..=compress::MAX_LEVEL).contains(n)) {
+                    level = stored;
+                }
+            }
+            COMPRESS_ALL_SETTING if value == 0 || value == 1 => all = value == 1,
+            _ => {}
+        }
+    }
+    Ok(Limits {
+        size_limit,
+        cull_limit,
+        eviction_policy: EvictionPolicy::try_from(policy)?,
+        compress: level,
+        compress_all: all,
+    })
 }
 
 /// Switches to WAL only if the database isn't in WAL mode already, then verifies it (WAL is
@@ -411,7 +492,9 @@ mod tests {
             Limits {
                 size_limit: DEFAULT_SIZE_LIMIT,
                 cull_limit: DEFAULT_CULL_LIMIT,
-                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored
+                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored,
+                compress: compress::DEFAULT_LEVEL,
+                compress_all: false,
             }
         );
         let mode: String = conn.query_row("PRAGMA journal_mode", [], |r| r.get(0)).unwrap();
@@ -439,7 +522,8 @@ mod tests {
     #[test]
     fn reopening_with_the_same_or_no_settings_writes_nothing() {
         let tmp = TempDir::new("open-nowrite");
-        let requested = Requested { size_limit: Some(5 << 20), cull_limit: Some(3), eviction_policy: None };
+        let requested =
+            Requested { size_limit: Some(5 << 20), cull_limit: Some(3), eviction_policy: None, ..Requested::default() };
         drop(open(tmp.path(), requested));
 
         let peer = connect(tmp.path(), T).unwrap();
@@ -452,7 +536,9 @@ mod tests {
             Limits {
                 size_limit: 5 << 20,
                 cull_limit: 3,
-                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored
+                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored,
+                compress: compress::DEFAULT_LEVEL,
+                compress_all: false,
             }
         );
         assert_eq!(unspecified_limits, limits, "None keeps the stored values");
@@ -464,17 +550,112 @@ mod tests {
         drop(open(tmp.path(), Requested::default()));
         let peer = connect(tmp.path(), T).unwrap();
         let before = data_version(&peer);
-        let (_conn, limits) =
-            open(tmp.path(), Requested { size_limit: Some(2 << 20), cull_limit: None, eviction_policy: None });
+        let (_conn, limits) = open(
+            tmp.path(),
+            Requested { size_limit: Some(2 << 20), cull_limit: None, eviction_policy: None, ..Requested::default() },
+        );
         assert_ne!(data_version(&peer), before);
         assert_eq!(
             limits,
             Limits {
                 size_limit: 2 << 20,
                 cull_limit: DEFAULT_CULL_LIMIT,
-                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored
+                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored,
+                compress: compress::DEFAULT_LEVEL,
+                compress_all: false,
             }
         );
+    }
+
+    fn compression_rows(conn: &Connection) -> Vec<(String, i64)> {
+        let mut stmt =
+            conn.prepare("SELECT name, value FROM settings WHERE name LIKE 'compress%' ORDER BY name").unwrap();
+        stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?))).unwrap().map(Result::unwrap).collect()
+    }
+
+    #[test]
+    fn the_compression_settings_have_no_row_until_one_is_asked_for() {
+        let tmp = TempDir::new("open-compress-rows");
+        let (conn, limits) = open(tmp.path(), Requested::default());
+        assert_eq!((limits.compress, limits.compress_all), (compress::DEFAULT_LEVEL, false));
+        assert_eq!(compression_rows(&conn), []);
+
+        // Asking for the default by name is no change either: the database stays as 0.5 made it.
+        let peer = connect(tmp.path(), T).unwrap();
+        let before = data_version(&peer);
+        let named =
+            Requested { compress: Some(compress::DEFAULT_LEVEL), compress_all: Some(false), ..Requested::default() };
+        let (_conn, limits) = open(tmp.path(), named);
+        assert_eq!((limits.compress, limits.compress_all), (compress::DEFAULT_LEVEL, false));
+        assert_eq!(data_version(&peer), before);
+        assert_eq!(compression_rows(&conn), []);
+    }
+
+    #[test]
+    fn the_compression_settings_persist_and_a_reopen_that_names_none_writes_nothing() {
+        let tmp = TempDir::new("open-compress");
+        let asked = Requested { compress: Some(0), compress_all: Some(true), ..Requested::default() };
+        let (conn, limits) = open(tmp.path(), asked);
+        assert_eq!((limits.compress, limits.compress_all), (0, true));
+        assert_eq!(compression_rows(&conn), [("compress".to_owned(), 0), ("compress_all".to_owned(), 1)]);
+
+        let peer = connect(tmp.path(), T).unwrap();
+        let before = data_version(&peer);
+        let (_again, same) = open(tmp.path(), asked);
+        let (_unnamed, kept) = open(tmp.path(), Requested::default());
+        assert_eq!(data_version(&peer), before, "an unchanged reopen must not write");
+        assert_eq!((same, kept), (limits, limits));
+
+        // One changed: only it is written, and the limits are left alone.
+        let (_conn, changed) = open(tmp.path(), Requested { compress: Some(9), ..Requested::default() });
+        assert_ne!(data_version(&peer), before);
+        assert_eq!(changed, Limits { compress: 9, ..limits });
+        assert_eq!(compression_rows(&conn), [("compress".to_owned(), 9), ("compress_all".to_owned(), 1)]);
+    }
+
+    #[test]
+    fn a_level_outside_zero_to_nine_is_rejected_before_anything_is_written() {
+        let tmp = TempDir::new("open-compress-range");
+        ensure_directory(tmp.path()).unwrap();
+        let mut conn = connect(tmp.path(), T).unwrap();
+        for level in [-1, compress::MAX_LEVEL + 1, 22, i32::MAX, i32::MIN] {
+            let asked = Requested { compress: Some(level), ..Requested::default() };
+            let err = prepare(&mut conn, asked, Role::Plain, T).unwrap_err();
+            assert!(matches!(err, Error::InvalidSetting(_)), "{level}: {err:?}");
+        }
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(version, 0, "a refused setting must not create the database");
+        for level in [0, compress::MIN_LEVEL, compress::MAX_LEVEL] {
+            let asked = Requested { compress: Some(level), ..Requested::default() };
+            assert_eq!(prepare(&mut conn, asked, Role::Plain, T).unwrap().compress, level);
+        }
+    }
+
+    #[test]
+    fn a_compression_row_this_build_would_never_write_reads_as_the_default() {
+        let tmp = TempDir::new("open-compress-odd");
+        let (conn, _) = open(tmp.path(), Requested::default());
+        let odd: [(&str, rusqlite::types::Value); 6] = [
+            ("compress", 10.into()),
+            ("compress", (-1).into()),
+            ("compress", i64::MAX.into()),
+            ("compress", "3".to_owned().into()),
+            ("compress_all", 2.into()),
+            ("compress_all", vec![1_u8].into()),
+        ];
+        for (name, value) in odd {
+            conn.execute(UPSERT_SETTING, (name, &value)).unwrap();
+            let limits = read_limits(&conn, T).unwrap_or_else(|e| panic!("{name} = {value:?}: {e:?}"));
+            assert_eq!((limits.compress, limits.compress_all), (compress::DEFAULT_LEVEL, false), "{name} = {value:?}");
+            conn.execute("DELETE FROM settings WHERE name = ?1", [name]).unwrap();
+        }
+        // And opening such a database doesn't rewrite the row: it isn't ours to repair unasked.
+        conn.execute(UPSERT_SETTING, ("compress", 10)).unwrap();
+        let peer = connect(tmp.path(), T).unwrap();
+        let before = data_version(&peer);
+        let (_conn, limits) = open(tmp.path(), Requested::default());
+        assert_eq!(limits.compress, compress::DEFAULT_LEVEL);
+        assert_eq!(data_version(&peer), before);
     }
 
     #[test]
@@ -497,7 +678,12 @@ mod tests {
         let mut conn = connect(tmp.path(), T).unwrap();
         let err = prepare(
             &mut conn,
-            Requested { size_limit: Some(MIN_SIZE_LIMIT - 1), cull_limit: None, eviction_policy: None },
+            Requested {
+                size_limit: Some(MIN_SIZE_LIMIT - 1),
+                cull_limit: None,
+                eviction_policy: None,
+                ..Requested::default()
+            },
             Role::Plain,
             T,
         )
@@ -506,7 +692,12 @@ mod tests {
         assert!(
             prepare(
                 &mut conn,
-                Requested { size_limit: Some(MIN_SIZE_LIMIT), cull_limit: None, eviction_policy: None },
+                Requested {
+                    size_limit: Some(MIN_SIZE_LIMIT),
+                    cull_limit: None,
+                    eviction_policy: None,
+                    ..Requested::default()
+                },
                 Role::Plain,
                 T
             )
@@ -524,7 +715,7 @@ mod tests {
         let mut conn = connect(tmp.path(), T).unwrap();
         let err = prepare(
             &mut conn,
-            Requested { size_limit: Some(9 << 20), cull_limit: None, eviction_policy: None },
+            Requested { size_limit: Some(9 << 20), cull_limit: None, eviction_policy: None, ..Requested::default() },
             Role::Plain,
             T,
         )
@@ -698,9 +889,15 @@ mod tests {
         ];
         for (dir, role, says) in cases {
             // With and without explicit settings: neither may write.
-            for requested in
-                [Requested::default(), Requested { size_limit: Some(9 << 20), cull_limit: None, eviction_policy: None }]
-            {
+            for requested in [
+                Requested::default(),
+                Requested {
+                    size_limit: Some(9 << 20),
+                    cull_limit: None,
+                    eviction_policy: None,
+                    ..Requested::default()
+                },
+            ] {
                 let err = prepare(&mut connect(dir, T).unwrap(), requested, role, T).unwrap_err();
                 assert!(matches!(err, Error::RoleMismatch { .. }), "{err:?}");
                 assert!(err.to_string().contains(says), "{err}");

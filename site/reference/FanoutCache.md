@@ -15,6 +15,8 @@ FanoutCache(
     size_limit=None,
     cull_limit=None,
     eviction_policy=None,
+    compress=None,
+    compress_all=None,
     serializer="msgpack",
     pickle=False,
     types=None,
@@ -60,6 +62,12 @@ The disk budget in bytes for the whole cache, split evenly (floored) across the 
 As for [Cache](Cache.md#diskcache_oxide.Cache), per shard.
 
 `eviction_policy: Optional[Literal[``"least-recently-stored", `<span class="st">`"none"``]]`</span>` = None`  
+As for [Cache](Cache.md#diskcache_oxide.Cache), on every shard.
+
+`compress: Optional[int | bool] = None`  
+As for [Cache](Cache.md#diskcache_oxide.Cache), on every shard.
+
+`compress_all: Optional[bool] = None`  
 As for [Cache](Cache.md#diskcache_oxide.Cache), on every shard.
 
 `serializer: str = ``"msgpack"`  

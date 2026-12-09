@@ -572,7 +572,11 @@ def test_random_garbage_is_corrupt_or_decodes(mode: int) -> None:
 def test_specific_corrupt_rows() -> None:
     for mode, payload in [
         (0, b'x'),
-        (8, b'x'),
+        (8, b'x'),  # 8 marks a compressed value on modes 1 to 5; alone, and on 6 and 7, it is no mode.
+        (14, b'x'),
+        (15, 1),
+        (16, b'x'),
+        (10, 1),  # Compressed `bytes` reaches the codec inflated, so only as bytes.
         (-1, 1),
         (RAW_STR, b'\xff'),
         (NATIVE_INT, b'1'),

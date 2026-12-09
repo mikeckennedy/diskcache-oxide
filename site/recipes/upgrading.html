@@ -479,7 +479,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.5.9</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.10</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -511,7 +511,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="26" data-forks="0"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -715,6 +715,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
   <li><a href="#while-old-and-new-workers-both-run" id="toc-while-old-and-new-workers-both-run" class="nav-link" data-scroll-target="#while-old-and-new-workers-both-run">While old and new workers both run</a></li>
   <li><a href="#cleaning-up-the-old-cache" id="toc-cleaning-up-the-old-cache" class="nav-link" data-scroll-target="#cleaning-up-the-old-cache">Cleaning up the old cache</a></li>
   <li><a href="#state-that-isnt-really-cache" id="toc-state-that-isnt-really-cache" class="nav-link" data-scroll-target="#state-that-isnt-really-cache">State that isn’t really cache</a></li>
+  <li><a href="#a-release-that-adds-a-kind-of-value-0.6.10" id="toc-a-release-that-adds-a-kind-of-value-0.6.10" class="nav-link" data-scroll-target="#a-release-that-adds-a-kind-of-value-0.6.10">A release that adds a kind of value: 0.6.10</a></li>
   <li><a href="#things-to-know" id="toc-things-to-know" class="nav-link" data-scroll-target="#things-to-know">Things to know</a></li>
   </ul>
 </nav>
@@ -851,6 +852,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong><a href="../recipes/sessions.html">Sessions</a>.</strong> Everyone is logged out. Upgrade at a quiet hour, or tell users ahead of time. During a rolling deploy, a user who lands on a new worker looks logged out, and after signing in again can bounce back to an old worker where that session doesn’t exist. If your app keeps sessions in the cache, stop the old workers before starting the new ones.</li>
 <li><strong><a href="../recipes/run-once.html">Job claims</a>, rate limits and <a href="../recipes/single-use-keys.html">single-use keys</a>.</strong> These expire on their own anyway. After the upgrade, a claimed job may run again and a client’s rate limit starts over. A one-time token issued before the upgrade stops working, so a password reset link from just before the deploy has to be requested again.</li>
 </ul>
+</section>
+<section id="a-release-that-adds-a-kind-of-value-0.6.10" class="level1">
+<h1>A release that adds a kind of value: 0.6.10</h1>
+<p>Not every change to what’s on disk is a new format. 0.6.10 adds compressed values (see <a href="../user-guide/large-values.html">Large values</a>) inside format 3: it opens the caches 0.3.5 to 0.5.8 made, warm, with no subdirectory and no warning, and old and new workers share the one cache through a rolling deploy.</p>
+<p>What an older worker can’t do is read a value 0.6.10 stored compressed. It raises <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> for that key (a miss under <code>on_decode_error='miss'</code> or <code>durable=True</code>), leaves the entry as it is, and still deletes, overwrites, expires and evicts it correctly, so nothing is damaged and nothing leaks. And 0.6.10 only compresses when you use something new: a value stored from a file or an iterable with <code>read=True</code>, <code>compress_all=True</code>, or <code>compress=</code> on a call. Code that worked on 0.5.8 writes nothing an older worker can’t read.</p>
+<p>So upgrade every worker first, then start using the new calls. If new code has to go out while old workers are still running, have every new worker open the cache with <code>compress=False</code> until they’re gone, and don’t pass <code>compress=</code> on a call meanwhile. The setting is stored in the cache, so dropping the argument afterwards leaves it off: turn it back on by opening with <code>compress=3</code>, which each worker picks up as it restarts (a running worker keeps the setting it read when it first opened the cache).</p>
 </section>
 <section id="things-to-know" class="level1">
 <h1>Things to know</h1>

@@ -18,14 +18,14 @@ use diskcache_oxide_core::key::{Key, OwnedKey};
 use diskcache_oxide_core::layout::{self, Redirect};
 use diskcache_oxide_core::maintenance::{Cursor, Interrupted, Order, Snapshot};
 use diskcache_oxide_core::open::{Requested, Role};
-use diskcache_oxide_core::ops::{Hit, Number, Pop, Value, Version, VersionDelete};
+use diskcache_oxide_core::ops::{Decode, Hit, Number, Pop, Value, Version, VersionDelete};
 use diskcache_oxide_core::queue::{QueueRange, Side};
 use diskcache_oxide_core::rows::Tag;
-use diskcache_oxide_core::schema::{DEFAULT_SIZE_LIMIT, EvictionPolicy, FORMAT_VERSION};
+use diskcache_oxide_core::schema::{DEFAULT_SIZE_LIMIT, EvictionPolicy, FORMAT_VERSION, MODE_BYTES, unpacked};
 use diskcache_oxide_core::store::{
     DEFAULT_CACHE_PAGES, DEFAULT_MAX_CONNECTIONS, DEFAULT_WAL_SIZE_LIMIT, HeldTransaction, OpenOptions, Store,
 };
-use diskcache_oxide_core::{Error, ValueRef, gate, lockwait, spill};
+use diskcache_oxide_core::{Error, ValueRef, compress, gate, lockwait, spill};
 use pyo3::PyTraverseError;
 use pyo3::exceptions::{
     PyException, PyKeyError, PyMemoryError, PyOSError, PyOverflowError, PyRecursionError, PyRuntimeError,
@@ -34,7 +34,7 @@ use pyo3::exceptions::{
 use pyo3::gc::PyVisit;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyBool, PyFloat, PyInt, PyString, PyTuple};
+use pyo3::types::{PyBool, PyBytes, PyFloat, PyInt, PyString, PyTuple};
 
 use crate::codec::{self, Codec, Payload, Serializer, TypeRegistry};
 use crate::durable::{Failures, Op};
@@ -42,6 +42,8 @@ use crate::to_py_err;
 
 mod fanout;
 pub(crate) use fanout::{_open_fanout_keeping_stored, FanoutCache};
+mod stream;
+pub use stream::ValueReader;
 
 /// A disk cache backed by SQLite, shared safely across threads and processes.
 #[pyclass(frozen, module = "diskcache_oxide")]
@@ -97,6 +99,8 @@ impl Cache {
         size_limit = None,
         cull_limit = None,
         eviction_policy = None,
+        compress = None,
+        compress_all = None,
         serializer = "msgpack",
         pickle = false,
         types = None,
@@ -117,6 +121,8 @@ impl Cache {
         size_limit: Option<&Bound<'_, PyAny>>,
         cull_limit: Option<&Bound<'_, PyAny>>,
         eviction_policy: Option<&str>,
+        compress: Option<&Bound<'_, PyAny>>,
+        compress_all: Option<bool>,
         serializer: &str,
         pickle: bool,
         types: Option<Py<TypeRegistry>>,
@@ -150,6 +156,8 @@ impl Cache {
             size_limit,
             cull_limit,
             eviction_policy,
+            compress,
+            compress_all,
             serializer,
             max_connections,
             sqlite_cache_size,
@@ -220,6 +228,19 @@ impl Cache {
     #[getter]
     fn eviction_policy(&self) -> &'static str {
         self.handle.store.cached_limits().eviction_policy.name()
+    }
+
+    /// The zstd level a value file is compressed at, 0 for none, as this handle last saw it stored.
+    #[getter]
+    fn compress(&self) -> i32 {
+        self.handle.store.cached_limits().compress
+    }
+
+    /// Whether a large `bytes` value passed whole is compressed too, not only one stored from a
+    /// source, as this handle last saw it stored.
+    #[getter]
+    fn compress_all(&self) -> bool {
+        self.handle.store.cached_limits().compress_all
     }
 
     /// Always True for a real cache (a `NullCache` is False).
@@ -340,8 +361,8 @@ impl Cache {
         Ok(self.handle.store.stats().take(enable, reset))
     }
 
-    /// Reads `size_limit`, `cull_limit` or `eviction_policy` as stored now, or with `value` persists
-    /// it (validated as the constructor does) and returns it.
+    /// Reads `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
+    /// now, or with `value` persists it (validated as the constructor does) and returns it.
     #[pyo3(signature = (key, value = None, update = true))]
     fn reset(&self, py: Python<'_>, key: &str, value: Option<&Bound<'_, PyAny>>, update: bool) -> PyResult<Py<PyAny>> {
         let which = ResetLimit::parse(key, value, update)?;
@@ -361,12 +382,14 @@ impl Cache {
 
     // -- reads --------------------------------------------------------------------------------
 
-    #[pyo3(signature = (key, default = None, *, expire_time = false, tag = false, retry = false))]
+    #[pyo3(signature = (key, default = None, *, read = false, expire_time = false, tag = false, retry = false))]
+    #[allow(clippy::too_many_arguments, clippy::fn_params_excessive_bools)] // diskcache's signature.
     fn get(
         &self,
         py: Python<'_>,
         key: &Bound<'_, PyAny>,
         default: Option<Py<PyAny>>,
+        read: bool,
         expire_time: bool,
         tag: bool,
         retry: bool,
@@ -374,8 +397,20 @@ impl Cache {
         let k = codec::key::encode_key(key)?;
         let wants = Wants { expire_time, tag };
         retrying(py, retry, || {
-            self.config.get(py, &self.handle, k.key(), default.as_ref().map(|d| d.clone_ref(py)), wants)
+            let default = default.as_ref().map(|d| d.clone_ref(py));
+            if read {
+                self.config.get_reader(py, &self.handle, k.key(), default, wants)
+            } else {
+                self.config.get(py, &self.handle, k.key(), default, wants)
+            }
         })
+    }
+
+    /// A reader over the `bytes` value of `key`; `KeyError` if it's missing.
+    #[pyo3(signature = (key, *, retry = false))]
+    fn read(&self, py: Python<'_>, key: &Bound<'_, PyAny>, retry: bool) -> PyResult<Py<PyAny>> {
+        let k = codec::key::encode_key(key)?;
+        retrying(py, retry, || self.config.read_reader(py, &self.handle, key, k.key()))
     }
 
     fn __getitem__(&self, py: Python<'_>, key: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
@@ -427,42 +462,66 @@ impl Cache {
 
     // -- writes -------------------------------------------------------------------------------
 
-    #[pyo3(signature = (key, value, expire = None, *, tag = None, retry = false))]
+    #[pyo3(signature = (key, value, expire = None, *, read = false, tag = None, retry = false, compress = None))]
+    #[allow(clippy::too_many_arguments)] // diskcache's signature, and `compress`.
     fn set(
         &self,
         py: Python<'_>,
         key: &Bound<'_, PyAny>,
         value: &Bound<'_, PyAny>,
         expire: Option<&Bound<'_, PyAny>>,
+        read: bool,
         tag: Option<&Bound<'_, PyAny>>,
         retry: bool,
+        compress: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<bool> {
         let k = codec::key::encode_key(key)?;
         let t = codec::key::encode_tag(tag)?;
-        let (encoded, expire) = self.config.encode_value(py, value, expire)?;
         let tag = t.as_ref().map(|t| Tag(t.key()));
-        retrying(py, retry, || self.config.set(py, &self.handle, k.key(), &encoded, expire, tag))
+        let compress = Compress::parse(compress)?;
+        // `read=True`: a source is read to its end and stored; `bytes` is stored as itself.
+        let whole = match if read { stream::classify(value)? } else { stream::Source::Whole(value.clone()) } {
+            stream::Source::Whole(whole) => whole,
+            stream::Source::Stream(source) => {
+                let expire = optional_seconds("expire", expire)?;
+                return self.config.put_stream(py, &self.handle, k.key(), source, expire, tag, false, retry, compress);
+            }
+        };
+        let (encoded, expire) = self.config.encode_value(py, &whole, expire)?;
+        retrying(py, retry, || self.config.set(py, &self.handle, k.key(), &encoded, expire, tag, compress))
     }
 
     fn __setitem__(&self, py: Python<'_>, key: &Bound<'_, PyAny>, value: &Bound<'_, PyAny>) -> PyResult<()> {
-        self.set(py, key, value, None, None, false).map(|_| ())
+        self.set(py, key, value, None, false, None, false, None).map(|_| ())
     }
 
-    #[pyo3(signature = (key, value, expire = None, *, tag = None, retry = false))]
+    #[pyo3(signature = (key, value, expire = None, *, read = false, tag = None, retry = false, compress = None))]
+    #[allow(clippy::too_many_arguments)] // diskcache's signature, and `compress`.
     fn add(
         &self,
         py: Python<'_>,
         key: &Bound<'_, PyAny>,
         value: &Bound<'_, PyAny>,
         expire: Option<&Bound<'_, PyAny>>,
+        read: bool,
         tag: Option<&Bound<'_, PyAny>>,
         retry: bool,
+        compress: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<bool> {
         let k = codec::key::encode_key(key)?;
         let t = codec::key::encode_tag(tag)?;
-        let (encoded, expire) = self.config.encode_value(py, value, expire)?;
         let tag = t.as_ref().map(|t| Tag(t.key()));
-        retrying(py, retry, || self.config.add(py, &self.handle, k.key(), &encoded, expire, tag))
+        let compress = Compress::parse(compress)?;
+        // `read=True`: a source is read to its end and stored; `bytes` is stored as itself.
+        let whole = match if read { stream::classify(value)? } else { stream::Source::Whole(value.clone()) } {
+            stream::Source::Whole(whole) => whole,
+            stream::Source::Stream(source) => {
+                let expire = optional_seconds("expire", expire)?;
+                return self.config.put_stream(py, &self.handle, k.key(), source, expire, tag, true, retry, compress);
+            }
+        };
+        let (encoded, expire) = self.config.encode_value(py, &whole, expire)?;
+        retrying(py, retry, || self.config.add(py, &self.handle, k.key(), &encoded, expire, tag, compress))
     }
 
     #[pyo3(signature = (key, *, retry = false))]
@@ -899,6 +958,8 @@ impl Settings {
         size_limit: Option<&Bound<'_, PyAny>>,
         cull_limit: Option<&Bound<'_, PyAny>>,
         eviction_policy: Option<&str>,
+        compress: Option<&Bound<'_, PyAny>>,
+        compress_all: Option<bool>,
         serializer: &str,
         max_connections: Option<&Bound<'_, PyAny>>,
         sqlite_cache_size: Option<&Bound<'_, PyAny>>,
@@ -916,6 +977,8 @@ impl Settings {
             size_limit: whole("size_limit", size_limit)?,
             cull_limit: whole("cull_limit", cull_limit)?,
             eviction_policy: eviction_policy.map(parse_policy).transpose()?,
+            compress: parse_level(compress)?,
+            compress_all,
         };
         let max_connections = match whole("max_connections", max_connections)? {
             Some(n) if n < 1 => return Err(PyValueError::new_err("max_connections must be at least 1")),
@@ -1244,6 +1307,7 @@ impl HandleConfig {
 
     /// `value` was encoded by [`HandleConfig::encode_value`], once, outside any retry: a retried
     /// round re-runs only the store's work, not the encoder or a registered type's hooks.
+    #[allow(clippy::too_many_arguments)]
     fn set(
         &self,
         py: Python<'_>,
@@ -1252,8 +1316,9 @@ impl HandleConfig {
         encoded: &codec::Encoded<'_>,
         expire: Option<f64>,
         tag: Option<Tag<'_>>,
+        compress: Compress,
     ) -> PyResult<bool> {
-        let value = stored_value(&encoded.payload, encoded.mode.as_u8())?;
+        let value = stored_or_packed(&encoded.payload, encoded.mode.as_u8(), compress, &handle.store)?;
         let now = self.now(py)?;
         let stored = handle.run(self.timeout, |timeout| handle.store.set_tagged(timeout, key, value, expire, tag, now));
         Ok(self.attempt(py, &handle.store, Op::Set, now, stored)?.unwrap_or(false))
@@ -1261,6 +1326,7 @@ impl HandleConfig {
 
     /// `value` was encoded by [`HandleConfig::encode_value`], once, outside any retry: a retried
     /// round re-runs only the store's work, not the encoder or a registered type's hooks.
+    #[allow(clippy::too_many_arguments)]
     fn add(
         &self,
         py: Python<'_>,
@@ -1269,8 +1335,9 @@ impl HandleConfig {
         encoded: &codec::Encoded<'_>,
         expire: Option<f64>,
         tag: Option<Tag<'_>>,
+        compress: Compress,
     ) -> PyResult<bool> {
-        let value = stored_value(&encoded.payload, encoded.mode.as_u8())?;
+        let value = stored_or_packed(&encoded.payload, encoded.mode.as_u8(), compress, &handle.store)?;
         let now = self.now(py)?;
         let added = handle.run(self.timeout, |timeout| handle.store.add_tagged(timeout, key, value, expire, tag, now));
         Ok(self.attempt(py, &handle.store, Op::Add, now, added)?.unwrap_or(false))
@@ -1362,14 +1429,7 @@ impl HandleConfig {
         with_tag: bool,
     ) -> Result<Option<Decoded>, Error> {
         let codec = &self.codec;
-        store.get_tagged(
-            timeout,
-            key,
-            now,
-            with_tag,
-            |mode| codec.refuses(mode),
-            |mode, value| Ok(decode_value(py, codec, mode, value).map_err(|e| (mode, e))),
-        )
+        store.get_decoded(timeout, key, now, with_tag, |mode| codec.refuses(mode), Direct { py, codec })
     }
 
     /// `pop`, with a miss as `None`. Reads and decodes as `get` does, with no write lock and with
@@ -1452,7 +1512,8 @@ impl HandleConfig {
         expire: Option<f64>,
         tag: Option<Tag<'_>>,
     ) -> PyResult<Py<PyAny>> {
-        let value = stored_value(&encoded.payload, encoded.mode.as_u8())?;
+        // By the cache's settings, as a `set` that names no `compress` goes.
+        let value = stored_or_packed(&encoded.payload, encoded.mode.as_u8(), Compress::Stored, &handle.store)?;
         let now = self.now(py)?;
         let pushed =
             handle.run(self.timeout, |timeout| handle.store.push(timeout, range, side, value, expire, tag, now));
@@ -2022,6 +2083,8 @@ pub(crate) enum ResetLimit {
     Size(Option<i64>),
     Cull(Option<i64>),
     Policy(Option<EvictionPolicy>),
+    Compress(Option<i32>),
+    CompressAll(Option<bool>),
 }
 
 impl ResetLimit {
@@ -2043,12 +2106,23 @@ impl ResetLimit {
                 Some(v) => Some(parse_policy(v.extract()?)?),
                 None => None,
             }),
+            "compress" => Self::Compress(parse_level(given)?),
+            // `None` reads, as it does for the limits.
+            "compress_all" => Self::CompressAll(match given.filter(|v| !v.is_none()) {
+                Some(v) => Some(
+                    v.cast::<PyBool>()
+                        .map(pyo3::types::PyBoolMethods::is_true)
+                        .map_err(|_| PyTypeError::new_err("compress_all must be True, False or None"))?,
+                ),
+                None => None,
+            }),
             "statistics" => {
                 return Err(PyValueError::new_err("statistics are turned on and off with stats(enable=...)"));
             }
             _ => {
                 return Err(PyValueError::new_err(format!(
-                    "reset() takes 'size_limit', 'cull_limit' or 'eviction_policy', not {key:?}"
+                    "reset() takes 'size_limit', 'cull_limit', 'eviction_policy', 'compress' or 'compress_all', \
+                     not {key:?}"
                 )));
             }
         };
@@ -2062,9 +2136,17 @@ impl ResetLimit {
 
     pub(crate) fn requested(&self) -> Requested {
         match *self {
-            Self::Size(value) => Requested { size_limit: value, cull_limit: None, eviction_policy: None },
-            Self::Cull(value) => Requested { size_limit: None, cull_limit: value, eviction_policy: None },
-            Self::Policy(value) => Requested { size_limit: None, cull_limit: None, eviction_policy: value },
+            Self::Size(value) => {
+                Requested { size_limit: value, cull_limit: None, eviction_policy: None, ..Requested::default() }
+            }
+            Self::Cull(value) => {
+                Requested { size_limit: None, cull_limit: value, eviction_policy: None, ..Requested::default() }
+            }
+            Self::Policy(value) => {
+                Requested { size_limit: None, cull_limit: None, eviction_policy: value, ..Requested::default() }
+            }
+            Self::Compress(value) => Requested { compress: value, ..Requested::default() },
+            Self::CompressAll(value) => Requested { compress_all: value, ..Requested::default() },
         }
     }
 
@@ -2074,11 +2156,16 @@ impl ResetLimit {
             Self::Size(_) => limits.size_limit.into_pyobject(py)?.into_any().unbind(),
             Self::Cull(_) => limits.cull_limit.into_pyobject(py)?.into_any().unbind(),
             Self::Policy(_) => limits.eviction_policy.name().into_pyobject(py)?.into_any().unbind(),
+            Self::Compress(_) => limits.compress.into_pyobject(py)?.into_any().unbind(),
+            Self::CompressAll(_) => pyo3::types::PyBool::new(py, limits.compress_all).to_owned().into_any().unbind(),
         })
     }
 
     pub(crate) fn is_read(&self) -> bool {
-        matches!(self, Self::Size(None) | Self::Cull(None) | Self::Policy(None))
+        matches!(
+            self,
+            Self::Size(None) | Self::Cull(None) | Self::Policy(None) | Self::Compress(None) | Self::CompressAll(None)
+        )
     }
 }
 
@@ -2525,9 +2612,115 @@ fn decode_value(py: Python<'_>, codec: &Codec, mode: i64, value: ValueRef<'_>) -
         ValueRef::Real(x) => codec::Stored::Float(x),
         // A value file the store didn't read because this handle refuses its mode.
         ValueRef::Null if codec.refuses(mode) => return Err(codec::refusal(mode)),
+        ValueRef::Null if unpacked(mode).is_some() => return Err(damaged_frame()),
         ValueRef::Null => return Err(crate::CorruptValueError::new_err(format!("mode {mode} row has no value"))),
     };
     codec.decode(py, mode, stored)
+}
+
+/// The error for a compressed value the store couldn't inflate: its file isn't the zstd frame its
+/// row describes (damaged bytes, a failed checksum, another length than the row records), or the
+/// row has no file or no length.
+pub(crate) fn damaged_frame() -> PyErr {
+    crate::CorruptValueError::new_err(
+        "a compressed value is damaged: its file doesn't inflate to the length its row records",
+    )
+}
+
+/// The decoder behind `get` and `pop`. An inline value is decoded from SQLite's row buffer; a `bytes`
+/// value in a file is read straight into the `bytes` object the caller gets, so it is in memory once
+/// and never copied; a file of any other mode is read whole and decoded, as it has to be.
+struct Direct<'a, 'py> {
+    py: Python<'py>,
+    codec: &'a Codec,
+}
+
+impl Decode<Decoding> for Direct<'_, '_> {
+    #[inline]
+    fn value(&mut self, mode: i64, value: ValueRef<'_>) -> Result<Decoding, Error> {
+        Ok(decode_value(self.py, self.codec, mode, value).map_err(|e| (mode, e)))
+    }
+
+    // Out of line: a file read costs far more than the call, and the hot inline `get` stays small.
+    #[inline(never)]
+    fn file(&mut self, mode: i64, file: spill::OpenedFile) -> Result<Option<Decoding>, Error> {
+        match unpacked(mode) {
+            Some(MODE_BYTES) => return self.frame(mode, &file),
+            // A compressed value of any other kind is inflated whole and decoded, as it has to be.
+            Some(_) => {
+                let whole = file.read_value()?;
+                drop(file);
+                return Ok(match whole {
+                    spill::Whole::Short => None,
+                    spill::Whole::Damaged => Some(Err((mode, damaged_frame()))),
+                    spill::Whole::Bytes(bytes) => {
+                        Some(decode_value(self.py, self.codec, mode, ValueRef::Blob(&bytes)).map_err(|e| (mode, e)))
+                    }
+                });
+            }
+            None => {}
+        }
+        if mode != MODE_BYTES {
+            let bytes = file.read()?;
+            // Closed before the decoder runs: it may unpickle, call back into the cache or fork.
+            drop(file);
+            return Ok(bytes
+                .map(|bytes| decode_value(self.py, self.codec, mode, ValueRef::Blob(&bytes)).map_err(|e| (mode, e))));
+        }
+        // Nothing is allocated from the row's length until the file agrees with it.
+        let Some(len) = file.len()? else { return Ok(None) };
+        let Some(len) = usize::try_from(len).ok().filter(|len| isize::try_from(*len).is_ok()) else {
+            return Err(file.out_of_memory());
+        };
+        // The interpreter is released inside `read_at` (the core's blocker). Nothing else can see the
+        // new object until this returns it, so nothing can watch it fill.
+        let mut read = Ok(0);
+        let bytes = PyBytes::new_with(self.py, len, |buf| {
+            read = file.read_at(buf, 0);
+            Ok(())
+        });
+        // A store failure, never a decode error: `on_decode_error` must not delete a row because
+        // this process had no room for its value, and a durable handle doesn't answer it.
+        let Ok(bytes) = bytes else { return Err(file.out_of_memory()) };
+        // A file cut short since its length was checked is a file that is missing (D-013).
+        Ok((read? == len).then(|| Ok(bytes.into_any().unbind())))
+    }
+}
+
+impl Direct<'_, '_> {
+    /// A compressed `bytes` value, inflated straight into the `bytes` object the caller gets, so it
+    /// is in memory once. That allocates the row's recorded length at once, which is done on the
+    /// row's word only when the length is believable for the file (at most `TRUSTED_RATIO` times
+    /// its length). Past that the frame is inflated once first, keeping nothing, to see that it
+    /// really is that long: a damaged row can't make this allocate what isn't on disk.
+    fn frame(&self, mode: i64, file: &spill::OpenedFile) -> Result<Option<Decoding>, Error> {
+        let damaged = || Ok(Some(Err((mode, damaged_frame()))));
+        let Some(size) = file.len()? else { return Ok(None) };
+        let spill::Encoding::Zstd(Some(length)) = file.encoding() else { return damaged() };
+        let trusted = usize::try_from(length)
+            .ok()
+            .filter(|len| isize::try_from(*len).is_ok() && length <= size.saturating_mul(compress::TRUSTED_RATIO));
+        let len = match trusted {
+            Some(len) => len,
+            None => match (file.check_frame()?, usize::try_from(length)) {
+                (spill::Inflated::Filled, Ok(len)) if isize::try_from(len).is_ok() => len,
+                (spill::Inflated::Filled, _) => return Err(file.out_of_memory()),
+                (spill::Inflated::Short, _) => return Ok(None),
+                (spill::Inflated::Damaged, _) => return damaged(),
+            },
+        };
+        let mut inflated = Ok(spill::Inflated::Damaged);
+        let bytes = PyBytes::new_with(self.py, len, |buf| {
+            inflated = file.inflate_into(buf);
+            Ok(())
+        });
+        let Ok(bytes) = bytes else { return Err(file.out_of_memory()) };
+        match inflated? {
+            spill::Inflated::Filled => Ok(Some(Ok(bytes.into_any().unbind()))),
+            spill::Inflated::Short => Ok(None),
+            spill::Inflated::Damaged => damaged(),
+        }
+    }
 }
 
 /// What a read does with a value it can't decode: the `on_decode_error=` argument.
@@ -2584,7 +2777,10 @@ enum Position<'a> {
 type Item = (OwnedKey, Py<PyAny>, Option<f64>, Option<OwnedKey>);
 
 /// What a read of a live row found: the value, or the row's mode and why it couldn't be decoded.
-type Decoded = Hit<Result<Py<PyAny>, (i64, PyErr)>>;
+type Decoded = Hit<Decoding>;
+
+/// A decoded value, or the row's mode and why it couldn't be decoded.
+type Decoding = Result<Py<PyAny>, (i64, PyErr)>;
 
 /// A live value read or popped: the value, when it expires, and its tag if one was asked for.
 type Found = (Py<PyAny>, Option<f64>, Option<OwnedKey>);
@@ -2799,6 +2995,83 @@ fn stored_value<'a>(payload: &'a Payload<'_>, mode: u8) -> PyResult<Value<'a>> {
             Value::Bytes { mode: i64::from(mode), data: payload.as_blob()?.unwrap_or_default() }
         }
     })
+}
+
+/// [`stored_value`] for `set`, `add` and `push`: a value big enough for a value file (a `str`,
+/// `bytes` or a serialized value) is compressed there if `compress` and the store's settings say
+/// so. The settings are only read for a value this large.
+#[inline]
+fn stored_or_packed<'a>(payload: &'a Payload<'_>, mode: u8, compress: Compress, store: &Store) -> PyResult<Value<'a>> {
+    match stored_value(payload, mode)? {
+        Value::Bytes { mode, data } if data.len() >= spill::THRESHOLD => Ok(compress
+            .level(store, false)
+            .map_or(Value::Bytes { mode, data }, |level| Value::Packed { mode, data, level })),
+        value => Ok(value),
+    }
+}
+
+/// `compress=`: a zstd level from 1 to 9, `True` for the default level, `False` or 0 for none, or
+/// `None` for "not passed".
+fn parse_level(given: Option<&Bound<'_, PyAny>>) -> PyResult<Option<i32>> {
+    let Some(given) = given.filter(|given| !given.is_none()) else { return Ok(None) };
+    if let Ok(on) = given.cast::<PyBool>() {
+        return Ok(Some(if on.is_true() { compress::DEFAULT_LEVEL } else { 0 }));
+    }
+    let Ok(level) = given.cast::<PyInt>() else {
+        return Err(PyTypeError::new_err(format!(
+            "compress must be a level from {} to {}, True, False or None, not {}",
+            compress::MIN_LEVEL,
+            compress::MAX_LEVEL,
+            given.get_type().name()?
+        )));
+    };
+    match level.extract::<i32>() {
+        Ok(level) if (0..=compress::MAX_LEVEL).contains(&level) => Ok(Some(level)),
+        _ => Err(PyValueError::new_err(format!(
+            "compress must be a level from {} to {} (or 0 for none), got {}",
+            compress::MIN_LEVEL,
+            compress::MAX_LEVEL,
+            level.repr()?
+        ))),
+    }
+}
+
+/// A call's `compress=`, for a value that goes to a value file.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Compress {
+    /// Not passed: what the cache's stored settings say.
+    Stored,
+    /// `True`: at the cache's level, or the default level if the cache's is 0.
+    On,
+    /// A level, 0 for none.
+    Level(i32),
+}
+
+impl Compress {
+    pub(crate) fn parse(given: Option<&Bound<'_, PyAny>>) -> PyResult<Self> {
+        if given.is_some_and(|given| given.cast::<PyBool>().is_ok_and(pyo3::types::PyBoolMethods::is_true)) {
+            return Ok(Self::On);
+        }
+        Ok(parse_level(given)?.map_or(Self::Stored, Self::Level))
+    }
+
+    /// The level to compress at, if at all. A stream compresses unless the cache's `compress` is 0;
+    /// a value passed whole compresses only when the call asks or the cache's `compress_all` is on.
+    /// By the settings as this handle last read them: the choice is made before any lock is taken.
+    pub(crate) fn level(self, store: &Store, streamed: bool) -> Option<i32> {
+        let level = match self {
+            Self::Level(level) => level,
+            Self::On => match store.cached_limits().compress {
+                0 => compress::DEFAULT_LEVEL,
+                level => level,
+            },
+            Self::Stored => {
+                let limits = store.cached_limits();
+                if streamed || limits.compress_all { limits.compress } else { 0 }
+            }
+        };
+        (level > 0).then_some(level)
+    }
 }
 
 /// A number of seconds; `bool` is rejected (D-014).

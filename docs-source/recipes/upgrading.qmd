@@ -111,6 +111,14 @@ A cache entry can be rebuilt from somewhere else. Some of what apps keep in a ca
 - **[Sessions](sessions.qmd).** Everyone is logged out. Upgrade at a quiet hour, or tell users ahead of time. During a rolling deploy, a user who lands on a new worker looks logged out, and after signing in again can bounce back to an old worker where that session doesn't exist. If your app keeps sessions in the cache, stop the old workers before starting the new ones.
 - **[Job claims](run-once.qmd), rate limits and [single-use keys](single-use-keys.qmd).** These expire on their own anyway. After the upgrade, a claimed job may run again and a client's rate limit starts over. A one-time token issued before the upgrade stops working, so a password reset link from just before the deploy has to be requested again.
 
+## A release that adds a kind of value: 0.6.10
+
+Not every change to what's on disk is a new format. 0.6.10 adds compressed values (see [Large values](../user-guide/large-values.qmd)) inside format 3: it opens the caches 0.3.5 to 0.5.8 made, warm, with no subdirectory and no warning, and old and new workers share the one cache through a rolling deploy.
+
+What an older worker can't do is read a value 0.6.10 stored compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry as it is, and still deletes, overwrites, expires and evicts it correctly, so nothing is damaged and nothing leaks. And 0.6.10 only compresses when you use something new: a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call. Code that worked on 0.5.8 writes nothing an older worker can't read.
+
+So upgrade every worker first, then start using the new calls. If new code has to go out while old workers are still running, have every new worker open the cache with `compress=False` until they're gone, and don't pass `compress=` on a call meanwhile. The setting is stored in the cache, so dropping the argument afterwards leaves it off: turn it back on by opening with `compress=3`, which each worker picks up as it restarts (a running worker keeps the setting it read when it first opened the cache).
+
 ## Things to know
 
 - **Settings stored in the cache don't carry over.** `size_limit`, `cull_limit` and `eviction_policy` are stored in the database. The new cache takes them from the constructor, or the defaults. A value you changed at runtime with `reset()` has to be set again, so pass it to the constructor or to `register()` instead.

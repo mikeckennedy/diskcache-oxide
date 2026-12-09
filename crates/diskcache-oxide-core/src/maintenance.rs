@@ -1327,7 +1327,12 @@ mod tests {
         let s = Store::open(&OpenOptions {
             directory: tmp.path().to_path_buf(),
             timeout: T,
-            requested: Requested { size_limit: Some(1 << 20), cull_limit: Some(0), eviction_policy: None },
+            requested: Requested {
+                size_limit: Some(1 << 20),
+                cull_limit: Some(0),
+                eviction_policy: None,
+                ..Requested::default()
+            },
             max_connections: DEFAULT_MAX_CONNECTIONS,
             cache_pages: DEFAULT_CACHE_PAGES,
             wal_size_limit: DEFAULT_WAL_SIZE_LIMIT,

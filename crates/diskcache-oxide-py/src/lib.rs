@@ -154,9 +154,11 @@ pub(crate) fn to_py_err(error: Error) -> PyErr {
             None => PyOSError::new_err(message),
         },
         Error::Unusable | Error::ForkPoisoned => ForkedInsideTransactionError::new_err(message),
-        Error::NestedTransaction | Error::InsideTransaction(_) | Error::NoTransaction | Error::EndInsideOperation => {
-            PyRuntimeError::new_err(message)
-        }
+        Error::NestedTransaction
+        | Error::InsideTransaction(_)
+        | Error::NoTransaction
+        | Error::EndInsideOperation
+        | Error::StreamForked => PyRuntimeError::new_err(message),
         Error::TransactionAborted => TransactionAborted::new_err(message),
         Error::FormatMismatch { .. } | Error::ManifestInvalid { .. } => FormatMismatchError::new_err(message),
         Error::RoleMismatch { .. } | Error::ShardCountMismatch { .. } | Error::StoredShardsRefuseSettings { .. } => {
@@ -529,6 +531,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("FormatMismatchError", py.get_type::<FormatMismatchError>())?;
     m.add("LayoutMismatchError", layout_mismatch_type(py)?)?;
     m.add("ForkedInsideTransactionError", py.get_type::<ForkedInsideTransactionError>())?;
+    m.add_class::<cache::ValueReader>()?;
     m.add_class::<cache::Cache>()?;
     m.add_class::<cache::FanoutCache>()?;
     m.add_class::<cache::Transaction>()?;

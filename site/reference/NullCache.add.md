@@ -12,8 +12,10 @@ NullCache.add(
     value,
     expire=None,
     *,
+    read=False,
     tag=None,
     retry=False,
+    compress=None
 )
 ```
 

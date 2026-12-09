@@ -197,13 +197,8 @@ pub struct Store {
     /// Value files an unlink couldn't remove, even after retrying a Windows sharing violation (plan 25,
     /// R-M7): each is left with no row, outside the totals, until `check(fix=True)`.
     left_files: AtomicU64,
-    /// Cached copies of the persisted limits, for the attribute getters only. Write paths read the
-    /// current values inside their transaction.
-    size_limit: AtomicI64,
-    cull_limit: AtomicI64,
-    /// The stored eviction policy's code, for the attribute only: write paths read it inside their
-    /// transaction (plan 24, release 3, H2).
-    eviction_policy: AtomicI64,
+    /// Cached copies of the persisted settings.
+    limits: CachedLimits,
     /// A write transaction held across calls (`transact()`): its owner thread's operations run on
     /// the pinned connection. Locked only under
     /// the gate, and only for a moment: an operation borrows the connection (see
@@ -387,6 +382,52 @@ impl<T> Changed<T> {
     /// And pointed a row at the value file `created`.
     pub fn creating(self, created: Option<String>) -> Self {
         Self { created, ..self }
+    }
+}
+
+/// A store's copies of the persisted settings, as this process last read or wrote them.
+#[derive(Debug)]
+struct CachedLimits {
+    /// For the attribute getters only: write paths read the current values inside their transaction.
+    size_limit: AtomicI64,
+    cull_limit: AtomicI64,
+    /// The stored eviction policy's code, for the attribute only: write paths read it inside their
+    /// transaction (plan 24, release 3, H2).
+    eviction_policy: AtomicI64,
+    /// The compression settings. A write chooses by these, before it takes any lock, so another
+    /// process's `reset` reaches this store when it next reads the settings.
+    compress: AtomicI64,
+    compress_all: AtomicBool,
+}
+
+impl CachedLimits {
+    fn new(limits: Limits) -> Self {
+        Self {
+            size_limit: AtomicI64::new(limits.size_limit),
+            cull_limit: AtomicI64::new(limits.cull_limit),
+            eviction_policy: AtomicI64::new(limits.eviction_policy.code()),
+            compress: AtomicI64::new(i64::from(limits.compress)),
+            compress_all: AtomicBool::new(limits.compress_all),
+        }
+    }
+
+    fn load(&self) -> Limits {
+        Limits {
+            size_limit: self.size_limit.load(Ordering::Acquire),
+            cull_limit: self.cull_limit.load(Ordering::Acquire),
+            eviction_policy: crate::schema::EvictionPolicy::try_from(self.eviction_policy.load(Ordering::Acquire))
+                .unwrap_or_default(),
+            compress: i32::try_from(self.compress.load(Ordering::Acquire)).unwrap_or(0),
+            compress_all: self.compress_all.load(Ordering::Acquire),
+        }
+    }
+
+    fn store(&self, limits: Limits) {
+        self.size_limit.store(limits.size_limit, Ordering::Release);
+        self.cull_limit.store(limits.cull_limit, Ordering::Release);
+        self.eviction_policy.store(limits.eviction_policy.code(), Ordering::Release);
+        self.compress.store(i64::from(limits.compress), Ordering::Release);
+        self.compress_all.store(limits.compress_all, Ordering::Release);
     }
 }
 
@@ -726,9 +767,7 @@ impl Store {
             deferred_releases: AtomicUsize::new(0),
             upkeep: Self::new_upkeep(&gate, &stores, options.maintenance),
             left_files: AtomicU64::new(0),
-            size_limit: AtomicI64::new(limits.size_limit),
-            cull_limit: AtomicI64::new(limits.cull_limit),
-            eviction_policy: AtomicI64::new(limits.eviction_policy.code()),
+            limits: CachedLimits::new(limits),
             pinned: Mutex::new(PinnedSlot::Empty),
             pinned_active: AtomicBool::new(false),
             pinned_generation: AtomicU64::new(0),
@@ -988,17 +1027,9 @@ impl Store {
         }
         let limits = self.write(timeout, |_writer, tx| {
             let stored = open::read_limits(tx, timeout)?;
-            let wanted = Limits {
-                size_limit: requested.size_limit.unwrap_or(stored.size_limit),
-                cull_limit: requested.cull_limit.unwrap_or(stored.cull_limit),
-                eviction_policy: requested.eviction_policy.unwrap_or(stored.eviction_policy),
-            };
+            let wanted = requested.over(stored);
             if wanted != stored {
-                tx.execute(
-                    "UPDATE state SET size_limit = ?1, cull_limit = ?2, eviction_policy = ?3 WHERE only = 1",
-                    (wanted.size_limit, wanted.cull_limit, wanted.eviction_policy.code()),
-                )
-                .map_err(|e| Error::from_sqlite(e, timeout))?;
+                open::store_limits(tx, wanted, stored, timeout)?;
             }
             Ok(wanted)
         })?;
@@ -1313,18 +1344,11 @@ impl Store {
     /// The persisted limits as last seen by this process (for attribute getters).
     #[must_use]
     pub fn cached_limits(&self) -> Limits {
-        Limits {
-            size_limit: self.size_limit.load(Ordering::Acquire),
-            cull_limit: self.cull_limit.load(Ordering::Acquire),
-            eviction_policy: crate::schema::EvictionPolicy::try_from(self.eviction_policy.load(Ordering::Acquire))
-                .unwrap_or_default(),
-        }
+        self.limits.load()
     }
 
     pub(crate) fn cache_limits(&self, limits: Limits) {
-        self.size_limit.store(limits.size_limit, Ordering::Release);
-        self.cull_limit.store(limits.cull_limit, Ordering::Release);
-        self.eviction_policy.store(limits.eviction_policy.code(), Ordering::Release);
+        self.limits.store(limits);
     }
 
     /// Runs a read. `read` may run several times (each attempt starts from scratch), so it must
@@ -2813,7 +2837,7 @@ mod tests {
                         w.upsert(&NewRow {
                             key: format!("key{i}").as_str().into(),
                             mode: 2,
-                            value: Stored::File(&name),
+                            value: Stored::File { name: &name, length: None },
                             size: 7,
                             store_time: 1.0,
                             expire_time: None,
@@ -3138,7 +3162,12 @@ mod tests {
     fn a_second_handle_applies_explicit_settings_only() {
         let tmp = TempDir::new("store-settings");
         let a = Store::open(&OpenOptions {
-            requested: Requested { size_limit: Some(5 << 20), cull_limit: None, eviction_policy: None },
+            requested: Requested {
+                size_limit: Some(5 << 20),
+                cull_limit: None,
+                eviction_policy: None,
+                ..Requested::default()
+            },
             ..options(tmp.path())
         })
         .unwrap();
@@ -3146,7 +3175,12 @@ mod tests {
         let _b = Store::open(&options(tmp.path())).unwrap();
         assert_eq!(a.cached_limits().size_limit, 5 << 20, "an unspecified setting keeps the stored value");
         let _c = Store::open(&OpenOptions {
-            requested: Requested { size_limit: Some(7 << 20), cull_limit: None, eviction_policy: None },
+            requested: Requested {
+                size_limit: Some(7 << 20),
+                cull_limit: None,
+                eviction_policy: None,
+                ..Requested::default()
+            },
             ..options(tmp.path())
         })
         .unwrap();

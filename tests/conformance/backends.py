@@ -51,6 +51,7 @@ assert set(FEATURE_PHASES.values()) <= set(PHASE_ORDER)
 OXIDE_EARLY_FEATURES = frozenset(
     {
         'transact',
+        'read',
         'tags',
         'peek_pull_push',
         'eviction_policy',

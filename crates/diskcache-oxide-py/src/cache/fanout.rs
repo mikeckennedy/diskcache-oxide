@@ -32,6 +32,7 @@ use pyo3::gc::PyVisit;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
 
+use super::stream;
 use super::{
     DecodePolicy, Delta, HandleConfig, IncrDefault, Reduced, ReopenOptions, ResetLimit, Settings, StoreHandle,
     Transaction, Wants, retrying, whole,
@@ -59,6 +60,8 @@ impl FanoutCache {
         size_limit = None,
         cull_limit = None,
         eviction_policy = None,
+        compress = None,
+        compress_all = None,
         serializer = "msgpack",
         pickle = false,
         types = None,
@@ -81,6 +84,8 @@ impl FanoutCache {
         size_limit: Option<&Bound<'_, PyAny>>,
         cull_limit: Option<&Bound<'_, PyAny>>,
         eviction_policy: Option<&str>,
+        compress: Option<&Bound<'_, PyAny>>,
+        compress_all: Option<bool>,
         serializer: &str,
         pickle: bool,
         types: Option<Py<TypeRegistry>>,
@@ -103,6 +108,8 @@ impl FanoutCache {
             size_limit,
             cull_limit,
             eviction_policy,
+            compress,
+            compress_all,
             serializer,
             pickle,
             types,
@@ -158,6 +165,17 @@ impl FanoutCache {
     #[getter]
     fn eviction_policy(&self) -> &'static str {
         self.shards[0].store.cached_limits().eviction_policy.name()
+    }
+
+    /// Shard 0's stored level: every shard is given the same one.
+    #[getter]
+    fn compress(&self) -> i32 {
+        self.shards[0].store.cached_limits().compress
+    }
+
+    #[getter]
+    fn compress_all(&self) -> bool {
+        self.shards[0].store.cached_limits().compress_all
     }
 
     /// Always True for a real cache (a `NullCache` is False).
@@ -265,8 +283,8 @@ impl FanoutCache {
     }
 
     /// As `Cache.reset`, over every shard under one `timeout`. A `size_limit` is a total, split
-    /// across the shards as the constructor splits it, and read back as the total; a `cull_limit`
-    /// and an `eviction_policy` are every shard's (and read back as shard 0's). Stops at the first
+    /// across the shards as the constructor splits it, and read back as the total; the other
+    /// settings are every shard's (and read back as shard 0's). Stops at the first
     /// shard that fails, raising its error.
     #[pyo3(signature = (key, value = None, update = true))]
     fn reset(&self, py: Python<'_>, key: &str, value: Option<&Bound<'_, PyAny>>, update: bool) -> PyResult<Py<PyAny>> {
@@ -280,6 +298,7 @@ impl FanoutCache {
                 ),
                 cull_limit: None,
                 eviction_policy: None,
+                ..Requested::default()
             },
             _ => which.requested(),
         };
@@ -301,12 +320,14 @@ impl FanoutCache {
 
     // -- routed to one shard -------------------------------------------------------------------
 
-    #[pyo3(signature = (key, default = None, *, expire_time = false, tag = false, retry = false))]
+    #[pyo3(signature = (key, default = None, *, read = false, expire_time = false, tag = false, retry = false))]
+    #[allow(clippy::too_many_arguments, clippy::fn_params_excessive_bools)] // diskcache's signature.
     fn get(
         &self,
         py: Python<'_>,
         key: &Bound<'_, PyAny>,
         default: Option<Py<PyAny>>,
+        read: bool,
         expire_time: bool,
         tag: bool,
         retry: bool,
@@ -315,8 +336,21 @@ impl FanoutCache {
         let name = encoded.key();
         let wants = Wants { expire_time, tag };
         retrying(py, retry, || {
-            self.config.get(py, self.routed(name)?, name, default.as_ref().map(|d| d.clone_ref(py)), wants)
+            let default = default.as_ref().map(|d| d.clone_ref(py));
+            if read {
+                self.config.get_reader(py, self.routed(name)?, name, default, wants)
+            } else {
+                self.config.get(py, self.routed(name)?, name, default, wants)
+            }
         })
+    }
+
+    /// A reader over the `bytes` value of `key`; `KeyError` if it's missing.
+    #[pyo3(signature = (key, *, retry = false))]
+    fn read(&self, py: Python<'_>, key: &Bound<'_, PyAny>, retry: bool) -> PyResult<Py<PyAny>> {
+        let encoded = crate::codec::key::encode_key(key)?;
+        let name = encoded.key();
+        retrying(py, retry, || self.config.read_reader(py, self.routed(name)?, key, name))
     }
 
     fn __getitem__(&self, py: Python<'_>, key: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
@@ -331,44 +365,88 @@ impl FanoutCache {
         retrying(py, false, || self.config.contains(py, self.routed(name)?, name))
     }
 
-    #[pyo3(signature = (key, value, expire = None, *, tag = None, retry = false))]
+    #[pyo3(signature = (key, value, expire = None, *, read = false, tag = None, retry = false, compress = None))]
+    #[allow(clippy::too_many_arguments)] // diskcache's signature.
     fn set(
         &self,
         py: Python<'_>,
         key: &Bound<'_, PyAny>,
         value: &Bound<'_, PyAny>,
         expire: Option<&Bound<'_, PyAny>>,
+        read: bool,
         tag: Option<&Bound<'_, PyAny>>,
         retry: bool,
+        compress: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<bool> {
         let encoded = crate::codec::key::encode_key(key)?;
         let name = encoded.key();
         let t = crate::codec::key::encode_tag(tag)?;
-        let (encoded, expire) = self.config.encode_value(py, value, expire)?;
         let tag = t.as_ref().map(|t| Tag(t.key()));
-        retrying(py, retry, || self.config.set(py, self.routed(name)?, name, &encoded, expire, tag))
+        let compress = super::Compress::parse(compress)?;
+        // `read=True`: a source is read to its end and stored; `bytes` is stored as itself.
+        let whole = match if read { stream::classify(value)? } else { stream::Source::Whole(value.clone()) } {
+            stream::Source::Whole(whole) => whole,
+            stream::Source::Stream(source) => {
+                let expire = super::optional_seconds("expire", expire)?;
+                return self.config.put_stream(
+                    py,
+                    self.routed(name)?,
+                    name,
+                    source,
+                    expire,
+                    tag,
+                    false,
+                    retry,
+                    compress,
+                );
+            }
+        };
+        let (encoded, expire) = self.config.encode_value(py, &whole, expire)?;
+        retrying(py, retry, || self.config.set(py, self.routed(name)?, name, &encoded, expire, tag, compress))
     }
 
     fn __setitem__(&self, py: Python<'_>, key: &Bound<'_, PyAny>, value: &Bound<'_, PyAny>) -> PyResult<()> {
-        self.set(py, key, value, None, None, false).map(|_| ())
+        self.set(py, key, value, None, false, None, false, None).map(|_| ())
     }
 
-    #[pyo3(signature = (key, value, expire = None, *, tag = None, retry = false))]
+    #[pyo3(signature = (key, value, expire = None, *, read = false, tag = None, retry = false, compress = None))]
+    #[allow(clippy::too_many_arguments)] // diskcache's signature.
     fn add(
         &self,
         py: Python<'_>,
         key: &Bound<'_, PyAny>,
         value: &Bound<'_, PyAny>,
         expire: Option<&Bound<'_, PyAny>>,
+        read: bool,
         tag: Option<&Bound<'_, PyAny>>,
         retry: bool,
+        compress: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<bool> {
         let encoded = crate::codec::key::encode_key(key)?;
         let name = encoded.key();
         let t = crate::codec::key::encode_tag(tag)?;
-        let (encoded, expire) = self.config.encode_value(py, value, expire)?;
         let tag = t.as_ref().map(|t| Tag(t.key()));
-        retrying(py, retry, || self.config.add(py, self.routed(name)?, name, &encoded, expire, tag))
+        let compress = super::Compress::parse(compress)?;
+        // `read=True`: a source is read to its end and stored; `bytes` is stored as itself.
+        let whole = match if read { stream::classify(value)? } else { stream::Source::Whole(value.clone()) } {
+            stream::Source::Whole(whole) => whole,
+            stream::Source::Stream(source) => {
+                let expire = super::optional_seconds("expire", expire)?;
+                return self.config.put_stream(
+                    py,
+                    self.routed(name)?,
+                    name,
+                    source,
+                    expire,
+                    tag,
+                    true,
+                    retry,
+                    compress,
+                );
+            }
+        };
+        let (encoded, expire) = self.config.encode_value(py, &whole, expire)?;
+        retrying(py, retry, || self.config.add(py, self.routed(name)?, name, &encoded, expire, tag, compress))
     }
 
     #[pyo3(signature = (key, *, retry = false))]
@@ -674,6 +752,8 @@ impl FanoutCache {
         size_limit: Option<&Bound<'_, PyAny>>,
         cull_limit: Option<&Bound<'_, PyAny>>,
         eviction_policy: Option<&str>,
+        compress: Option<&Bound<'_, PyAny>>,
+        compress_all: Option<bool>,
         serializer: &str,
         pickle: bool,
         types: Option<Py<TypeRegistry>>,
@@ -707,6 +787,8 @@ impl FanoutCache {
             size_limit,
             cull_limit,
             eviction_policy,
+            compress,
+            compress_all,
             serializer,
             max_connections,
             sqlite_cache_size,
@@ -1220,6 +1302,8 @@ impl FanoutKeyIterator {
     size_limit = None,
     cull_limit = None,
     eviction_policy = None,
+    compress = None,
+    compress_all = None,
     serializer = "msgpack",
     pickle = false,
     types = None,
@@ -1242,6 +1326,8 @@ pub(crate) fn _open_fanout_keeping_stored(
     size_limit: Option<&Bound<'_, PyAny>>,
     cull_limit: Option<&Bound<'_, PyAny>>,
     eviction_policy: Option<&str>,
+    compress: Option<&Bound<'_, PyAny>>,
+    compress_all: Option<bool>,
     serializer: &str,
     pickle: bool,
     types: Option<Py<TypeRegistry>>,
@@ -1265,6 +1351,8 @@ pub(crate) fn _open_fanout_keeping_stored(
         size_limit,
         cull_limit,
         eviction_policy,
+        compress,
+        compress_all,
         serializer,
         pickle,
         types,

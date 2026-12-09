@@ -1,7 +1,7 @@
 # API Reference
 
 
-The public API of diskcache-oxide: Cache, FanoutCache, NullCache, the CacheLike, TransactionalCacheLike and ShardedCacheLike protocols, the Caches registry, exceptions, types and serialization, memoize, the coordination recipes, and SQLite utilities.
+The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and StreamingCacheLike protocols, the Caches registry, exceptions, types and serialization, memoize, the coordination recipes, and SQLite utilities.
 
 
 ## Cache
@@ -35,8 +35,17 @@ The most entries a single `set()` evicts when the cache is over `size_limit`.
 [Cache.eviction_policy](Cache.eviction_policy.md#diskcache_oxide.Cache.eviction_policy)  
 `'least-recently-stored'` or `'none'`, as this handle last saw it stored (at open or its
 
+[Cache.compress](Cache.compress.md#diskcache_oxide.Cache.compress)  
+The zstd level a value stored from a source is compressed at, 0 for none, as this handle
+
+[Cache.compress_all](Cache.compress_all.md#diskcache_oxide.Cache.compress_all)  
+Whether every value that goes to a file is compressed, not only one stored from a source,
+
 [Cache.enabled](Cache.enabled.md#diskcache_oxide.Cache.enabled)  
 Always True for a real cache; False for a `NullCache`.
+
+[Cache.read()](Cache.read.md#diskcache_oxide.Cache.read)  
+Open the `bytes` value stored for `key` as a binary stream.
 
 [Cache.set()](Cache.set.md#diskcache_oxide.Cache.set)  
 Store `value` under `key`, replacing any existing value.
@@ -144,13 +153,76 @@ Return the value stored for `key`, or `default` if it's missing or expired.
 Remove `key` and return its value, delivering it to exactly one caller.
 
 [Cache.reset()](Cache.reset.md#diskcache_oxide.Cache.reset)  
-Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
+Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
 
 [Cache.iterkeys()](Cache.iterkeys.md#diskcache_oxide.Cache.iterkeys)  
 Iterate over keys in sorted order, optionally only those starting with `prefix`.
 
 [Cache.push()](Cache.push.md#diskcache_oxide.Cache.push)  
 Push `value` onto a queue and return its key, as diskcache's `push`.
+
+
+## Large values
+
+
+The stream cache.read(key) returns, for a value read in pieces instead of all at once.
+
+
+[ValueReader](ValueReader.md#diskcache_oxide.ValueReader)  
+An open, read-only binary stream over one stored `bytes` value.
+
+
+## ValueReader Methods
+
+
+Methods for the ValueReader class
+
+
+[ValueReader.read()](ValueReader.read.md#diskcache_oxide.ValueReader.read)  
+Return the next `size` bytes, or everything left if `size` is None or negative.
+
+[ValueReader.read1()](ValueReader.read1.md#diskcache_oxide.ValueReader.read1)  
+The same as `read()`.
+
+[ValueReader.readall()](ValueReader.readall.md#diskcache_oxide.ValueReader.readall)  
+Return everything left.
+
+[ValueReader.readinto()](ValueReader.readinto.md#diskcache_oxide.ValueReader.readinto)  
+Read into a writable buffer (a `bytearray`, a `memoryview`) and return how many bytes
+
+[ValueReader.seek()](ValueReader.seek.md#diskcache_oxide.ValueReader.seek)  
+Move to `offset` from the start (`whence=0`), the current position (1) or the end (2),
+
+[ValueReader.tell()](ValueReader.tell.md#diskcache_oxide.ValueReader.tell)  
+The current position, in bytes from the start.
+
+[ValueReader.seekable()](ValueReader.seekable.md#diskcache_oxide.ValueReader.seekable)  
+Whether `seek()` works: True, or False for a value that was stored compressed.
+
+[ValueReader.readable()](ValueReader.readable.md#diskcache_oxide.ValueReader.readable)  
+True.
+
+[ValueReader.writable()](ValueReader.writable.md#diskcache_oxide.ValueReader.writable)  
+False.
+
+[ValueReader.closed](ValueReader.closed.md#diskcache_oxide.ValueReader.closed)  
+Whether `close()` has been called.
+
+[ValueReader.close()](ValueReader.close.md#diskcache_oxide.ValueReader.close)  
+Close the reader and release its file descriptor. Closing twice is fine.
+
+[ValueReader.__len__()](ValueReader.__len__.md#diskcache_oxide.ValueReader.__len__)  
+The value's length in bytes.
+
+[ValueReader.__enter__()](ValueReader.__enter__.md#diskcache_oxide.ValueReader.__enter__)  
+
+[ValueReader.__exit__()](ValueReader.__exit__.md#diskcache_oxide.ValueReader.__exit__)  
+Closes the reader.
+
+[ValueReader.__iter__()](ValueReader.__iter__.md#diskcache_oxide.ValueReader.__iter__)  
+
+[ValueReader.__next__()](ValueReader.__next__.md#diskcache_oxide.ValueReader.__next__)  
+The next chunk, up to 1 MiB.
 
 
 ## FanoutCache
@@ -187,6 +259,12 @@ The most entries a single `set()` evicts from its shard when that shard is over 
 [FanoutCache.eviction_policy](FanoutCache.eviction_policy.md#diskcache_oxide.FanoutCache.eviction_policy)  
 Shard 0's eviction policy, as for `cull_limit`.
 
+[FanoutCache.compress](FanoutCache.compress.md#diskcache_oxide.FanoutCache.compress)  
+Shard 0's compression level, as for `cull_limit`.
+
+[FanoutCache.compress_all](FanoutCache.compress_all.md#diskcache_oxide.FanoutCache.compress_all)  
+Shard 0's `compress_all`, as for `cull_limit`.
+
 [FanoutCache.enabled](FanoutCache.enabled.md#diskcache_oxide.FanoutCache.enabled)  
 Always True for a real cache; False for a `NullCache`.
 
@@ -195,6 +273,9 @@ The shard `key` lives in, from 0 to `shards - 1`: the same in every process and 
 
 [FanoutCache.transact()](FanoutCache.transact.md#diskcache_oxide.FanoutCache.transact)  
 A write transaction on the shard `key` lives in, for `with cache.transact(key='total') as tx:`.
+
+[FanoutCache.read()](FanoutCache.read.md#diskcache_oxide.FanoutCache.read)  
+As `Cache.read`, on the key's shard.
 
 [FanoutCache.set()](FanoutCache.set.md#diskcache_oxide.FanoutCache.set)  
 As `Cache.set`, on the key's shard.
@@ -290,7 +371,7 @@ As `Cache.get`, on the key's shard.
 As `Cache.pop`, on the key's shard.
 
 [FanoutCache.reset()](FanoutCache.reset.md#diskcache_oxide.FanoutCache.reset)  
-Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
+Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
 
 [FanoutCache.iterkeys()](FanoutCache.iterkeys.md#diskcache_oxide.FanoutCache.iterkeys)  
 Iterate over keys in sorted order, optionally only those starting with `prefix`.
@@ -313,6 +394,9 @@ A `CacheLike` with `transact()` and the queue calls (`push`, `pull`, `peek`, `pe
 
 [ShardedCacheLike](ShardedCacheLike.md#diskcache_oxide.ShardedCacheLike)  
 A `CacheLike` with a sharded cache's `transact(*, key, retry=False)`, which `FanoutCache` and
+
+[StreamingCacheLike](StreamingCacheLike.md#diskcache_oxide.StreamingCacheLike)  
+A `CacheLike` that stores a value from a source and reads it back as a stream, which `Cache`,
 
 
 ## NullCache Methods
@@ -339,6 +423,12 @@ The cull limit passed to the constructor (default 10). Unused.
 [NullCache.eviction_policy](NullCache.eviction_policy.md#diskcache_oxide.NullCache.eviction_policy)  
 The eviction policy passed to the constructor (default 'least-recently-stored'). Unused.
 
+[NullCache.compress](NullCache.compress.md#diskcache_oxide.NullCache.compress)  
+The compression level passed to the constructor (default 3). Unused.
+
+[NullCache.compress_all](NullCache.compress_all.md#diskcache_oxide.NullCache.compress_all)  
+The `compress_all` passed to the constructor (default False). Unused.
+
 [NullCache.enabled](NullCache.enabled.md#diskcache_oxide.NullCache.enabled)  
 Always False: caching is off.
 
@@ -358,10 +448,13 @@ All zero: a `NullCache` has nothing to maintain.
 Always `(0, 0)`: nothing is looked up.
 
 [NullCache.reset()](NullCache.reset.md#diskcache_oxide.NullCache.reset)  
-Read `size_limit`, `cull_limit` or `eviction_policy`, or set it (checked as `Cache` checks it)
+Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all`, or set it
 
 [NullCache.get()](NullCache.get.md#diskcache_oxide.NullCache.get)  
 Return `default`, as every entry has already expired. With `expire_time=True` or `tag=True`,
+
+[NullCache.read()](NullCache.read.md#diskcache_oxide.NullCache.read)  
+Always raises `KeyError`, as every entry has already expired.
 
 [NullCache.__getitem__()](NullCache.__getitem__.md#diskcache_oxide.NullCache.__getitem__)  
 Always raises `KeyError`, as every entry has already expired.

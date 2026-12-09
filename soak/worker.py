@@ -32,6 +32,14 @@ Two caches share the run directory:
     delivered and checked the same way;
     `maint verify-pq` checks at the end that no recorded token vanished, allowing for kills.
 
+Every `run` worker also has a stream lane on chaos/ (plan 36): one thread that stores values from
+sources (`set(..., read=True)` and `add`), some of which stall between chunks and some of which fail
+part way, as text that is stored compressed and as random bytes that are stored as they are, at every
+`compress=` a call can pass; and reads them back through a `ValueReader` in pieces, seeking where it
+can, sometimes holding the reader open across an overwrite of its own key and across whatever forks
+and kills land meanwhile. Every value read must be intact; a failed source must raise its own error;
+a forked child must be refused the parent's held reader and must stream on its own.
+
 The other roles run lanes that plan 09 needs, on stores of their own:
 - `lanes` (LaneWorker): `durable=True` calls with a small timeout on durable/, a fork-behind lane
   (paced traffic with per-call budgets on behind/, forks landing every few seconds), and a real stuck
@@ -96,6 +104,11 @@ FORK_DEADLINE = 20.0
 # How long, in all, a stopping worker waits for its threads.
 THREAD_STOP_LIMIT = 60.0
 HELD_KEYS = 50
+# The stream lane: its keys on chaos/ (few, so readers meet overwrites), and its pace. About one call
+# a second per worker, most values under 512 KiB: enough to keep streams, readers and kills
+# overlapping without the lane's writes swamping the disk.
+STREAM_KEYS = 48
+STREAM_PAUSE = (0.5, 1.5)
 # The share of ledger operations that run a held transaction instead (a few a second across a run).
 HELD_SHARE = 0.01
 HELD_COMMIT = 0.6
@@ -313,6 +326,50 @@ def check_value(
     return None
 
 
+class SourceFailed(Exception):
+    """What a stream lane source raises when it is told to fail part way."""
+
+
+def stream_value(
+    key: Any, rng: random.Random, expire_at: Optional[float], stored_tag: Any, small: bool = False
+) -> bytes:
+    """A `bytes` value in `make_value`'s self-checking shape, for the stream lane: half text that zstd
+    shrinks (so it is stored compressed), half random bytes (stored as they are), mostly big enough
+    for a value file and now and then small enough to live in the database."""
+    roll = rng.random()
+    if small or roll < 0.1:
+        size = rng.randrange(0, 64 * 1024)
+    elif roll < 0.9:
+        size = rng.randrange(64 * 1024, 512 * 1024)
+    else:
+        size = rng.randrange(512 * 1024, 3 * 1024 * 1024)
+    if rng.random() < 0.5:
+        payload = rng.randbytes(size)
+    else:
+        line = b'{"episode": %d, "id": "%s", "tags": ["cache", "zstd"]}\n'
+        block = b''.join(line % (n, rng.randbytes(12).hex().encode()) for n in range(200))
+        payload = (block * (size // len(block) + 1))[:size]
+    header = json.dumps({'key': key_tag(key), 'crc': zlib.crc32(payload), 'exp': expire_at, 'tag': repr(stored_tag)})
+    return len(header).to_bytes(4, 'big') + header.encode() + payload
+
+
+def chunks(value: bytes, rng: random.Random, pause: float = 0.0, fail: bool = False) -> Any:
+    """`value` as an iterable of chunks of odd sizes, pausing between them or failing part way."""
+    stop_at = rng.randrange(len(value) + 1) if fail else -1
+    at = 0
+    while at < len(value):
+        step = rng.choice((1, 4_096, 65_536, 65_537, 1024 * 1024, 1_500_000))
+        if fail and at + step > stop_at:
+            yield value[at:stop_at]
+            raise SourceFailed
+        yield value[at : at + step]
+        at += step
+        if pause:
+            time.sleep(pause / 4)
+    if fail:
+        raise SourceFailed
+
+
 # ---------------------------------------------------------------------------
 # The worker
 # ---------------------------------------------------------------------------
@@ -363,6 +420,8 @@ class Worker:
         self.fork_max_s = 0.0
         self.child_max_s = 0.0
         self.fork_wanted = False
+        # The stream lane's reader while it sits open and idle, for a forked child to be refused.
+        self.held_reader: Any = None
         # Held transactions: one at a time per worker, so `held` (key -> last committed version, 0
         # for deleted) stays exact. Taken without waiting; a thread that finds it busy does a normal
         # ledger op instead.
@@ -571,6 +630,167 @@ class Worker:
         finally:
             self.held_lock.release()
 
+    # -- the stream lane (plan 36) -------------------------------------------------------------
+
+    def stream_main(self) -> None:
+        rng = random.Random(self.seed * 1_000 + 777)
+        while not self.stop.wait(rng.uniform(*STREAM_PAUSE)):
+            self.beat('stream')
+            try:
+                # Past the load's slots: a bare int key (one of `soak_key`'s forms) would otherwise be one
+                # of the load's own keys, holding a value that isn't `bytes`.
+                key = soak_key(rng, 's', CHAOS_KEYS + rng.randrange(STREAM_KEYS))
+                roll = rng.random()
+                if roll < 0.15:
+                    # Keys of their own, past the stream keys: these hold dicts, which no reader reads.
+                    self.packed_dict(rng, soak_key(rng, 'w', CHAOS_KEYS + STREAM_KEYS + rng.randrange(16)))
+                elif roll < 0.55:
+                    self.stream_write(rng, key)
+                else:
+                    self.stream_read(rng, key)
+            except Timeout:
+                with self.lock:
+                    self.timeouts += 1
+            except Exception:
+                self.problem(f'stream lane: {traceback.format_exc(limit=6)}')
+                time.sleep(0.1)
+            finally:
+                self.held_reader = None
+
+    def stream_write(self, rng: random.Random, key: Any) -> None:
+        expire = rng.choice((None, None, rng.uniform(5, 120)))
+        expire_at = None if expire is None else time.time() + expire
+        tag = soak_tag(rng)
+        value = stream_value(key, rng, expire_at, tag)
+        compress = rng.choice((None, None, None, True, False, 0, 1, 3, 6, 9))
+        how = rng.choice(('file', 'file', 'chunks', 'stall', 'fail', 'whole'))
+        if how == 'whole':
+            # Passed whole and compressed by the call, the other way a frame gets written.
+            self.chaos.set(key, value, expire=expire, tag=tag, compress=rng.choice((True, 1, 5)))
+            self.count('stream_whole')
+            return
+        store = self.chaos.add if rng.random() < 0.2 else self.chaos.set
+        if how == 'file':
+            import io
+
+            store(key, io.BytesIO(value), expire=expire, tag=tag, read=True, compress=compress)
+        elif how == 'fail':
+            try:
+                store(key, chunks(value, rng, fail=True), expire=expire, tag=tag, read=True, compress=compress)
+            except SourceFailed:
+                self.count('stream_failed_sources')
+            else:
+                self.problem(f'a source that failed part way was stored under {key!r}')
+            return
+        else:
+            pause = rng.uniform(0.05, 1.0) if how == 'stall' else 0.0
+            store(key, chunks(value, rng, pause=pause), expire=expire, tag=tag, read=True, compress=compress)
+            if pause:
+                self.count('stream_stalled')
+        self.count('stream_sets')
+
+    def packed_dict(self, rng: random.Random, key: Any) -> None:
+        """A large value that isn't `bytes`, compressed by the call (a msgpack value in a frame), then
+        read back whole: what `compress_all` does to every large value."""
+        if rng.random() < 0.5:
+            expire = rng.choice((None, None, rng.uniform(5, 120)))
+            expire_at = None if expire is None else time.time() + expire
+            tag = soak_tag(rng)
+            line = '{"episode": %d, "id": "%s"}\n'
+            block = ''.join(line % (n, rng.randbytes(12).hex()) for n in range(200))
+            body = block * rng.randrange(8, 60)
+            value = {
+                'key': key_tag(key),
+                'crc': zlib.crc32(body.encode()),
+                'body': body,
+                'exp': expire_at,
+                'n': rng.randrange(1 << 40),
+                'tag': repr(tag),
+            }
+            self.chaos.set(key, value, expire=expire, tag=tag, compress=rng.choice((True, 1, 4)))
+            self.count('stream_dict_sets')
+            return
+        asked_at = time.time()
+        read = self.chaos.pop if rng.random() < 0.25 else self.chaos.get
+        value, stored_expire, tag = read(key, expire_time=True, tag=True)
+        if value is not None:
+            if (wrong := check_value(key, value, asked_at, tag, stored_expire)) is not None:
+                self.problem(f'stream lane dict: {wrong}')
+            self.count('stream_dict_gets')
+
+    def stream_read(self, rng: random.Random, key: Any) -> None:
+        # Currency is judged by the expiry the cache stored, which for a source counts from its
+        # commit (D-067): the writer's own record of it is from before a source that may stall.
+        asked_at = time.time()
+        roll = rng.random()
+        if roll < 0.15:
+            read = self.chaos.get if roll < 0.12 else self.chaos.pop
+            value, stored_expire = read(key, expire_time=True)
+            if value is not None:
+                if (wrong := check_value(key, value, asked_at, UNCHECKED, stored_expire)) is not None:
+                    self.problem(f'stream lane get: {wrong}')
+                self.count('stream_gets')
+            return
+        reader, stored_expire = self.chaos.get(key, read=True, expire_time=True)
+        if reader is None:
+            return
+        with reader:
+            total, seekable = len(reader), reader.seekable()
+            pieces = [reader.read(rng.choice((1, 1_000, 64 * 1024, 300_000)))]
+            if rng.random() < 0.3:
+                # Open and idle across a pause, an overwrite of its own key, and any fork that lands.
+                self.held_reader = reader
+                if rng.random() < 0.5:
+                    self.chaos.set(key, stream_value(key, rng, None, None, small=True))
+                hold = rng.uniform(0.05, 2.0)
+                if rng.random() < 0.2:
+                    # Ask the main loop for a fork while this reader is held (it looks every 0.1 s),
+                    # so the child's refusal is exercised on purpose and not only by luck.
+                    self.fork_wanted = True
+                    hold = max(hold, 0.6)
+                self.stop.wait(hold)
+                self.held_reader = None
+                self.count('stream_held')
+            if seekable and rng.random() < 0.3:
+                at = rng.randrange(total + 1)
+                reader.seek(at)
+                tail = reader.read()
+                reader.seek(len(pieces[0]))
+                self.count('stream_seeks')
+            else:
+                at, tail = 0, None
+            while piece := reader.read(rng.choice((4_096, 128 * 1024, 1024 * 1024, -1))):
+                pieces.append(piece)
+        value = b''.join(pieces)
+        if len(value) != total:
+            self.problem(f'a reader of {key!r} said {total} bytes and gave {len(value)}')
+        elif tail is not None and tail != value[at:]:
+            self.problem(f'a reader of {key!r} gave other bytes after seek({at})')
+        elif (wrong := check_value(key, value, asked_at, UNCHECKED, stored_expire)) is not None:
+            self.problem(f'stream lane reader: {wrong}')
+        self.count('stream_reads')
+        self.count('stream_raw' if seekable else 'stream_packed')
+
+    def stream_child(self) -> None:
+        """In a forked child: the parent's idle reader is refused, and the child streams on its own."""
+        import io
+
+        if (reader := self.held_reader) is not None:
+            try:
+                reader.read(1)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("a forked child read from its parent's ValueReader")
+        key = f's:fork:{os.getpid() % 4}'
+        value = stream_value(key, random.Random(), None, None)
+        self.chaos.set(key, io.BytesIO(value), read=True)
+        # The chaos store culls and clears: gone is fine, wrong is not.
+        if (mine := self.chaos.get(key, read=True)) is not None:
+            with mine:
+                got = mine.read()
+            assert check_value(key, got, time.time()) is None, 'the child read back a damaged stream'
+
     # -- the exactly-once lane ------------------------------------------------------------------
 
     def pq_main(self, n: int) -> None:
@@ -668,6 +888,10 @@ class Worker:
     def fork_test(self) -> None:
         # No set_title() in the child: setproctitle hangs in a child forked from a threaded process.
         start = time.monotonic()
+        # The stream lane has a reader open and idle: this child will be refused it (`stream_child`).
+        # Read just before the fork, so now and then it counts a child that saw none.
+        if self.held_reader is not None:
+            self.count('stream_forks_held')
         pid = os.fork()
         if pid == 0:
             code = 0
@@ -678,6 +902,7 @@ class Worker:
                 assert self.ledger.get(key) == {'key': key, 'v': 1}
                 self.chaos.get('c:0')
                 self.chaos.set('c:fork', make_value('c:fork', random.Random(), None))
+                self.stream_child()
                 # pop in the child: it gets the value, once. The key is this child's own, since two
                 # children of one worker can overlap.
                 popped = f'own:{self.id}:fork-pop:{os.getpid()}'
@@ -878,6 +1103,7 @@ class Worker:
     def lane_threads(self) -> list[threading.Thread]:
         """The threads this role runs: the load, and the exactly-once lane."""
         load = [threading.Thread(target=self.thread_main, args=(n,), daemon=True) for n in range(self.thread_count)]
+        load.append(threading.Thread(target=self.stream_main, daemon=True))
         return load + [threading.Thread(target=self.pq_main, args=(n,), daemon=True) for n in range(PQ_THREADS)]
 
     def close_all(self) -> None:

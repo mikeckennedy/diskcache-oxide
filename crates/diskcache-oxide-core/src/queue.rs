@@ -266,7 +266,7 @@ impl Store {
     ) -> Result<Option<Hit<T>>> {
         let mut lost = Vec::new();
         loop {
-            match self.read_at(timeout, locate, &lost, now, with_tag, refuse, &mut *decode)? {
+            match self.read_at(timeout, locate, &lost, now, with_tag, refuse, crate::ops::Buffered(&mut *decode))? {
                 Read::Hit(hit) => return Ok(Some(hit)),
                 Read::Miss => return Ok(None),
                 Read::Lost(version) => lost.push(version.parts().0),

@@ -31,8 +31,9 @@ pub enum Stored<'a> {
     Int(i64),
     /// A native SQLite float (mode 7).
     Real(f64),
-    /// The value lives in this value file (relative path); the column is NULL.
-    File(&'a str),
+    /// The value lives in this value file (relative path). The column is NULL, or for a file that
+    /// doesn't hold the value's own bytes (a compressed one) the value's length in bytes.
+    File { name: &'a str, length: Option<i64> },
 }
 
 impl ToSql for Stored<'_> {
@@ -41,7 +42,7 @@ impl ToSql for Stored<'_> {
             Stored::Blob(bytes) => ToSqlOutput::from(bytes),
             Stored::Int(n) => ToSqlOutput::from(n),
             Stored::Real(x) => ToSqlOutput::from(x),
-            Stored::File(_) => ToSqlOutput::Owned(Value::Null),
+            Stored::File { length, .. } => length.map_or(ToSqlOutput::Owned(Value::Null), ToSqlOutput::from),
         })
     }
 }
@@ -179,6 +180,10 @@ pub struct RowWriter<'t> {
 /// the last number below it, 2^62 - 1: no number is left to follow it, so every write fails while
 /// the row is there. And a `size` outside 0 to [`MAX_SIZE`].
 ///
+/// And a compressed row (modes 9 to 13, `schema::unpacked`) that isn't one: its value is a zstd frame in a
+/// value file and its `value` column is the value's own length, so a row with no `filename`, or with
+/// a `value` that isn't a non-negative INTEGER, can never be read.
+///
 /// The numbering still hands 2^62 - 1 out, to a write that follows a row at 2^62 - 2 or a floor at
 /// 2^62 - 1: both are damage already, at one value in 2^62. That last row then reads as damaged, and
 /// `check(fix=True)` removes it. Refusing the number instead would move the same edge one down and
@@ -187,7 +192,13 @@ pub(crate) const WRONG_TYPE: &str = "(typeof(mode) != 'integer' OR typeof(size) 
      OR size < 0 OR size > 281474976710656 \
      OR typeof(store_seq) != 'integer' OR store_seq >= 4611686018427387903 \
      OR typeof(expire_time) NOT IN ('real', 'integer', 'null') \
-     OR typeof(filename) NOT IN ('text', 'null'))";
+     OR typeof(filename) NOT IN ('text', 'null') \
+     OR (mode BETWEEN 9 AND 13 AND (filename IS NULL OR typeof(value) != 'integer' OR value < 0)))";
+
+/// What `check()` reports the `value` of a compressed row (modes 9 to 13) as when it's an integer no
+/// length can be, and its `filename` as when there is none: such a value is only ever a file.
+pub(crate) const LENGTH_NEGATIVE: &str = "a negative length";
+pub(crate) const FRAME_WITHOUT_FILE: &str = "null, for a compressed value";
 
 /// What `check()` reports a `store_seq` or `next_seq` as when it's an integer too large to be one
 /// (2^62 - 1 or more for a row, 2^62 or more for the floor), in place of its type.
@@ -264,7 +275,7 @@ impl<'t> RowWriter<'t> {
     /// transaction, saving a statement on the hot path.
     pub fn upsert_after(&self, row: &NewRow<'_>, old: Option<(i64, Option<String>)>) -> Result<(i64, Option<Removed>)> {
         let filename = match row.value {
-            Stored::File(name) => Some(name),
+            Stored::File { name, .. } => Some(name),
             _ => None,
         };
         let seq: i64 = self
@@ -566,7 +577,12 @@ mod tests {
     fn file_rows_store_null_value_and_report_their_file_on_removal() {
         let tmp = TempDir::new("rows-file");
         let mut conn = new_db(&tmp);
-        let file_row = NewRow { value: Stored::File("aa/x.val"), size: 100_000, tag: None, ..row("big", b"") };
+        let file_row = NewRow {
+            value: Stored::File { name: "aa/x.val", length: None },
+            size: 100_000,
+            tag: None,
+            ..row("big", b"")
+        };
         write(&mut conn, |w| w.upsert(&file_row).unwrap());
         let is_null: bool =
             conn.query_row("SELECT value IS NULL FROM cache WHERE key = 'big'", [], |r| r.get(0)).unwrap();
@@ -596,7 +612,12 @@ mod tests {
             match next(10) {
                 0..=5 => write(&mut conn, |w| w.upsert(&row(key, &payload[..len])).map(|_| ()).unwrap()),
                 6 => {
-                    let file_row = NewRow { value: Stored::File("aa/f.val"), size: 70_000, tag: None, ..row(key, b"") };
+                    let file_row = NewRow {
+                        value: Stored::File { name: "aa/f.val", length: None },
+                        size: 70_000,
+                        tag: None,
+                        ..row(key, b"")
+                    };
                     write(&mut conn, |w| w.upsert(&file_row).map(|_| ()).unwrap());
                 }
                 7 | 8 => write(&mut conn, |w| w.delete_key(key).map(|_| ()).unwrap()),

@@ -54,6 +54,66 @@ def test_an_open_cache_directory_cant_be_removed_and_the_cache_keeps_working(tmp
     shutil.rmtree(directory)
 
 
+# -- an open `ValueReader` (plan 36, step 5) --------------------------------------------------------
+#
+# A reader holds its value file open after the cache is closed (D-017's one exception). Its handle shares
+# delete, so the key can be deleted, overwritten or evicted under it on Windows as anywhere; what Windows
+# adds is that the deleted file's name stays, delete-pending, until the reader closes, and the directory
+# with it. The Windows-only tests here were written on macOS and have not run on Windows yet.
+
+
+def text(size: int) -> bytes:
+    return (b'a line of text that zstd shrinks well\n' * (size // 38 + 1))[:size]
+
+
+@pytest.mark.parametrize('compressed', [False, True])
+def test_a_directory_can_be_removed_once_its_readers_and_the_cache_are_closed(tmp_path: Path, compressed: bool) -> None:
+    import io
+    import os
+
+    directory = tmp_path / 'c'
+    data = text(4 * BIG) if compressed else os.urandom(4 * BIG)
+    cache = Cache(directory)
+    cache.set('k', io.BytesIO(data), read=True)
+    reader = cache.read('k')
+    assert reader.seekable() is not compressed
+    assert reader.read(1000) == data[:1000]
+    # Deleted under the reader: it reads its version to the end, on every platform.
+    assert cache.delete('k')
+    assert reader.read() == data[1000:]
+    reader.close()
+    assert cache.check() == []
+    assert not list(directory.rglob('*.val')) and not list(directory.rglob('*.tmp'))
+    cache.close()
+    shutil.rmtree(directory)
+
+
+@windows_only
+@pytest.mark.parametrize('compressed', [False, True])
+def test_an_open_reader_keeps_the_directory_until_it_closes(tmp_path: Path, compressed: bool) -> None:
+    import io
+    import os
+
+    directory = tmp_path / 'c'
+    data = text(4 * BIG) if compressed else os.urandom(4 * BIG)
+    cache = Cache(directory)
+    cache.set('k', io.BytesIO(data), read=True)
+    reader = cache.read('k')
+    assert cache.delete('k')
+    # The name is delete-pending while the reader holds the file. Young, it is never reported, and
+    # `fix` must leave the cache sound whether or not it can remove the name yet.
+    assert cache.check() == []
+    cache.check(fix=True)
+    assert cache.set('k', io.BytesIO(data), read=True)
+    assert cache.get('k') == data
+    cache.close()
+    with pytest.raises(OSError):
+        shutil.rmtree(directory)
+    assert reader.read() == data
+    reader.close()
+    shutil.rmtree(directory)
+
+
 # macOS caps a whole path at PATH_MAX, 1,024 bytes, so 2,000 can't even be created there.
 # SQLite's unix VFS caps a database path at 512 bytes (MAX_PATHNAME, not configurable), and macOS caps a
 # whole path at 1,024, so only Windows reaches 2,000.

@@ -86,6 +86,10 @@ pub enum Error {
     #[error("the cache is closed")]
     Closed,
 
+    /// A forked child tried to carry on a streamed write its parent started.
+    #[error("this streamed write was started before fork() and can't continue in the child")]
+    StreamForked,
+
     /// A forked child tried to use a transaction it inherited from its parent.
     #[error("this transaction was inherited across fork() and can't be used in the child")]
     ForkPoisoned,
@@ -250,6 +254,8 @@ impl Error {
             // silently running without its cache forever is what they exist to prevent (plan 32).
             | Self::Unusable
             | Self::ForkPoisoned
+            // A bug in the caller: a child carried on its parent's stream.
+            | Self::StreamForked
             // Damage, not an outage: never answered as a miss.
             | Self::CorruptKey(_)
             | Self::InsideTransaction(_) => false,

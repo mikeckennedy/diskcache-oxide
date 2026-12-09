@@ -443,7 +443,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.5.9</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.10</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -475,7 +475,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="26" data-forks="0"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -556,6 +556,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
   <div class="sidebar-item-container"> 
   <a href="../user-guide/serialization.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Serialization</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../user-guide/large-values.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Large values</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -957,8 +963,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <tr class="odd">
 <td>D-039</td>
 <td><a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> constructor and features</td>
-<td><code>FanoutCache(path, 4)</code>; <a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="gdls-link gdls-code">cache()</a>, <code>deque()</code> and <code>index()</code> sub-collections, <code>read()</code></td>
-<td><a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> is keyword-only; no sub-collections or <code>read()</code>; tags, <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> and the rest as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a></td>
+<td><code>FanoutCache(path, 4)</code>; <a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="gdls-link gdls-code">cache()</a>, <code>deque()</code> and <code>index()</code> sub-collections, <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a></td>
+<td><a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> is keyword-only; no sub-collections; <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a>, tags, <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> and the rest as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a></td>
 </tr>
 <tr class="even">
 <td>D-040</td>
@@ -1104,6 +1110,30 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>Adds it; a NaN result reads back as <code>None</code> and breaks the counter</td>
 <td><code>ValueError</code></td>
 </tr>
+<tr class="even">
+<td>D-065</td>
+<td><code>set(key, value, read=True)</code></td>
+<td>A file object only; an iterable raises; <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read</a> by position</td>
+<td>A file object or an iterable of chunks; a <code>str</code> is <code>TypeError</code>; keyword-only</td>
+</tr>
+<tr class="odd">
+<td>D-066</td>
+<td><code>read(key)</code>, <code>get(key, read=True)</code></td>
+<td>A file handle if the value is in a file, else the value itself</td>
+<td>A <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> for every <code>bytes</code> value; <code>TypeError</code> for other types</td>
+</tr>
+<tr class="even">
+<td>D-067</td>
+<td>When a source is read</td>
+<td>Under the write lock inside <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>; <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> counts from the call</td>
+<td>Outside every lock; refused inside <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>; <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> counts from the commit</td>
+</tr>
+<tr class="odd">
+<td>D-068</td>
+<td>A value file’s contents</td>
+<td>The value’s own bytes</td>
+<td>A zstd frame when a stream shrinks by a fifth (or any large value, by opt-in); its reader doesn’t seek</td>
+</tr>
 </tbody>
 </table>
 </section>
@@ -1224,6 +1254,10 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>D-062:</strong> the Django backend is diskcache-oxide’s own, not a port of <code>diskcache.DjangoCache</code>: <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code> with <code>OPTIONS</code> in <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>’s keyword names, a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> unless <code>OPTIONS['shards']</code>, a 1.0 s lock wait and errors that raise unless <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a> (diskcache’s is always a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, 8 shards by default, and its writes retry a 10 ms wait silently, for as long as the lock is held), <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> a no-op, <code>MAX_ENTRIES</code> refused rather than ignored, <code>pickle=True</code> by default (Django caches responses and model instances), and <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> the engine’s atomic one, so a <code>bool</code>, <code>Decimal</code>, <code>IntEnum</code> or an int past 64 bits raises <code>TypeError</code> where Django’s locmem backend adds it. No <code>read=</code>, <code>deque()</code>, <code>index()</code>, <code>cache(name)</code>, <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> or tag-index calls. See <a href="../user-guide/django.html">Django cache backend</a>.</li>
 <li><strong>D-063:</strong> an int past Python’s int-to-str digit limit (4,300 digits by default, <code>sys.get_int_max_str_digits()</code>), top-level or nested, raises <code>ValueError</code> at <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> even with <code>pickle=True</code>, where diskcache pickles it. Big ints are stored as decimal text, and only a type the format can’t hold or a lone surrogate inside a value falls back to pickle. Raising the interpreter’s limit lifts it.</li>
 <li><strong>D-064:</strong> <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> and <a href="../reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="gdls-link gdls-code">decr</a> raise <code>ValueError</code> for a <code>delta</code> or <code>default</code> that is an infinity or a NaN. diskcache adds it, and a counter that reaches NaN that way is stored as NULL: it reads back as <code>None</code>, and the next <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> raises <code>TypeError</code>. A counter that overflows still becomes an infinity, and stays readable.</li>
+<li><strong>D-065:</strong> <code>read=True</code> means “this value is a source”: a binary file object, or an iterable of bytes-like chunks, which diskcache refuses. <code>bytes</code> is still stored as itself. A <code>str</code>, or a source that yields one (a file opened in text mode), raises <code>TypeError</code> with nothing stored, where diskcache fails part way through the write. <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read</a> is keyword-only. See <a href="../user-guide/large-values.html">Large values</a>.</li>
+<li><strong>D-066:</strong> <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a> and <code>get(key, read=True)</code> return a <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> for every <code>bytes</code> value, wherever it’s stored, and raise <code>TypeError</code> for any other type. diskcache returns a file handle only when the value happens to live in a file and the value itself otherwise (<a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/upstream/README.md">bug 20</a>), so the caller can’t know what it will get. A <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> is a stream, not a file: no <code>name</code>, no <code>fileno()</code>, and iterating it yields 1 MiB chunks. It keeps the version it opened, and is the one thing that holds a file open after <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a>.</li>
+<li><strong>D-067:</strong> a source is read with nothing held, then committed in one step. So <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> counts from the commit, a slow source holds up nobody, a <code>retry=True</code> call reads its source once, and <code>read=True</code> inside this thread’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> raises <code>RuntimeError</code>: diskcache reads the source there with the write lock held for as long as it takes.</li>
+<li><strong>D-068:</strong> a value stored from a source is compressed with zstd in its file, at the cache’s <a href="../reference/Cache.compress.html#diskcache_oxide.Cache.compress" class="gdls-link gdls-code">compress</a> level (3 by default), unless its first MiB doesn’t shrink by a fifth. Values passed whole compress only with <code>compress_all=True</code> or <code>compress=</code> on the call. Every read returns what was stored; a reader over a compressed value reads forwards only, and <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> counts bytes on disk. Releases before 0.6.10 raise <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> on a compressed value and leave it alone.</li>
 <li><strong>D-025:</strong> <code>iter(cache)</code> and <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> return a native iterator, not a generator. Two threads calling <code>next()</code> on the same one at once get <code>ValueError</code> at once, as with a shared generator.</li>
 </ul>
 <section id="fanoutcache-d-032-to-d-040" class="level2">
@@ -1236,7 +1270,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>D-035:</strong> a maintenance job must finish in bounded time, and when it can’t, it must say what it did.</li>
 <li><strong>D-036 and D-037:</strong> budgets (size, connections, file descriptors) follow configuration, not the number of threads or shards. With 8 shards and every thread touching every shard, diskcache’s <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> holds 40 file descriptors at 1 thread, 152 at 8, 536 at 32 and 1,048 at 64; diskcache-oxide’s holds 32 at every count. Under a 256-descriptor limit (a macOS shell over ssh, many launchd jobs and containers) diskcache’s <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> fails at 15 threads with <code>sqlite3.OperationalError: unable to open database file</code>, and sooner once <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> has left connections open (D-018).</li>
 <li><strong>D-038:</strong> a typo shouldn’t leave a directory that neither kind of cache can open, or a shard written behind the <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s back.</li>
-<li><strong>D-039:</strong> <a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> is keyword-only so that the second positional argument is <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. The sub-collections and <code>read()</code> would each need their own design across shards, so they aren’t copied from diskcache (see the <a href="../user-guide/roadmap.html">roadmap</a>). Everything else on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, apart from the queue calls, works on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> too.</li>
+<li><strong>D-039:</strong> <a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> is keyword-only so that the second positional argument is <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. The sub-collections would need their own design across shards, so they aren’t copied from diskcache (see the <a href="../user-guide/roadmap.html">roadmap</a>). Everything else on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, apart from the queue calls, works on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> too.</li>
 <li><strong>D-040:</strong> holding every shard’s lock would serialize the whole cache behind one transaction, which is what sharding exists to avoid.</li>
 </ul>
 </section>

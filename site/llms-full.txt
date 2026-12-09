@@ -8,7 +8,7 @@ This is the API documentation for the diskcache_oxide library.
 Disk-backed cache backed by SQLite, shared safely across threads and processes.
 
 
-Cache(directory: 'str | os.PathLike[str]', timeout: 'Optional[float]' = None, *, size_limit: 'Optional[int]' = None, cull_limit: 'Optional[int]' = None, eviction_policy: "Optional[Literal['least-recently-stored', 'none']]" = None, serializer: 'str' = 'msgpack', pickle: 'bool' = False, types: 'Optional[TypeRegistry]' = None, clock: 'Optional[Callable[[], float]]' = None, max_connections: 'Optional[int]' = None, sqlite_cache_size: 'Optional[int]' = None, wal_size_limit: 'Optional[int]' = None, wal_checkpoint: "Literal['manual', 'auto']" = 'manual', on_decode_error: "Optional[Literal['raise', 'miss'] | Callable[[str, Exception], object]]" = None, durable: 'bool' = False, maintenance_interval: 'Optional[float]' = None) -> 'Cache'
+Cache(directory: 'str | os.PathLike[str]', timeout: 'Optional[float]' = None, *, size_limit: 'Optional[int]' = None, cull_limit: 'Optional[int]' = None, eviction_policy: "Optional[Literal['least-recently-stored', 'none']]" = None, compress: 'Optional[int | bool]' = None, compress_all: 'Optional[bool]' = None, serializer: 'str' = 'msgpack', pickle: 'bool' = False, types: 'Optional[TypeRegistry]' = None, clock: 'Optional[Callable[[], float]]' = None, max_connections: 'Optional[int]' = None, sqlite_cache_size: 'Optional[int]' = None, wal_size_limit: 'Optional[int]' = None, wal_checkpoint: "Literal['manual', 'auto']" = 'manual', on_decode_error: "Optional[Literal['raise', 'miss'] | Callable[[str, Exception], object]]" = None, durable: 'bool' = False, maintenance_interval: 'Optional[float]' = None) -> 'Cache'
 
 A disk cache backed by SQLite, shared safely across threads and processes.
 
@@ -34,6 +34,20 @@ Args:
         entries, so the cache can grow past `size_limit`. Stored in the cache, so it applies to
         every process, and every write reads it afresh. None keeps the stored one.
         `'least-recently-used'` and `'least-frequently-used'` raise `ValueError` (D-022).
+    compress: The zstd level, 1 to 9, at which a value stored from a source (`set(..., read=True)`)
+        is compressed in its file: 3 for a new cache. `True` means 3; `False` or 0 stores such
+        values as they are. Whatever the level, a value is stored as it is unless its first MiB
+        shrinks to 4/5 of its size or less (a fifth smaller), and a value under 64 KiB lives
+        in the database, uncompressed. Reads don't change: every value comes back as the bytes
+        that were stored. Stored in the cache, so it applies to every process, each by the copy
+        it last read: when it first opened the cache, when a handle opened naming a setting, or
+        at a `reset('compress')`. None keeps the stored one.
+    compress_all: Also compress every other value that goes to a file: one passed to `set()`,
+        `add()` or `push()` (or stored by `memoize()`) that is 64 KiB or more once encoded,
+        whatever its type, at the `compress` level and by the same test. Off for a new cache:
+        compressing costs such a write far more time than storing the bytes as they are.
+        Numbers and smaller values are never compressed. Stored in the cache, as `compress`
+        is. None keeps the stored one.
     serializer: `'msgpack'` (the default) or `'json'`, for values that aren't plain `str` or
         `bytes`.
     pickle: Allow pickle for values the serializer can't represent exactly. Without it, such
@@ -160,26 +174,92 @@ eviction_policy
 `'least-recently-stored'` or `'none'`, as this handle last saw it stored (at open or its
 own `reset`). Writes read the stored policy afresh, so another process's change applies at once.
 
+compress
+
+The zstd level a value stored from a source is compressed at, 0 for none, as this handle
+last saw it stored (at open or its own `reset`). Writes choose by this copy, so another
+process's change applies here once this handle reads the setting with `reset('compress')`
+or the cache is opened again.
+
+compress_all
+
+Whether every value that goes to a file is compressed, not only one stored from a source,
+as this handle last saw it stored.
+
 enabled
 
 Always True for a real cache; False for a `NullCache`.
 
-set(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, tag: 'Key' = None, retry: 'bool' = False) -> 'bool'
+read(self, key: 'Key', *, retry: 'bool' = False) -> 'ValueReader'
+
+Open the `bytes` value stored for `key` as a binary stream.
+
+The same as `get(key, read=True)`, except that a missing or expired key raises `KeyError`.
+The reader takes the value in pieces, so a value of any size costs about a megabyte of
+memory to read. It works for every `bytes` value, however it was stored: with `set()`, with
+`set(read=True)`, large or small.
+
+The reader keeps reading the value that was stored when it was opened, even if the key is
+overwritten, deleted or evicted meanwhile. It holds one file descriptor until it is closed
+(none for a value small enough to live in the database), and stays usable after the cache
+itself is closed. Use it in a `with` block.
+
+Args:
+    key: The key to open.
+    retry: On a `Timeout`, try again until the call gets through, each round with the
+        whole `timeout`. Only `Timeout` is retried.
+
+Returns:
+    A `ValueReader`.
+
+Raises:
+    KeyError: The key is missing or expired. With `durable=True`, also when the cache
+        couldn't be read.
+    TypeError: The value isn't `bytes` (a `str`, a number, a list and so on have no
+        stream; read them with `get()`).
+    Timeout: Opening the value kept losing to concurrent overwrites until `timeout`, or a
+        pending fork outlasted it.
+
+Examples:
+    ```python
+    with cache.read('export:2026-12') as reader:
+        for chunk in reader:                 # 1 MiB pieces
+            response.write(chunk)
+
+    with cache.read('video:intro') as reader:
+        reader.seek(1_000_000)
+        part = reader.read(65536)
+    ```
+
+set(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, read: 'bool' = False, tag: 'Key' = None, retry: 'bool' = False, compress: 'Optional[int | bool]' = None) -> 'bool'
 
 Store `value` under `key`, replacing any existing value.
 
-Values of 64 KiB or more (after encoding) are stored in their own file.
+Values of 64 KiB or more (after encoding) are stored in their own file. A value stored from
+a source (`read=True`) is compressed there with zstd if it shrinks (see `compress`).
 
 Args:
     key: The key.
     value: The value: `str`, `bytes`, numbers, `Decimal`, `bool`, `None`, and lists, tuples, dicts,
         sets, frozensets, datetimes and dates of those, or anything picklable with `pickle=True`.
-    expire: Seconds until the entry expires, or None for never.
+    expire: Seconds until the entry expires, or None for never. With `read=True` it counts
+        from when the source has been read to its end and the value is stored.
+    read: Treat `value` as a source to read the value from: a binary file object (anything
+        with `read()` or `readinto()`) or an iterable of `bytes` chunks. It is read once, to
+        its end, in 1 MiB pieces, and stored as a `bytes` value without ever being whole in
+        memory. `bytes` (or a `bytearray` or `memoryview`) is stored as itself. Nothing in
+        the cache is locked while the source is read, however slow it is.
     tag: A label for the entry, which `evict(tag)` removes by: any value a key can be,
         compared by exact type, so `1`, `1.0` and `True` are three tags. None for none. An
         overwrite replaces the old tag, so an overwrite without one leaves the entry untagged.
     retry: On a `Timeout`, try again until the call gets through, each round with the
         whole `timeout`, a `durable=True` handle included. Only `Timeout` is retried.
+    compress: The zstd level for this value's file, over the cache's settings: 1 to 9,
+        `True` for the cache's `compress` level (3 if the cache's is 0), `False` or 0 for
+        none. None (the default) follows the cache: a value from a source is compressed at
+        the cache's `compress` level, and any other value only if the cache's `compress_all`
+        is on. It applies to a value that goes to a file (64 KiB or more once encoded),
+        whatever its type; a number or a smaller value is stored as it always is.
 
 Returns:
     True. With `durable=True`, False if the write failed and was dropped: whatever was
@@ -187,19 +267,30 @@ Returns:
 
 Raises:
     TypeError: The value can't be stored exactly without pickle, `expire` is a `bool`, or
-        `tag` isn't a valid key type.
+        `tag` isn't a valid key type. With `read=True`: the source is a `str`, a text-mode
+        file, or yields something that isn't bytes; nothing is stored, and whatever was
+        under `key` stays. Or `compress` isn't an `int`, a `bool` or None.
+    ValueError: `compress` is outside 0 to 9.
+    RuntimeError: `read=True` inside this thread's `transact()` block on this cache: a
+        source is never read while the write lock is held.
     UnicodeEncodeError: The value is a `str` with a lone surrogate, or holds one and the
         cache has no pickle.
-    Timeout: Another process held the write lock for longer than `timeout`.
+    Timeout: Another process held the write lock for longer than `timeout`. With
+        `read=True` the source has already been read by then, so the call can't simply be
+        made again with the same file object; pass `retry=True` to have the store retried.
+
+An exception the source itself raises passes through, with nothing stored.
 
 Examples:
     ```python
     cache.set('episodes:popular', episodes, expire=300)   # expires in 5 minutes
+    with open('export.csv', 'rb') as f:
+        cache.set('export:2026-12', f, read=True)         # streamed from the file
     cache.set('user:42:profile', profile, tag='user:42')  # evict('user:42') removes it
     cache.set('config', {'retries': 3})                   # never expires
     ```
 
-add(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, tag: 'Key' = None, retry: 'bool' = False) -> 'bool'
+add(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, read: 'bool' = False, tag: 'Key' = None, retry: 'bool' = False, compress: 'Optional[int | bool]' = None) -> 'bool'
 
 Store `value` only if `key` is missing or expired.
 
@@ -210,9 +301,12 @@ Args:
     key: The key.
     value: The value, as for `set()`.
     expire: Seconds until the entry expires, or None for never.
+    read: Read the value from a source, as for `set()`. The source is read to its end
+        before the key is checked, so a caller that loses the race has still consumed it.
     tag: The entry's tag, as for `set()`. A live entry keeps its own.
     retry: On a `Timeout`, try again until the call gets through, each round with the
         whole `timeout`, a `durable=True` handle included. Only `Timeout` is retried.
+    compress: The zstd level for this value's file, as for `set()`.
 
 Returns:
     True if the value was stored, False if the key already held a live value. With
@@ -710,7 +804,7 @@ __exit__(self, exc_type: 'Optional[type[BaseException]]', exc: 'Optional[BaseExc
 
 Close the cache, as `close()` does.
 
-get(self, key: 'Key', default: 'Any' = None, *, expire_time: 'Literal[False]' = False, tag: 'Literal[False]' = False, retry: 'bool' = False) -> 'Any'
+get(self, key: 'Key', default: 'Any' = None, *, read: 'Literal[False]' = False, expire_time: 'Literal[False]' = False, tag: 'Literal[False]' = False, retry: 'bool' = False) -> 'Any'
 
 Return the value stored for `key`, or `default` if it's missing or expired.
 
@@ -719,13 +813,18 @@ Reads never write, so any number of threads and processes can read at once.
 Args:
     key: The key to look up.
     default: Returned when the key is missing or expired.
+    read: Return a `ValueReader` over the value instead of the value: an open binary
+        stream that reads it in pieces, so a large value is never in memory at once. Only a
+        `bytes` value can be read this way. See `read()`, which is the same with a
+        `KeyError` on a miss and a precise return type.
     expire_time: Also return the entry's expiry time.
     tag: Also return the entry's tag.
     retry: On a `Timeout`, try again until the call gets through, each round with the
         whole `timeout`, a `durable=True` handle included. Only `Timeout` is retried.
 
 Returns:
-    The value, or `default`. With `expire_time=True`, a `(value, expire_time)` tuple, where
+    The value, or `default`. With `read=True`, a `ValueReader` in the value's place (still
+    `default` on a miss). With `expire_time=True`, a `(value, expire_time)` tuple, where
     `expire_time` is a Unix timestamp, or None for an entry that never expires (or a miss).
     With `tag=True`, `(value, tag)`, the tag None when untagged (or a miss); with both,
     `(value, expire_time, tag)`.
@@ -733,6 +832,7 @@ Returns:
 Raises:
     UnsafeValueError: The value was stored with pickle and this cache has `pickle=False`.
     CorruptValueError: The stored bytes can't be decoded.
+    TypeError: `read=True` and the value isn't `bytes`.
     Timeout: Reading a large value kept losing to concurrent overwrites until `timeout`, or
         a pending fork outlasted it. `durable=True` returns `default` instead.
 
@@ -783,23 +883,25 @@ Examples:
     token = cache.pop('reset-token:abc')   # None if it was missing or already used
     ```
 
-reset(self, key: "Literal['size_limit', 'cull_limit']", value: 'Any' = Ellipsis, update: 'bool' = True) -> 'int'
+reset(self, key: "Literal['size_limit', 'cull_limit', 'compress']", value: 'Any' = Ellipsis, update: 'bool' = True) -> 'int'
 
-Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
-return it.
+Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
+now, or persist a new value and return it.
 
 Args:
-    key: `'size_limit'`, `'cull_limit'` or `'eviction_policy'`.
+    key: `'size_limit'`, `'cull_limit'`, `'eviction_policy'`, `'compress'` or `'compress_all'`.
     value: The new value, checked as the constructor checks it; leave it out (or pass
         `ENOVAL`) to read. On a `FanoutCache` a `size_limit` is a total, split across the shards.
     update: Must be True: there's no SQLite pragma to skip (diskcache's `update=False`).
 
 Returns:
-    The setting: an `int` for a limit, the policy's name for `eviction_policy`.
+    The setting: an `int` for a limit or for `compress` (the level, 0 for none), the
+    policy's name for `eviction_policy`, a `bool` for `compress_all`.
 
 Raises:
     ValueError: Another key, `update=False`, or a value the constructor would refuse.
-    TypeError: A limit that isn't an `int`, or a policy that isn't a `str`.
+    TypeError: A limit that isn't an `int`, a policy that isn't a `str`, a `compress` that
+        isn't an `int` or a `bool`, or a `compress_all` that isn't a `bool`.
 
 iterkeys(self, *, prefix: 'str', reverse: 'bool' = False) -> 'Iterator[str]'
 
@@ -837,7 +939,8 @@ with. The number is found and the item stored in one write transaction, so concu
 any process never collide, and a push never overwrites a key.
 
 Args:
-    value: The value, as for `set()`.
+    value: The value, as for `set()`. One of 64 KiB or more is compressed in its file if the
+        cache's `compress_all` is on, as by a `set()` that names no `compress`.
     prefix: The queue's name, or None for the int queue.
     side: `'back'` (the default) or `'front'`.
     expire: Seconds until the item expires, or None for never.
@@ -859,12 +962,126 @@ Examples:
     ```
 
 
+## Large values
+
+The stream cache.read(key) returns, for a value read in pieces instead of all at once.
+
+
+ValueReader()
+
+An open, read-only binary stream over one stored `bytes` value.
+
+Returned by `cache.read(key)` and `cache.get(key, read=True)`; it can't be constructed. It
+behaves like a file opened with `open(path, 'rb')`: `read(n)` returns exactly `n` bytes unless
+the value ends first, and it can seek. Two things differ from a file. Iterating it yields 1 MiB
+chunks, not lines, since a value is bytes of any kind. And it has no `name` or `fileno()`: the
+file it reads belongs to the cache.
+
+A value that was stored compressed is read forwards only: the bytes are the value's own, as
+always, but `seekable()` is False and `seek()` raises `io.UnsupportedOperation`. Its checksum
+is checked when the last byte is read. If the file turns out to be damaged before then, that
+read raises `CorruptValueError`, the bytes already returned can't be trusted, and the value is
+deleted unless the cache was opened with `on_decode_error='raise'` (the default).
+
+It reads the version of the value that was stored when it was opened, whatever happens to the
+key afterwards, and holds one file descriptor until it is closed (none for a value small
+enough to live in the database). It stays usable after the cache is closed. Several threads may
+share one reader: each `read` takes the next piece for itself. A reader opened before `fork()`
+can't be used in the child (`RuntimeError`); open the key again there.
+
+Examples:
+    ```python
+    with cache.read('export:2026-12') as reader:
+        header = reader.read(4096)
+        for chunk in reader:
+            out.write(chunk)
+    ```
+
+
+## ValueReader Methods
+
+Methods for the ValueReader class
+
+
+read(self, size: 'Optional[int]' = None, /) -> 'bytes'
+
+Return the next `size` bytes, or everything left if `size` is None or negative.
+
+Fewer than `size` bytes only at the end of the value; `b''` once it has ended.
+
+Raises:
+    ValueError: The reader is closed.
+    CorruptValueError: A compressed value's file is damaged.
+
+read1(self, size: 'Optional[int]' = None, /) -> 'bytes'
+
+The same as `read()`.
+
+readall(self) -> 'bytes'
+
+Return everything left.
+
+readinto(self, buffer: 'Any', /) -> 'int'
+
+Read into a writable buffer (a `bytearray`, a `memoryview`) and return how many bytes
+were read: the buffer's length, or fewer at the end of the value.
+
+seek(self, offset: 'int', whence: 'int' = 0, /) -> 'int'
+
+Move to `offset` from the start (`whence=0`), the current position (1) or the end (2),
+and return the new position.
+
+Raises:
+    ValueError: The position would be negative, or `whence` isn't 0, 1 or 2.
+    io.UnsupportedOperation: The value was stored compressed.
+
+tell(self) -> 'int'
+
+The current position, in bytes from the start.
+
+seekable(self) -> 'bool'
+
+Whether `seek()` works: True, or False for a value that was stored compressed.
+
+readable(self) -> 'bool'
+
+True.
+
+writable(self) -> 'bool'
+
+False.
+
+closed
+
+Whether `close()` has been called.
+
+close(self) -> 'None'
+
+Close the reader and release its file descriptor. Closing twice is fine.
+
+__len__(self) -> 'int'
+
+The value's length in bytes.
+
+__enter__(self) -> 'Self'
+
+__exit__(self, exc_type: 'Optional[type[BaseException]]', exc: 'Optional[BaseException]', tb: 'Optional[TracebackType]', /) -> 'None'
+
+Closes the reader.
+
+__iter__(self) -> 'Self'
+
+__next__(self) -> 'bytes'
+
+The next chunk, up to 1 MiB.
+
+
 ## FanoutCache
 
 A cache sharded over several SQLite databases, so writers in many processes stop queueing on one write lock.
 
 
-FanoutCache(directory: 'str | os.PathLike[str]', timeout: 'Optional[float]' = None, *, shards: 'Optional[int]' = None, size_limit: 'Optional[int]' = None, cull_limit: 'Optional[int]' = None, eviction_policy: "Optional[Literal['least-recently-stored', 'none']]" = None, serializer: 'str' = 'msgpack', pickle: 'bool' = False, types: 'Optional[TypeRegistry]' = None, clock: 'Optional[Callable[[], float]]' = None, max_connections: 'Optional[int]' = None, sqlite_cache_size: 'Optional[int]' = None, wal_size_limit: 'Optional[int]' = None, wal_checkpoint: "Literal['manual', 'auto']" = 'manual', on_decode_error: "Optional[Literal['raise', 'miss'] | Callable[[str, Exception], object]]" = None, durable: 'bool' = False, raise_on_mismatch: 'bool' = False, maintenance_interval: 'Optional[float]' = None) -> 'FanoutCache'
+FanoutCache(directory: 'str | os.PathLike[str]', timeout: 'Optional[float]' = None, *, shards: 'Optional[int]' = None, size_limit: 'Optional[int]' = None, cull_limit: 'Optional[int]' = None, eviction_policy: "Optional[Literal['least-recently-stored', 'none']]" = None, compress: 'Optional[int | bool]' = None, compress_all: 'Optional[bool]' = None, serializer: 'str' = 'msgpack', pickle: 'bool' = False, types: 'Optional[TypeRegistry]' = None, clock: 'Optional[Callable[[], float]]' = None, max_connections: 'Optional[int]' = None, sqlite_cache_size: 'Optional[int]' = None, wal_size_limit: 'Optional[int]' = None, wal_checkpoint: "Literal['manual', 'auto']" = 'manual', on_decode_error: "Optional[Literal['raise', 'miss'] | Callable[[str, Exception], object]]" = None, durable: 'bool' = False, raise_on_mismatch: 'bool' = False, maintenance_interval: 'Optional[float]' = None) -> 'FanoutCache'
 
 A disk cache split over several SQLite databases (shards), so reads and writes on different keys
 don't queue on one file's locks.
@@ -902,6 +1119,8 @@ Args:
         be at least `shards` MiB. With none given, a new root gets 1 GiB in all.
     cull_limit: As for `Cache`, per shard.
     eviction_policy: As for `Cache`, on every shard.
+    compress: As for `Cache`, on every shard.
+    compress_all: As for `Cache`, on every shard.
     serializer: As for `Cache`.
     pickle: As for `Cache`.
     types: As for `Cache`.
@@ -979,6 +1198,14 @@ eviction_policy
 
 Shard 0's eviction policy, as for `cull_limit`.
 
+compress
+
+Shard 0's compression level, as for `cull_limit`.
+
+compress_all
+
+Shard 0's `compress_all`, as for `cull_limit`.
+
 enabled
 
 Always True for a real cache; False for a `NullCache`.
@@ -1034,11 +1261,15 @@ Examples:
         tx.set('totals:2026-11', n + 1)
     ```
 
-set(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, tag: 'Key' = None, retry: 'bool' = False) -> 'bool'
+read(self, key: 'Key', *, retry: 'bool' = False) -> 'ValueReader'
+
+As `Cache.read`, on the key's shard.
+
+set(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, read: 'bool' = False, tag: 'Key' = None, retry: 'bool' = False, compress: 'Optional[int | bool]' = None) -> 'bool'
 
 As `Cache.set`, on the key's shard.
 
-add(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, tag: 'Key' = None, retry: 'bool' = False) -> 'bool'
+add(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, read: 'bool' = False, tag: 'Key' = None, retry: 'bool' = False, compress: 'Optional[int | bool]' = None) -> 'bool'
 
 As `Cache.add`, on the key's shard: atomic across threads and processes.
 
@@ -1316,7 +1547,7 @@ __exit__(self, exc_type: 'Optional[type[BaseException]]', exc: 'Optional[BaseExc
 
 Close the cache, as `close()` does.
 
-get(self, key: 'Key', default: 'Any' = None, *, expire_time: 'Literal[False]' = False, tag: 'Literal[False]' = False, retry: 'bool' = False) -> 'Any'
+get(self, key: 'Key', default: 'Any' = None, *, read: 'Literal[False]' = False, expire_time: 'Literal[False]' = False, tag: 'Literal[False]' = False, retry: 'bool' = False) -> 'Any'
 
 As `Cache.get`, on the key's shard.
 
@@ -1324,23 +1555,25 @@ pop(self, key: 'Key', default: 'Any' = None, *, expire_time: 'Literal[False]' = 
 
 As `Cache.pop`, on the key's shard.
 
-reset(self, key: "Literal['size_limit', 'cull_limit']", value: 'Any' = Ellipsis, update: 'bool' = True) -> 'int'
+reset(self, key: "Literal['size_limit', 'cull_limit', 'compress']", value: 'Any' = Ellipsis, update: 'bool' = True) -> 'int'
 
-Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
-return it.
+Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
+now, or persist a new value and return it.
 
 Args:
-    key: `'size_limit'`, `'cull_limit'` or `'eviction_policy'`.
+    key: `'size_limit'`, `'cull_limit'`, `'eviction_policy'`, `'compress'` or `'compress_all'`.
     value: The new value, checked as the constructor checks it; leave it out (or pass
         `ENOVAL`) to read. On a `FanoutCache` a `size_limit` is a total, split across the shards.
     update: Must be True: there's no SQLite pragma to skip (diskcache's `update=False`).
 
 Returns:
-    The setting: an `int` for a limit, the policy's name for `eviction_policy`.
+    The setting: an `int` for a limit or for `compress` (the level, 0 for none), the
+    policy's name for `eviction_policy`, a `bool` for `compress_all`.
 
 Raises:
     ValueError: Another key, `update=False`, or a value the constructor would refuse.
-    TypeError: A limit that isn't an `int`, or a policy that isn't a `str`.
+    TypeError: A limit that isn't an `int`, a policy that isn't a `str`, a `compress` that
+        isn't an `int` or a `bool`, or a `compress_all` that isn't a `bool`.
 
 iterkeys(self, *, prefix: 'str', reverse: 'bool' = False) -> 'Iterator[str]'
 
@@ -1368,7 +1601,7 @@ Raises:
 Switched-off cache behaving as if every entry expires instantly.
 
 
-NullCache(directory: 'Optional[str | os.PathLike[str]]' = None, timeout: 'Optional[float]' = None, *, size_limit: 'Optional[int]' = None, cull_limit: 'Optional[int]' = None, eviction_policy: "Optional[Literal['least-recently-stored', 'none']]" = None, serializer: "Literal['msgpack', 'json']" = 'msgpack', pickle: 'bool' = False, types: 'Optional[TypeRegistry]' = None, clock: 'Optional[Callable[[], float]]' = None, max_connections: 'int' = 8, sqlite_cache_size: 'Optional[int]' = None, wal_size_limit: 'Optional[int]' = None, wal_checkpoint: "Literal['manual', 'auto']" = 'manual', on_decode_error: "Optional[Literal['raise', 'miss'] | Callable[[str, Exception], object]]" = None, durable: 'bool' = False, maintenance_interval: 'Optional[float]' = None, invalidate: 'Optional[CacheLike]' = None) -> 'None'
+NullCache(directory: 'Optional[str | os.PathLike[str]]' = None, timeout: 'Optional[float]' = None, *, size_limit: 'Optional[int]' = None, cull_limit: 'Optional[int]' = None, eviction_policy: "Optional[Literal['least-recently-stored', 'none']]" = None, compress: 'Optional[int | bool]' = None, compress_all: 'Optional[bool]' = None, serializer: "Literal['msgpack', 'json']" = 'msgpack', pickle: 'bool' = False, types: 'Optional[TypeRegistry]' = None, clock: 'Optional[Callable[[], float]]' = None, max_connections: 'int' = 8, sqlite_cache_size: 'Optional[int]' = None, wal_size_limit: 'Optional[int]' = None, wal_checkpoint: "Literal['manual', 'auto']" = 'manual', on_decode_error: "Optional[Literal['raise', 'miss'] | Callable[[str, Exception], object]]" = None, durable: 'bool' = False, maintenance_interval: 'Optional[float]' = None, invalidate: 'Optional[CacheLike]' = None) -> 'None'
 
 A switched-off cache, so app code needs no `if cache is None` checks.
 
@@ -1457,6 +1690,31 @@ Examples:
             tx.set(key, tx.get(key, 0) + 1)
     ```
 
+StreamingCacheLike(*args, **kwargs)
+
+A `CacheLike` that stores a value from a source and reads it back as a stream, which `Cache`,
+`FanoutCache` and `NullCache` all do.
+
+`set(key, source, read=True)` reads a binary file object or an iterable of `bytes` chunks to its
+end and stores it without holding it in memory, compressed with zstd if it shrinks; `read(key)`
+returns a `ValueReader` over a stored `bytes` value. On a `NullCache` the write checks its source
+and stores nothing, and `read` always raises `KeyError`. Kept apart from `CacheLike` so a cache of
+your own that conforms to `CacheLike` doesn't have to grow these.
+
+Examples:
+    ```python
+    from diskcache_oxide import StreamingCacheLike
+
+    def export(cache: StreamingCacheLike, key: str, path: str) -> None:
+        with open(path, 'rb') as source:
+            cache.set(key, source, read=True, expire=3600)
+
+    def send(cache: StreamingCacheLike, key: str, out) -> None:
+        with cache.read(key) as reader:
+            for chunk in reader:
+                out.write(chunk)
+    ```
+
 
 ## NullCache Methods
 
@@ -1487,6 +1745,14 @@ eviction_policy
 
 The eviction policy passed to the constructor (default 'least-recently-stored'). Unused.
 
+compress
+
+The compression level passed to the constructor (default 3). Unused.
+
+compress_all
+
+The `compress_all` passed to the constructor (default False). Unused.
+
 enabled
 
 Always False: caching is off.
@@ -1513,13 +1779,18 @@ Always `(0, 0)`: nothing is looked up.
 
 reset(self, key: 'str', value: 'Any' = ENOVAL, update: 'bool' = True) -> 'Any'
 
-Read `size_limit`, `cull_limit` or `eviction_policy`, or set it (checked as `Cache` checks it)
-and return it.
+Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all`, or set it
+(checked as `Cache` checks it) and return it.
 
-get(self, key: 'Key', default: 'Any' = None, *, expire_time: 'bool' = False, tag: 'bool' = False, retry: 'bool' = False) -> 'Any'
+get(self, key: 'Key', default: 'Any' = None, *, read: 'bool' = False, expire_time: 'bool' = False, tag: 'bool' = False, retry: 'bool' = False) -> 'Any'
 
 Return `default`, as every entry has already expired. With `expire_time=True` or `tag=True`,
-`(default, None)`; with both, `(default, None, None)`.
+`(default, None)`; with both, `(default, None, None)`. `read=True` changes nothing: there is
+never a value to open a reader on.
+
+read(self, key: 'Key', *, retry: 'bool' = False) -> 'ValueReader'
+
+Always raises `KeyError`, as every entry has already expired.
 
 __getitem__(self, key: 'Key', /) -> 'Any'
 
@@ -1553,15 +1824,18 @@ checkpoint(self, *, timeout: 'Optional[float]' = None) -> 'bool'
 
 Always True: there is no write-ahead log to reset.
 
-set(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, tag: 'Key' = None, retry: 'bool' = False) -> 'bool'
+set(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, read: 'bool' = False, tag: 'Key' = None, retry: 'bool' = False, compress: 'Optional[int | bool]' = None) -> 'bool'
 
 Return True without storing anything: the write succeeds, then expires instantly.
+
+With `read=True` the source is checked as a real cache checks it (`TypeError` for a `str` or
+a text-mode file) and is not read, so it's still at its start afterwards.
 
 __setitem__(self, key: 'Key', value: 'Any', /) -> 'None'
 
 Store nothing, as `set()` does.
 
-add(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, tag: 'Key' = None, retry: 'bool' = False) -> 'bool'
+add(self, key: 'Key', value: 'Any', expire: 'Optional[float]' = None, *, read: 'bool' = False, tag: 'Key' = None, retry: 'bool' = False, compress: 'Optional[int | bool]' = None) -> 'bool'
 
 Return True without storing anything: the key is always absent, so the add succeeds.
 
@@ -1877,11 +2151,11 @@ validate_key(self, key: 'str') -> 'None'
 
 Warn (`CacheKeyWarning`) about a key memcached couldn't store, as every Django backend does.
 
-get_backend_timeout(self, timeout: 'Any' = <object object at 0x1148166d0>) -> 'Optional[float]'
+get_backend_timeout(self, timeout: 'Any' = <object object at 0x113d93410>) -> 'Optional[float]'
 
 Seconds from now, or None for forever. Zero or less means "don't store it", as in Django.
 
-add(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
+add(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
 
 Django's `add`, plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
 
@@ -1889,11 +2163,11 @@ get(self, key: 'Any', default: 'Any' = None, version: 'Optional[int]' = None) ->
 
 The value, or `default` on a miss (a stored None is returned as None).
 
-set(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
+set(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
 
 Django's `set`, plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
 
-touch(self, key: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None) -> 'bool'
+touch(self, key: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'bool'
 
 Give the key a new timeout. Returns whether it was there.
 
@@ -1921,7 +2195,7 @@ get_many(self, keys: 'Any', version: 'Optional[int]' = None) -> 'dict[Any, Any]'
 
 The keys that are there, with their values; a stored None is returned.
 
-set_many(self, data: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None) -> 'list[Any]'
+set_many(self, data: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'list[Any]'
 
 A `set` per key, not one transaction: a value's pickling can run arbitrary code (load a
 session, run a query), which mustn't run holding the cache's write lock. Returns the keys
@@ -1981,7 +2255,7 @@ check(self, fix: 'bool' = False) -> 'list[Any]'
 
 Check the cache's consistency, returning the problems as warnings; see `Cache.check`.
 
-aadd(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
+aadd(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
 
 `add`, run in one `sync_to_async` call.
 
@@ -1989,11 +2263,11 @@ aget(self, key: 'Any', default: 'Any' = None, version: 'Optional[int]' = None) -
 
 `get`, run in one `sync_to_async` call.
 
-aset(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
+aset(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
 
 `set`, run in one `sync_to_async` call.
 
-atouch(self, key: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None) -> 'bool'
+atouch(self, key: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'bool'
 
 `touch`, run in one `sync_to_async` call.
 
@@ -2017,7 +2291,7 @@ aget_many(self, keys: 'Any', version: 'Optional[int]' = None) -> 'dict[Any, Any]
 
 `get_many`, run in one `sync_to_async` call.
 
-aset_many(self, data: 'Any', timeout: 'Any' = <object object at 0x1148166d0>, version: 'Optional[int]' = None) -> 'list[Any]'
+aset_many(self, data: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'list[Any]'
 
 `set_many`, run in one `sync_to_async` call.
 
@@ -3058,7 +3332,8 @@ Most of these are fixes. Each one has a conformance test, or an entry in [Diverg
 | Between calls | Nothing happens: expired rows, an over-limit cache and stray files wait for a call, so apps schedule `expire()` | Background maintenance looks after every open cache, every 5 minutes by default; nothing to schedule (D-061) |
 | Locks, semaphores, `throttle`, `barrier`, `Averager`, `memoize_stampede` | Supported | Supported, with differences; see [Coordination](coordination.qmd) |
 | `DjangoCache` | `diskcache.DjangoCache`: always a `FanoutCache` (8 shards by default), writes retrying a 10 ms lock wait silently | `diskcache_oxide.DjangoCache`, a plain `Cache` unless `OPTIONS['shards']`, errors that raise unless `durable` (D-062); see [Django cache backend](django.qmd) |
-| `Deque`, `Index`, `disk=`, `read=` | Supported | Not available |
+| `read=True`, `read()` | A file handle when the value is in a file, else the value itself | A `ValueReader` for every `bytes` value; sources can be iterables; compressed with zstd when it shrinks (D-065 to D-068); see [Large values](large-values.qmd) |
+| `Deque`, `Index`, `disk=` | Supported | Not available |
 
 `DjangoCache`: change `'BACKEND'` to `'diskcache_oxide.DjangoCache'`, `SHARDS` to `OPTIONS['shards']` and `DATABASE_TIMEOUT` to `OPTIONS['timeout']`, and drop `MAX_ENTRIES` for `size_limit`. [Django cache backend](django.qmd#coming-from-diskcaches-djangocache) has the rest.
 
@@ -3134,7 +3409,7 @@ Keys can be `str`, `bytes`, `int` (64-bit), `float`, `bool`, `None`, and tuples 
 - **`max_connections` is a total** across the shards, so file descriptors are bounded and not one per thread per shard. It must be at least `shards` (D-037). With 8 shards, diskcache's `FanoutCache` holds 152 descriptors at 8 threads and 536 at 32, where diskcache-oxide's holds 32, and under a 256 limit it fails at 15 threads. If a diskcache app has failed with `sqlite3.OperationalError: unable to open database file` under a low `ulimit -n`, this is likely why.
 - **`transact()` takes a key** and covers one shard: `with cache.transact(key=k):` where diskcache's `with cache.transact():` locks every shard. Calls for keys on other shards inside the block raise `ValueError`, reads included. A ported bare `transact()` raises `TypeError` (D-040).
 - **No queue calls.** `push`, `pull`, `peek` and `peekitem` are on `Cache` only, since a queue spread over shards would have no order. Use a plain `Cache` for a queue.
-- **Not there:** `cache()`, `deque()` and `index()`, and `read()` and `read=` (D-039). `memoize`, `retry=`, `stats()`, `check()`, `reset()`, `reversed()`, pickling, tags with `evict()`, `eviction_policy=` and settings as attributes all work as on `Cache`.
+- **Not there:** `cache()`, `deque()` and `index()` (D-039). `read()` and `read=`, `memoize`, `retry=`, `stats()`, `check()`, `reset()`, `reversed()`, pickling, tags with `evict()`, `eviction_policy=` and settings as attributes all work as on `Cache`.
 
 ## Truthiness
 
@@ -3301,6 +3576,8 @@ CorruptValueError: ...
 ```
 
 `CorruptValueError` means no build of diskcache-oxide could read the stored bytes: they're malformed, a pickled class has been removed since it was stored, or a [registered type's](serialization.qmd#your-own-types) `decode` function raised about the row (a dataclass row written before a field was removed, say), in which case your exception is its `__cause__`. `ForeignValueError`, its subclass, means this build can't read them but another might: a newer version wrote a mode or tag this one doesn't know, the value needs a time zone this host doesn't have, or it holds a registered type this process hasn't registered (the message names the tag: register it, at import time).
+
+Two cases come from [large values](large-values.qmd). A compressed value whose file is damaged (it fails its checksum, or doesn't inflate to the length its entry records) raises `CorruptValueError`, while a file cut short on disk is a miss, as for any value file; a `ValueReader` that meets the damage part way raises it at that read, whatever `on_decode_error` says, because the bytes it already returned can't be taken back. And a worker on a release before 0.6.10 raises `ForeignValueError` for a compressed value, which a newer worker reads fine.
 
 By default a read raises these, as diskcache does. A cache holds copies, so most apps would rather treat them as a miss:
 
@@ -3593,14 +3870,13 @@ In roughly this order:
 - **`Deque` and `Index`, until someone asks.** If you need one, open an issue. An `Index` is only as general as the key types, and both default to a temporary directory, which diskcache-oxide doesn't do.
 - **`disk=` and `Disk` subclasses.** A Python class on every read and write would undo the Rust engine; `serializer=` and `register_type()` cover what people used them for.
 - **Pickled keys.** Keys are never pickled, so listing keys never runs pickle and a key's identity doesn't depend on pickle's bytes.
-- **`read=True` and `read()`** (streaming a file in and out). Folded into the large-file cache idea below.
 - **Persisted statistics.** `stats()` counts per process, in memory, because diskcache's persisted counters make every `get` a write.
 
 ## Further out
 
 Ideas being considered, not yet committed to:
 
-- **A large-file cache**, handing out an open file rather than a path, which is where diskcache's `read=True` would fit.
+- **Handing out a value file's path**, for code that needs a real file on disk (`sendfile`, a subprocess, `mmap`). [`read=True` and `read()`](large-values.qmd) stream a value in and out today; a path would have to stay valid while the cache evicts, which is the part still being designed.
 - **Encryption at rest**, if a real need appears: SQLCipher for the database, authenticated encryption for spill files.
 
 ## Non-goals
@@ -3780,6 +4056,143 @@ A `str` key is stored as plain text. Every other key is stored in a compact bina
 A `memoize`d function's key is a tuple built from its name and its arguments, so every argument it's called with must be one of these types. A call with a list or an object raises `TypeError` before the function runs. Leave arguments like a database connection out of the key with `ignore=`.
 
 Tags, from `set(..., tag=...)` and `memoize(tag=...)`, follow the same rules as keys and are stored the same way. `evict(1)` removes entries tagged `1` and leaves the ones tagged `1.0` or `True`.
+
+
+### Large values
+
+Most cached values are small: a rendered fragment, a row, an API response of a few kilobytes. Then one day the thing worth caching is a 400 MB export, a video thumbnail sheet, or a response you're proxying from a slow upstream. `cache.set(key, data)` still works, but look at what it asks for: the whole value in memory as one `bytes` object before the call, and the whole value in memory again when someone calls `get`. For a value that started life as a file or a download, that's memory you never needed to spend.
+
+This page is about the other way in and out: hand the cache a *source* and it stores the value as it arrives, ask for a *reader* and take the value back a piece at a time. Along the way the cache compresses what compresses, so a cache of text holds several times more.
+
+## Storing from a source
+
+Pass `read=True` and the value is something to read from, not the value itself:
+
+```python
+from diskcache_oxide import Cache
+
+cache = Cache('/var/cache/my-app/exports')
+
+with open('/tmp/report-2026-12.csv', 'rb') as file:
+    cache.set('report:2026-12', file, read=True, expire=86_400)
+```
+
+A source is either of two things:
+
+- **A binary file object**: anything with `read()` (or only `readinto()`), so an open file, a `BytesIO`, an HTTP response body, a `tarfile` member.
+- **An iterable of bytes-like chunks**: a generator, `response.iter_bytes()`, a list of `bytes`.
+
+```python
+import httpx
+
+with httpx.stream('GET', url) as response:
+    cache.set(('upstream', url), response.iter_bytes(), read=True, expire=300)
+```
+
+The cache reads the source once, to its end, in pieces of 1 MiB, and writes each piece to disk as it comes. On an Apple M5 Max, storing a 1 GiB file this way grows the process by about 6 MiB, where `set(key, file.read())` needs the full gigabyte first. `add(key, source, read=True)` works the same way and stores only if the key is missing.
+
+A few things follow from "the cache reads it", and they're worth knowing before the first slow upload:
+
+- **Nothing is held while the source is read.** No lock, no database connection. A source that takes a minute to arrive holds up no other writer, not even one writing the same key. The value is committed in one short step after the source ends, and the last commit wins.
+- **`expire` counts from the commit**, not from the call. A download that takes 40 seconds with `expire=60` is live for 60 seconds once it's stored, not 20.
+- **A source that fails leaves nothing.** If it raises part way, its exception passes through, the partial file is removed, and whatever the key held before is still there. The same goes for a source that yields something that isn't bytes: a `str` (a file opened in text mode is the usual culprit) raises `TypeError`.
+- **Not inside `transact()`.** A source is your code, and it could take any amount of time, so `read=True` inside this thread's transaction on the same cache raises `RuntimeError` before the source is touched. Store the value first, then open the transaction.
+- **`bytes` is still `bytes`.** `set(key, b'...', read=True)` stores the bytes as the value, as diskcache does. A `str` raises `TypeError`.
+- **A short source is an ordinary value.** One that ends before 64 KiB is stored in the database like any small `bytes`, with no file.
+
+## Reading in pieces
+
+`read(key)` returns a `ValueReader`, a read-only binary stream over the value:
+
+```python
+with cache.read('report:2026-12') as reader:
+    print(len(reader))            # the value's length in bytes
+    header = reader.read(4_096)   # exactly 4,096 bytes, unless the value ends first
+    for chunk in reader:          # then the rest, 1 MiB at a time
+        response.write(chunk)
+```
+
+`read()` raises `KeyError` for a missing or expired key, as `cache[key]` does. `get(key, read=True)` is the forgiving form: it returns the reader, or the default on a miss.
+
+```python
+reader = cache.get(('upstream', url), read=True)
+if reader is None:
+    ...  # fetch it
+```
+
+A reader has `read`, `read1`, `readall`, `readinto`, `seek`, `tell`, `seekable`, `close` and `len()`, and works as a context manager. Iterating it yields chunks of 1 MiB, not lines. It works for every `bytes` value, large or small, however it was stored; asking for a reader over a `str`, a number or any other type raises `TypeError`, since there are no bytes to hand out.
+
+Reading 1 GiB back through a reader takes about 5 MiB of memory on that same machine, at around 1.9 GB a second for a compressed value. And when you do want the whole thing, plain `get` reads it straight into the `bytes` object it returns, so the value is in memory once, not twice.
+
+### What a reader holds on to
+
+- **The version it opened.** If the key is overwritten, deleted, evicted or cleared while you're reading, the reader carries on to the end of the value it opened. Nobody gets half of one version and half of the next.
+- **One open file.** Each reader over a value in a file holds one file descriptor until it's closed, and it's the one thing that can stay open after `cache.close()`: a reader outlives its cache. Close readers when you're done, or use `with`. A process at its descriptor limit gets `OSError` (too many open files) from the next `read()`, and works again once readers close.
+- **Its own position, shared safely.** Several threads may read from one reader; each `read` takes the next piece for itself. Usually you want one reader per thread.
+- **Nothing across a fork.** In a forked child, a reader the parent opened raises `RuntimeError`. Open a new one in the child.
+
+On Windows, a deleted value's file name stays in the directory until the last reader on it closes, so a cache directory can't be removed while a reader is open.
+
+## Compression
+
+A value stored from a source is compressed in its file with [zstd](https://facebook.github.io/zstd/), if it shrinks. Nothing about that shows in the API: every read hands back the bytes you stored. What you see is the disk. On that same M5 Max, 1 GiB of JSON lines took 220 MiB (4.7 times smaller) and still went in at about 550 MiB a second; source code shrank 19 times, CSV a little over 2.
+
+Not everything shrinks. A JPEG, a video or a `.gz` is already compressed, and squeezing it again costs time for nothing. So the cache looks at the first MiB of each value: if that doesn't come out at least a fifth smaller, the whole value is stored as it is, at full speed. You don't have to sort your values into kinds.
+
+The setting is `compress`, a zstd level from 1 to 9:
+
+```python
+cache = Cache(directory)                  # 3, the default: streams compress
+cache = Cache(directory, compress=6)      # smaller files, slower writes
+cache = Cache(directory, compress=False)  # streams aren't compressed
+```
+
+Level 3 is zstd's own default and the right place to start. Higher levels write more slowly for a little less disk; reads cost the same at every level.
+
+Values passed whole (`cache.set(key, value)`, `add`, `push`, and what `memoize` stores) are **not** compressed by default, because compressing costs a plain write far more than storing the bytes does, and a cache shouldn't get slower in an upgrade. Turn it on for a cache where disk matters more:
+
+```python
+cache = Cache(directory, compress_all=True)
+```
+
+With `compress_all`, every value that goes to a file is compressed by the same test: `bytes`, a `str`, or any serialized value of 64 KiB or more. Smaller values, and numbers, live in the database and are never compressed.
+
+One call can decide for itself, either way:
+
+```python
+cache.set('archive', big_bytes, compress=True)             # compress this one, at the cache's level
+cache.set('archive', big_bytes, compress=9)                # at this level
+cache.set('video', file, read=True, compress=False)        # store this stream as it is
+```
+
+### What compression changes
+
+- **A reader over a compressed value reads forwards only.** `reader.seekable()` is `False` and `seek()` raises `io.UnsupportedOperation`; `read`, `readinto`, iteration and `tell` work as ever. If you need to seek within a value (ranged HTTP responses, say), store it with `compress=False`.
+- **`volume()` and `size_limit` count bytes on disk**, so a cache of compressible values holds more of them before it evicts.
+- **Damage is caught.** Each compressed file carries a checksum. A file that doesn't inflate to the value its entry describes raises `CorruptValueError`, or is a miss under `on_decode_error='miss'`, like any value that can't be read; a reader that meets the damage part way raises there, since the bytes it already gave you can't be taken back.
+- **The settings live in the cache.** `compress` and `compress_all` are stored with it, so a process that opens the cache follows them without passing them. Unlike `size_limit`, though, a running process doesn't notice a change: it writes by the copy it read when it first opened the cache. `cache.reset('compress', 6)` changes the stored setting and this process's copy; another process already running keeps its old copy until it restarts, opens the cache naming the setting, or calls `cache.reset('compress')` to read it again.
+
+### Rolling out to workers on an older release
+
+Compressed values are new in 0.6.10, in the same on-disk format as before: the upgrade keeps your cache warm, and old and new workers share it. But a worker on 0.5.8 or earlier can't read a compressed value. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites and evicts it correctly.
+
+Nothing is compressed until you use something new, so the order takes care of itself: upgrade every worker to 0.6.10 first, and only then start storing with `read=True` or turn on `compress_all`. If new code has to ship while old workers are still running, have every new worker open the cache with `compress=False` until they're gone, and don't pass `compress=` on a call meanwhile (a call that asks for compression gets it, whatever the cache's setting). The setting is stored in the cache, so dropping the argument later leaves it off: turn compression back on by opening with `compress=3`, which each worker picks up as it restarts.
+
+## With `FanoutCache` and `NullCache`
+
+`FanoutCache` has the same calls. A value streams to the key's own shard, and its reader comes from there. The two settings apply to every shard.
+
+`NullCache` takes the same arguments so call sites don't change. `set(..., read=True)` checks that the source is a source and returns `True` without reading it; `read()` raises `KeyError` and `get(key, read=True)` returns the default. If your code relies on the source being consumed (a response body that must be drained), drain it yourself when caching is off.
+
+## Coming from diskcache
+
+The names are diskcache's, so `set(key, file, read=True)`, `get(key, read=True)` and `read(key)` port as they are. The differences ([D-065 to D-068](divergences.qmd)):
+
+- `read()` always returns a `ValueReader` for a `bytes` value. diskcache returns a file only when the value happens to live in one, and the value itself otherwise, so code that calls `.read()` on the result breaks on the first short value.
+- A `ValueReader` has no `name` and no `fileno()`: it's a stream, not a path. Iterating yields 1 MiB chunks, not lines.
+- A source can be an iterable of chunks, which diskcache refuses.
+- `read` is keyword-only, and `read=True` is refused inside `transact()`.
+- Values are compressed unless you say otherwise, and a compressed value's reader doesn't seek.
 
 
 ### NullCache
@@ -4825,7 +5238,7 @@ The database file carries a format version (`PRAGMA user_version`), and a build 
 ## Small values inline, large values in files
 
 - **Under 64 KiB** (after encoding), a value is stored in its database row. Reading it is one indexed lookup.
-- **64 KiB or more**, it's written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file.
+- **64 KiB or more**, it's written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file. A value stored from a source (`set(..., read=True)`) is compressed there with zstd when it shrinks, and any large value is with `compress_all=True`; see [Large values](large-values.qmd).
 
 Writing a large value never holds the database lock while the bytes go to disk: the value goes to a temporary file first, then inside a short transaction the file is renamed into place and the row updated. The old file is removed after the commit, and file names are never reused.
 
@@ -5291,7 +5704,7 @@ A divergence is never a way to skip a failing test. The full record, including t
 | D-036 | `size_limit` | Divided as a float, no minimum; reads shard 0's share | Split as integers, 1 MiB per shard minimum; reads back as the total |
 | D-037 | `max_connections` | One connection per thread per shard (264 fds at 64 threads) | A total across the shards; fds within `2 × max_connections + 2 × shards` |
 | D-038 | `Cache` and `FanoutCache` on each other's directory | Quietly creates or reuses a database | `LayoutMismatchError`, creating nothing |
-| D-039 | `FanoutCache` constructor and features | `FanoutCache(path, 4)`; `cache()`, `deque()` and `index()` sub-collections, `read()` | `shards` is keyword-only; no sub-collections or `read()`; tags, `stats()`, `check()` and the rest as on `Cache` |
+| D-039 | `FanoutCache` constructor and features | `FanoutCache(path, 4)`; `cache()`, `deque()` and `index()` sub-collections, `read()` | `shards` is keyword-only; no sub-collections; `read()`, tags, `stats()`, `check()` and the rest as on `Cache` |
 | D-040 | `FanoutCache.transact()` | Locks every shard; `tx` is `None` | `transact(*, key)` locks one shard and refuses other shards' keys |
 | D-041 | Your own types | A `Disk` subclass, or pickle | `register_type()` per type; stored tagged, read by an allowlist; never pickled |
 | D-042 | Large values' folders | Two levels (65,536 folders); a folder goes with its last file | One level (at most 256); empty ones go at the last close, in `clear()`, and hourly by maintenance |
@@ -5316,6 +5729,10 @@ A divergence is never a way to skip a failing test. The full record, including t
 | D-061 | Between calls | Nothing happens: expired rows, an over-limit cache and stray files wait for a call | Background maintenance looks after every open cache, every 5 minutes by default |
 | D-063 | An int past 4,300 digits, `pickle=True` | Pickled and stored | `ValueError` from Python's digit limit |
 | D-064 | `incr` or `decr` with an infinity or a NaN | Adds it; a NaN result reads back as `None` and breaks the counter | `ValueError` |
+| D-065 | `set(key, value, read=True)` | A file object only; an iterable raises; `read` by position | A file object or an iterable of chunks; a `str` is `TypeError`; keyword-only |
+| D-066 | `read(key)`, `get(key, read=True)` | A file handle if the value is in a file, else the value itself | A `ValueReader` for every `bytes` value; `TypeError` for other types |
+| D-067 | When a source is read | Under the write lock inside `transact()`; `expire` counts from the call | Outside every lock; refused inside `transact()`; `expire` counts from the commit |
+| D-068 | A value file's contents | The value's own bytes | A zstd frame when a stream shrinks by a fifth (or any large value, by opt-in); its reader doesn't seek |
 
 ## Safety
 
@@ -5429,6 +5846,10 @@ With readers in other processes, a burst of writes makes SQLite's write-ahead lo
 - **D-062:** the Django backend is diskcache-oxide's own, not a port of `diskcache.DjangoCache`: `'BACKEND': 'diskcache_oxide.DjangoCache'` with `OPTIONS` in `Cache`'s keyword names, a plain `Cache` unless `OPTIONS['shards']`, a 1.0 s lock wait and errors that raise unless `durable` (diskcache's is always a `FanoutCache`, 8 shards by default, and its writes retry a 10 ms wait silently, for as long as the lock is held), `close()` a no-op, `MAX_ENTRIES` refused rather than ignored, `pickle=True` by default (Django caches responses and model instances), and `incr` the engine's atomic one, so a `bool`, `Decimal`, `IntEnum` or an int past 64 bits raises `TypeError` where Django's locmem backend adds it. No `read=`, `deque()`, `index()`, `cache(name)`, `memoize` or tag-index calls. See [Django cache backend](django.qmd).
 - **D-063:** an int past Python's int-to-str digit limit (4,300 digits by default, `sys.get_int_max_str_digits()`), top-level or nested, raises `ValueError` at `set` even with `pickle=True`, where diskcache pickles it. Big ints are stored as decimal text, and only a type the format can't hold or a lone surrogate inside a value falls back to pickle. Raising the interpreter's limit lifts it.
 - **D-064:** `incr` and `decr` raise `ValueError` for a `delta` or `default` that is an infinity or a NaN. diskcache adds it, and a counter that reaches NaN that way is stored as NULL: it reads back as `None`, and the next `incr` raises `TypeError`. A counter that overflows still becomes an infinity, and stays readable.
+- **D-065:** `read=True` means "this value is a source": a binary file object, or an iterable of bytes-like chunks, which diskcache refuses. `bytes` is still stored as itself. A `str`, or a source that yields one (a file opened in text mode), raises `TypeError` with nothing stored, where diskcache fails part way through the write. `read` is keyword-only. See [Large values](large-values.qmd).
+- **D-066:** `read()` and `get(key, read=True)` return a `ValueReader` for every `bytes` value, wherever it's stored, and raise `TypeError` for any other type. diskcache returns a file handle only when the value happens to live in a file and the value itself otherwise ([bug 20](https://github.com/mikeckennedy/diskcache-oxide/blob/main/upstream/README.md)), so the caller can't know what it will get. A `ValueReader` is a stream, not a file: no `name`, no `fileno()`, and iterating it yields 1 MiB chunks. It keeps the version it opened, and is the one thing that holds a file open after `close()`.
+- **D-067:** a source is read with nothing held, then committed in one step. So `expire` counts from the commit, a slow source holds up nobody, a `retry=True` call reads its source once, and `read=True` inside this thread's `transact()` raises `RuntimeError`: diskcache reads the source there with the write lock held for as long as it takes.
+- **D-068:** a value stored from a source is compressed with zstd in its file, at the cache's `compress` level (3 by default), unless its first MiB doesn't shrink by a fifth. Values passed whole compress only with `compress_all=True` or `compress=` on the call. Every read returns what was stored; a reader over a compressed value reads forwards only, and `volume()` counts bytes on disk. Releases before 0.6.10 raise `ForeignValueError` on a compressed value and leave it alone.
 - **D-025:** `iter(cache)` and `iterkeys()` return a native iterator, not a generator. Two threads calling `next()` on the same one at once get `ValueError` at once, as with a shared generator.
 
 ### FanoutCache (D-032 to D-040)
@@ -5441,7 +5862,7 @@ These are covered together in [FanoutCache: sharded caches](fanoutcache.qmd), an
 - **D-035:** a maintenance job must finish in bounded time, and when it can't, it must say what it did.
 - **D-036 and D-037:** budgets (size, connections, file descriptors) follow configuration, not the number of threads or shards. With 8 shards and every thread touching every shard, diskcache's `FanoutCache` holds 40 file descriptors at 1 thread, 152 at 8, 536 at 32 and 1,048 at 64; diskcache-oxide's holds 32 at every count. Under a 256-descriptor limit (a macOS shell over ssh, many launchd jobs and containers) diskcache's `FanoutCache` fails at 15 threads with `sqlite3.OperationalError: unable to open database file`, and sooner once `close()` has left connections open (D-018).
 - **D-038:** a typo shouldn't leave a directory that neither kind of cache can open, or a shard written behind the `FanoutCache`'s back.
-- **D-039:** `shards` is keyword-only so that the second positional argument is `timeout`, as on `Cache`. The sub-collections and `read()` would each need their own design across shards, so they aren't copied from diskcache (see the [roadmap](roadmap.qmd)). Everything else on `Cache`, apart from the queue calls, works on a `FanoutCache` too.
+- **D-039:** `shards` is keyword-only so that the second positional argument is `timeout`, as on `Cache`. The sub-collections would need their own design across shards, so they aren't copied from diskcache (see the [roadmap](roadmap.qmd)). Everything else on `Cache`, apart from the queue calls, works on a `FanoutCache` too.
 - **D-040:** holding every shard's lock would serialize the whole cache behind one transaction, which is what sharding exists to avoid.
 
 ## diskcache-community
@@ -7522,6 +7943,14 @@ A cache entry can be rebuilt from somewhere else. Some of what apps keep in a ca
 - **[Counters](counters.qmd).** New workers count from zero in the new cache. Run the flush job once more with the old release before its last worker stops. If that isn't practical, a once-a-minute flush loses under a minute of counts.
 - **[Sessions](sessions.qmd).** Everyone is logged out. Upgrade at a quiet hour, or tell users ahead of time. During a rolling deploy, a user who lands on a new worker looks logged out, and after signing in again can bounce back to an old worker where that session doesn't exist. If your app keeps sessions in the cache, stop the old workers before starting the new ones.
 - **[Job claims](run-once.qmd), rate limits and [single-use keys](single-use-keys.qmd).** These expire on their own anyway. After the upgrade, a claimed job may run again and a client's rate limit starts over. A one-time token issued before the upgrade stops working, so a password reset link from just before the deploy has to be requested again.
+
+## A release that adds a kind of value: 0.6.10
+
+Not every change to what's on disk is a new format. 0.6.10 adds compressed values (see [Large values](../user-guide/large-values.qmd)) inside format 3: it opens the caches 0.3.5 to 0.5.8 made, warm, with no subdirectory and no warning, and old and new workers share the one cache through a rolling deploy.
+
+What an older worker can't do is read a value 0.6.10 stored compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry as it is, and still deletes, overwrites, expires and evicts it correctly, so nothing is damaged and nothing leaks. And 0.6.10 only compresses when you use something new: a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call. Code that worked on 0.5.8 writes nothing an older worker can't read.
+
+So upgrade every worker first, then start using the new calls. If new code has to go out while old workers are still running, have every new worker open the cache with `compress=False` until they're gone, and don't pass `compress=` on a call meanwhile. The setting is stored in the cache, so dropping the argument afterwards leaves it off: turn it back on by opening with `compress=3`, which each worker picks up as it restarts (a running worker keeps the setting it read when it first opened the cache).
 
 ## Things to know
 

@@ -479,7 +479,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.5.9</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.10</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -511,7 +511,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="26" data-forks="0"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -592,6 +592,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
   <div class="sidebar-item-container"> 
   <a href="../user-guide/serialization.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Serialization</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../user-guide/large-values.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Large values</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -879,6 +885,7 @@ TypeError: expire must be a number of seconds or None, not bool</code></pre>
 <pre class="text"><code>ForeignValueError: ...
 CorruptValueError: ...</code></pre>
 <p><a href="../reference/CorruptValueError.html#diskcache_oxide.CorruptValueError" class="gdls-link gdls-code">CorruptValueError</a> means no build of diskcache-oxide could read the stored bytes: they’re malformed, a pickled class has been removed since it was stored, or a <a href="../user-guide/serialization.html#your-own-types">registered type’s</a> <code>decode</code> function raised about the row (a dataclass row written before a field was removed, say), in which case your exception is its <code>__cause__</code>. <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a>, its subclass, means this build can’t read them but another might: a newer version wrote a mode or tag this one doesn’t know, the value needs a time zone this host doesn’t have, or it holds a registered type this process hasn’t registered (the message names the tag: register it, at import time).</p>
+<p>Two cases come from <a href="../user-guide/large-values.html">large values</a>. A compressed value whose file is damaged (it fails its checksum, or doesn’t inflate to the length its entry records) raises <a href="../reference/CorruptValueError.html#diskcache_oxide.CorruptValueError" class="gdls-link gdls-code">CorruptValueError</a>, while a file cut short on disk is a miss, as for any value file; a <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> that meets the damage part way raises it at that read, whatever <code>on_decode_error</code> says, because the bytes it already returned can’t be taken back. And a worker on a release before 0.6.10 raises <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> for a compressed value, which a newer worker reads fine.</p>
 <p>By default a read raises these, as diskcache does. A cache holds copies, so most apps would rather treat them as a miss:</p>
 <ul>
 <li><code>Cache(..., on_decode_error='miss')</code> returns the default, logs a warning on the <code>diskcache_oxide</code> logger, and deletes a row no build could read. A foreign row is kept, since the build that wrote it can still read it. <code>durable=True</code> turns this on by default.</li>

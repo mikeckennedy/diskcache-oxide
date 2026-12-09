@@ -1102,6 +1102,7 @@ class Soak:
                     'stuck_callers_hung',
                     'auto_writes',
                     *FANOUT_COUNTERS,
+                    *STREAM_COUNTERS,
                 )
             },
             'fanout_max_sampled_fds': max(
@@ -1160,9 +1161,12 @@ class Soak:
     def proof_counters(self) -> dict[str, int]:
         """The counts that show each lane is still proving something, not only still running."""
         fanout = FANOUT_PROOF_COUNTERS if self.args.fanout_procs else ()
-        counters = {key: self.ctotal(key) for key in PROOF_COUNTERS + fanout}
+        counters = {key: self.ctotal(key) for key in PROOF_COUNTERS + STREAM_PROOF_COUNTERS + fanout}
         for python in {s['python'] for s in self.last_stats.values() if s.get('python')}:
             counters.update({f'{key}[{python}]': self.ctotal(key, python) for key in PROOF_COUNTERS})
+        # The stream lane runs in the `run` workers, so only on the interpreters that have one.
+        for python in {s['python'] for s in self.last_stats.values() if s.get('role') == 'run' and s.get('python')}:
+            counters.update({f'{key}[{python}]': self.ctotal(key, python) for key in STREAM_PROOF_COUNTERS})
         # The fanout role runs on as many interpreters as it has processes, so only those that run it.
         for python in {s['python'] for s in self.last_stats.values() if s.get('role') == 'fanout' and s.get('python')}:
             counters.update({f'{key}[{python}]': self.ctotal(key, python) for key in fanout})
@@ -1204,6 +1208,7 @@ class Soak:
             'stuck_forks',
             'pq_delivered',
             *(FANOUT_PROOF_COUNTERS if self.args.fanout_procs else ()),
+            *STREAM_PROOF_COUNTERS,
         ):
             if not t[key]:
                 self.event(
@@ -1380,6 +1385,11 @@ class Soak:
             f'{t["stuck_caller_max_s"]} s)',
             f'load {t["load_1m"]} on {os.cpu_count()} CPUs',
             *self.auto_status(),
+            f'streams: {t["stream_sets"]:,} stored from sources ({t["stream_stalled"]:,} stalled, '
+            f'{t["stream_failed_sources"]:,} failed part way), {t["stream_whole"]:,} compressed whole, '
+            f'{t["stream_reads"]:,} read back ({t["stream_packed"]:,} compressed, {t["stream_raw"]:,} raw, '
+            f'{t["stream_held"]:,} held open, {t["stream_forks_held"]:,} across a fork), compressed dicts '
+            f'{t["stream_dict_sets"]:,} stored and {t["stream_dict_gets"]:,} read',
             f'fanout: {t["fanout_ops"]:,} routed calls, {t["fanout_merges"]:,} merges, {t["fanout_full_walks"]:,} full '
             f'walks, {t["fanout_maint"]:,} maintenance calls ({t["fanout_maint_partial"]} partial), '
             f'{t["fanout_forks"]:,} forks, highest sampled database fds {t["fanout_max_sampled_fds"]} of '
@@ -1572,6 +1582,17 @@ FANOUT_COUNTERS = (
     'fanout_fd_checks',
 )  # fmt: skip
 FANOUT_PROOF_COUNTERS = ('fanout_ops', 'fanout_merges', 'fanout_maint', 'fanout_forks')
+# The stream lane's counters (soak/worker.py, Worker.stream_main), and those that prove it's doing its
+# job: values stored from sources, read back compressed and raw, sources that failed, readers held.
+STREAM_COUNTERS = (
+    'stream_sets', 'stream_whole', 'stream_stalled', 'stream_failed_sources', 'stream_reads', 'stream_packed',
+    'stream_raw', 'stream_held', 'stream_seeks', 'stream_gets', 'stream_dict_sets', 'stream_dict_gets',
+    'stream_forks_held',
+)  # fmt: skip
+STREAM_PROOF_COUNTERS = (
+    'stream_sets', 'stream_failed_sources', 'stream_reads', 'stream_packed', 'stream_raw', 'stream_held',
+    'stream_dict_gets', 'stream_forks_held',
+)  # fmt: skip
 # Its database fds at 8 shards and the default connection budget (two per shard): 2 x 16 + 2 x 8
 # (D-037). Matches soak/worker.py, which judges it; here it's only shown.
 FANOUT_FD_BUDGET = 48
@@ -1589,6 +1610,7 @@ TIMELINE_FIELDS = [
     'stuck_callers_timed_out', 'stuck_forks_completed', 'stuck_callers_hung', 'auto_writes', 'auto_rounds',
     'auto_successes', 'auto_busy', 'auto_fork_pending', 'auto_peak_wal', 'load_1m', 'child_max_s', 'stuck_caller_max_s',
     *FANOUT_COUNTERS, 'fanout_max_sampled_fds',
+    *STREAM_COUNTERS,
     'bg_turns', 'bg_removed', 'bg_failures', 'bg_last_error', 'bg_errors',
 ]  # fmt: skip
 WORKER_FIELDS = [

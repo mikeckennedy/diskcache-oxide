@@ -479,7 +479,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.5.9</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.10</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -511,7 +511,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="26" data-forks="0"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -592,6 +592,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
   <div class="sidebar-item-container"> 
   <a href="../user-guide/serialization.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Serialization</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../user-guide/large-values.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Large values</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -747,7 +753,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>Small values inline, large values in files</h1>
 <ul>
 <li><strong>Under 64 KiB</strong> (after encoding), a value is stored in its database row. Reading it is one indexed lookup.</li>
-<li><strong>64 KiB or more</strong>, it’s written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file.</li>
+<li><strong>64 KiB or more</strong>, it’s written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file. A value stored from a source (<code>set(..., read=True)</code>) is compressed there with zstd when it shrinks, and any large value is with <code>compress_all=True</code>; see <a href="../user-guide/large-values.html">Large values</a>.</li>
 </ul>
 <p>Writing a large value never holds the database lock while the bytes go to disk: the value goes to a temporary file first, then inside a short transaction the file is renamed into place and the row updated. The old file is removed after the commit, and file names are never reused.</p>
 <p>Large values live one folder deep, in up to 256 folders named by the first two characters of the file’s name (D-042). Deleting a value removes only its file. When the process closes its last handle on the cache, it sweeps those folders: a temp file that no writer has touched for an hour, left by a process killed mid-write, is removed, and a folder left empty goes too, skipping any touched in the last 30 seconds so a busy folder isn’t removed and re-created, all within 100 ms; a close that runs out of time leaves the rest to a later one. <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> runs the same sweep and removes the folders it emptied at once. <a href="#background-maintenance">Background maintenance</a> runs the same sweep hourly, so a process that never closes its caches still has it done. So a cache never has more than 256 value folders, and none sits empty for long. A <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s shards skip the sweep at close and get the hourly one; each keeps at most 256 folders.</p>

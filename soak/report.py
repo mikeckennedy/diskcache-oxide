@@ -472,6 +472,15 @@ def lane_lines(a: dict[str, Any]) -> list[str]:
         f'side chaos on the lanes and auto group: {lanes.get("side_kills")} kills, {lanes.get("side_restarts")} '
         f'restarts.',
     ]
+    if 'stream_sets' in t:  # Runs from before the stream lane have none of these.
+        lines.append(
+            f'streams: {t["stream_sets"]:,} values stored from sources ({t["stream_stalled"]:,} stalled, '
+            f'{t["stream_failed_sources"]:,} failed part way and raised), {t["stream_whole"]:,} compressed '
+            f'whole; {t["stream_reads"]:,} read back through a reader ({t["stream_packed"]:,} compressed, '
+            f'{t["stream_raw"]:,} raw, {t["stream_held"]:,} held open across a pause, {t["stream_seeks"]:,} with '
+            f'seeks, {t.get("stream_forks_held", 0):,} with a fork landing while held). Compressed dicts: '
+            f'{t.get("stream_dict_sets", 0):,} stored, {t.get("stream_dict_gets", 0):,} read back.'
+        )
     if 'fanout_ops' in t:  # Runs from before the fanout role have none of these.
         lines.append(
             f'fanout: {t["fanout_ops"]:,} routed calls, {t["fanout_merges"]:,} merges, {t["fanout_full_walks"]:,} '

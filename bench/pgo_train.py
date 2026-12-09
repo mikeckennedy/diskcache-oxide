@@ -2,7 +2,9 @@
 
 Everything a web app does with a cache, in rough proportion: mostly small reads and writes of
 strings, bytes, dicts and datetimes through both serializers, some pickled values, spilled pages,
-misses, deletes, atomics, key listings and maintenance, from several threads.
+misses, deletes, atomics, key listings and maintenance, from several threads. Then the large-value
+paths (plan 36): values stored from a source and read back as a stream, compressed and not, and
+large `bytes` read whole.
 
 Usage: python -m bench.pgo_train
 """
@@ -11,6 +13,8 @@ from __future__ import annotations
 
 import datetime as dt
 import gzip
+import io
+import os
 import tempfile
 import threading
 from dataclasses import dataclass
@@ -104,6 +108,30 @@ def main() -> None:
                 if i % 5 == 0:
                     pages.set(key, {'html': page, 'at': NOW}, expire=300)
                 pages.get(key)
+
+            streams = caches['msgpack']
+            assert isinstance(streams, Cache)
+            text = b''.join(
+                b'{"episode": %d, "title": "Episode %d", "ok": true}\n' % (n, n * 7919) for n in range(40_000)
+            )
+            noise = os.urandom(2 * 1024 * 1024)
+            for i in range(60):
+                key = f'stream:{i % 6}'
+                if i < 6 or i % 3 == 0:
+                    # A stream that shrinks (stored as a zstd frame) and one that doesn't (stored as it is).
+                    streams.set(key, io.BytesIO(text), read=True, expire=300)
+                    streams.set(f'noise:{i % 6}', io.BytesIO(noise), read=True)
+                    streams.set(f'whole:{i % 6}', text, compress=True)
+                    streams.set(f'raw:{i % 6}', noise)
+                with streams.read(key) as reader:
+                    for _ in reader:
+                        pass
+                with streams.read(f'noise:{i % 6}') as reader:
+                    reader.seek(len(noise) // 2)
+                    reader.read()
+                streams.get(key)
+                streams.get(f'whole:{i % 6}')
+                streams.get(f'raw:{i % 6}')
 
             off = NullCache(invalidate=pages)
             for i in range(ROUNDS // 10):

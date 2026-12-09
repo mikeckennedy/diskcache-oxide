@@ -1,15 +1,16 @@
 """Values stored from a file and read back as one: `set(..., read=True)`, `get(..., read=True)` and `read()`.
 
-The oracle for plan 35's streamed values. Every test needs the `read` feature, so it runs against diskcache and the
-community fork and is skipped on oxide until the feature is built; the design then marks each deliberate
-difference with its `D-NNN`.
+The oracle for plan 35's streamed values, written against diskcache before oxide had the feature. Each deliberate
+difference carries its `D-NNN` (D-065: what a source is; D-066: what `read()` returns; D-067: when the source is
+read; D-068: a value that shrinks is stored compressed); oxide's side of those is in `tests/unit/test_streaming.py`
+and `tests/unit/test_compression.py`.
 """
 
 import io
 import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import pytest
 
@@ -54,6 +55,44 @@ def test_the_returned_file_is_binary_and_seekable(cache: Any) -> None:
         file.close()
 
 
+@pytest.mark.diverges(
+    backend='oxide',
+    ref='D-068',
+    reason='oxide stores a value that shrinks as a zstd frame, and reads it back forwards only',
+    raises=(AssertionError, io.UnsupportedOperation),
+)
+def test_a_value_that_would_compress_is_stored_as_its_own_bytes_and_seeks(cache: Any, cache_dir: Path) -> None:
+    payload = b'the same line, over and over\n' * 20_000
+    cache.set('k', io.BytesIO(payload), read=True)
+    assert cache.get('k') == payload
+    # diskcache's value file is the payload, byte for byte.
+    stored = [path for path in cache_dir.rglob('*') if path.is_file() and path.stat().st_size == len(payload)]
+    assert len(stored) == 1
+    assert stored[0].read_bytes() == payload
+    file = cache.read('k')
+    try:
+        assert file.seekable()
+        file.seek(len(payload) - 5)
+        assert file.read() == payload[-5:]
+    finally:
+        file.close()
+
+
+def test_a_value_that_would_compress_reads_back_as_itself(cache: Any) -> None:
+    payload = b'the same line, over and over\n' * 20_000
+    cache.set('k', io.BytesIO(payload), read=True)
+    assert cache.get('k') == payload
+    assert cache.pop('k') == payload
+    cache.set('k', io.BytesIO(payload), read=True)
+    file = cache.read('k')
+    try:
+        assert file.read(10) == payload[:10]
+        assert file.read() == payload[10:]
+        assert file.read() == b''
+    finally:
+        file.close()
+
+
 def test_a_value_set_from_a_real_file_on_disk(cache: Any, tmp_path: Path) -> None:
     source = tmp_path / 'source.bin'
     payload = os.urandom(2 * MIB)
@@ -73,6 +112,12 @@ def test_get_read_of_a_missing_key_returns_the_default(cache: Any) -> None:
     assert cache.get('missing', 'fallback', read=True) == 'fallback'
 
 
+@pytest.mark.diverges(
+    backend='oxide',
+    ref='D-065',
+    reason='read=True with a str raises TypeError: a str is not a source of bytes',
+    raises=TypeError,
+)
 def test_read_true_with_a_bytes_or_str_value_stores_the_value_itself(cache: Any) -> None:
     """With `read=True`, a `bytes` or `str` value is stored as that value, not read as a file."""
     assert cache.set('b', b'raw', read=True) is True
@@ -81,6 +126,12 @@ def test_read_true_with_a_bytes_or_str_value_stores_the_value_itself(cache: Any)
     assert cache.get('s') == 'text'
 
 
+@pytest.mark.diverges(
+    backend='oxide',
+    ref='D-065',
+    reason='oxide takes an iterable of bytes chunks as a source',
+    raises=pytest.fail.Exception,
+)
 def test_read_true_with_an_iterator_of_chunks_raises_attribute_error(cache: Any) -> None:
     """diskcache reads the source with `.read()` only; an iterator of chunks has none."""
     with pytest.raises(AttributeError):
@@ -88,6 +139,12 @@ def test_read_true_with_an_iterator_of_chunks_raises_attribute_error(cache: Any)
     assert 'k' not in cache
 
 
+@pytest.mark.diverges(
+    backend='oxide',
+    ref='D-066',
+    reason='read() returns a ValueReader over any bytes value and raises TypeError for any other type',
+    raises=(AssertionError, TypeError),
+)
 @pytest.mark.parametrize(
     ('value', 'expected'),
     [
@@ -115,6 +172,37 @@ def test_get_read_with_expire_time_and_tag_returns_the_file_first(cache: Any, fa
     assert drain(file) == b'tagged'
     assert expire_time == pytest.approx(fake_clock.now + 100)
     assert tag == 'T'
+
+
+@pytest.mark.diverges(
+    backend='oxide',
+    ref='D-067',
+    reason='expire counts from the commit, after the source is read, not from the call',
+    raises=AssertionError,
+)
+def test_expire_counts_from_the_call_however_long_the_source_takes(cache: Any, fake_clock: FakeClock) -> None:
+    """diskcache takes the time once, at the call, and reads the source afterwards."""
+    called = fake_clock.now
+
+    class Slow(io.BytesIO):
+        """Takes 500 seconds to reach its end, by whichever method it is read."""
+
+        def read(self, size: Optional[int] = -1) -> bytes:
+            chunk = super().read(size)
+            if not chunk:
+                fake_clock.advance(500)
+            return chunk
+
+        def readinto(self, buffer: Any) -> int:
+            count = super().readinto(buffer)
+            if not count:
+                fake_clock.advance(500)
+            return count
+
+    assert cache.set('k', Slow(os.urandom(200_000)), read=True, expire=600) is True
+    _, expire_time = cache.get('k', expire_time=True)
+    # An absolute tolerance: approx's relative default is about half an hour at today's timestamps.
+    assert expire_time == pytest.approx(called + 600, abs=1)
 
 
 def test_an_expired_file_value_is_a_miss_for_every_read(cache: Any, fake_clock: FakeClock) -> None:

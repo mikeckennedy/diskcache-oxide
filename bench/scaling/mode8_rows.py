@@ -22,7 +22,9 @@ from typing import Optional
 
 import diskcache_oxide
 
-MODE_ZSTD_BYTES = 8
+# Compressed `bytes` as 0.6.10 writes it: 8 (the compressed marker) plus `bytes`' own mode, 2. The
+# spike ran this with a bare 8; an old build treats every mode it doesn't know the same way.
+MODE_ZSTD_BYTES = 10
 RAW = b''.join(
     b'{"episode": %d, "id": "%s", "tags": ["cache", "zstd"]}\n' % (n, os.urandom(12).hex().encode())
     for n in range(40_000)
@@ -31,7 +33,7 @@ MIB = 1024 * 1024
 
 
 class Planted:
-    """A cache directory holding one mode 8 row, `big`, and one ordinary key, `other`."""
+    """A cache directory holding one compressed row, `big`, and one ordinary key, `other`."""
 
     def __init__(self, directory: str, expire: Optional[float] = None) -> None:
         self.directory = directory
@@ -137,7 +139,7 @@ if __name__ == '__main__':
         kept('add', lambda c: c.add('big', b'new'), '-> False'),
         kept('touch', lambda c: c.touch('big'), '-> True'),
         kept('contains', lambda c: 'big' in c, '-> True'),
-        kept('iterkeys', lambda c: sorted(c.iterkeys()), "-> ['big', 'other']"),
+        kept('iterkeys', lambda c: sorted(c.iterkeys(), key=str), "-> ['big', 'other']"),
         kept('check', lambda c: c.check(), '-> []'),
         kept('check(fix=True)', lambda c: c.check(fix=True), '-> []'),
         kept('cull (under the limit)', lambda c: c.cull(), '-> 0'),

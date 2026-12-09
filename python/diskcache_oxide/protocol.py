@@ -15,6 +15,7 @@ from contextlib import AbstractContextManager
 from types import TracebackType
 from typing import Any, Literal, Optional, Protocol, Self, overload, runtime_checkable
 
+from diskcache_oxide._core import ValueReader
 from diskcache_oxide._types import Key, MaintenanceStats, Memoizer
 
 
@@ -387,6 +388,63 @@ class ShardedCacheLike(CacheLike, Protocol):
 
     def transact(self, *, key: Key, retry: bool = False) -> AbstractContextManager[Self]:
         """A context manager holding a write transaction on `key`'s shard for the block, yielding the cache."""
+
+
+@runtime_checkable
+class StreamingCacheLike(CacheLike, Protocol):
+    """A `CacheLike` that stores a value from a source and reads it back as a stream, which `Cache`,
+    `FanoutCache` and `NullCache` all do.
+
+    `set(key, source, read=True)` reads a binary file object or an iterable of `bytes` chunks to its
+    end and stores it without holding it in memory, compressed with zstd if it shrinks; `read(key)`
+    returns a `ValueReader` over a stored `bytes` value. On a `NullCache` the write checks its source
+    and stores nothing, and `read` always raises `KeyError`. Kept apart from `CacheLike` so a cache of
+    your own that conforms to `CacheLike` doesn't have to grow these.
+
+    Examples:
+        ```python
+        from diskcache_oxide import StreamingCacheLike
+
+        def export(cache: StreamingCacheLike, key: str, path: str) -> None:
+            with open(path, 'rb') as source:
+                cache.set(key, source, read=True, expire=3600)
+
+        def send(cache: StreamingCacheLike, key: str, out) -> None:
+            with cache.read(key) as reader:
+                for chunk in reader:
+                    out.write(chunk)
+        ```
+    """
+
+    def set(
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
+    ) -> bool:
+        """Store `value` under `key`; with `read=True`, read it from a source. `compress` is the
+        zstd level for the value's file (see `Cache.set`)."""
+
+    def add(
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
+    ) -> bool:
+        """Store `value` only if `key` is missing or expired; with `read=True`, read it from a source."""
+
+    def read(self, key: Key, *, retry: bool = False) -> ValueReader:
+        """A reader over the `bytes` value of `key`; `KeyError` if it's missing or expired."""
 
 
 # The constructor arguments both classes accept (NullCache accepts and ignores them).

@@ -11,9 +11,10 @@ Cache.get(
     key,
     default=None,
     *,
+    read=False,
     expire_time=False,
     tag=False,
-    retry=False,
+    retry=False
 )
 ```
 
@@ -30,6 +31,9 @@ The key to look up.
 `default: Any = None`  
 Returned when the key is missing or expired.
 
+`read: bool = ``False`  
+Return a [ValueReader](ValueReader.md#diskcache_oxide.ValueReader) over the value instead of the value: an open binary stream that reads it in pieces, so a large value is never in memory at once. Only a `bytes` value can be read this way. See [read()](Cache.read.md#diskcache_oxide.Cache.read), which is the same with a `KeyError` on a miss and a precise return type.
+
 `expire_time: bool = ``False`  
 Also return the entry's expiry time.
 
@@ -44,7 +48,9 @@ On a [Timeout](Timeout.md#diskcache_oxide.Timeout), try again until the call get
 
 
 `Any | tuple[Any, Optional[float]] | tuple[Any, Key] | tuple[Any, Optional[float], Key]`  
-The value, or `default`. With `expire_time=True`, a `(value, expire_time)` tuple, where
+The value, or `default`. With `read=True`, a [ValueReader](ValueReader.md#diskcache_oxide.ValueReader) in the value's place (still
+
+`default` on a miss). With `expire_time=True`, a `(value, expire_time)` tuple, where
 
 `expire_time` is a Unix timestamp, or None for an entry that never expires (or a miss).
 
@@ -61,6 +67,9 @@ The value was stored with pickle and this cache has `pickle=False`.
 
 `CorruptValueError`  
 The stored bytes can't be decoded.
+
+`TypeError`  
+`read=True` and the value isn't `bytes`.
 
 `Timeout`  
 Reading a large value kept losing to concurrent overwrites until [timeout](Cache.timeout.md#diskcache_oxide.Cache.timeout), or a pending fork outlasted it. `durable=True` returns `default` instead.

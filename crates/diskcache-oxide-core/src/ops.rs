@@ -7,8 +7,6 @@
 //!
 //! Values of `spill::THRESHOLD` bytes or more are stored in value files (see `spill`).
 
-use std::fs::File;
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use rusqlite::types::{Value as SqlValue, ValueRef};
@@ -18,7 +16,7 @@ use crate::key::{Key, OwnedKey};
 #[cfg(test)]
 use crate::rows::UPDATE_NUMBER_SQL;
 use crate::rows::{NewRow, Removed, RemovedBatch, RowWriter, Stored, Tag};
-use crate::schema::{EvictionPolicy, MODE_INT, MODE_REAL};
+use crate::schema::{self, EvictionPolicy, MODE_BYTES, MODE_INT, MODE_REAL};
 use crate::spill::{self, PendingFile};
 use crate::store::{Changed, LockPriority, Store};
 use crate::{Error, Result};
@@ -28,6 +26,9 @@ use crate::{Error, Result};
 pub enum Value<'a> {
     /// Opaque bytes in `mode` (raw str, raw bytes or a serialized value).
     Bytes { mode: i64, data: &'a [u8] },
+    /// Opaque bytes in `mode` to compress at `level` if they go to a value file and their start
+    /// shrinks enough; stored as [`Value::Bytes`] otherwise, small values always.
+    Packed { mode: i64, data: &'a [u8], level: i32 },
     /// A native integer (mode 6).
     Int(i64),
     /// A native finite float (mode 7).
@@ -37,7 +38,7 @@ pub enum Value<'a> {
 impl Value<'_> {
     fn mode(&self) -> i64 {
         match self {
-            Value::Bytes { mode, .. } => *mode,
+            Value::Bytes { mode, .. } | Value::Packed { mode, .. } => *mode,
             Value::Int(_) => MODE_INT,
             Value::Real(_) => MODE_REAL,
         }
@@ -45,7 +46,7 @@ impl Value<'_> {
 
     fn stored(&self) -> Stored<'_> {
         match *self {
-            Value::Bytes { data, .. } => Stored::Blob(data),
+            Value::Bytes { data, .. } | Value::Packed { data, .. } => Stored::Blob(data),
             Value::Int(n) => Stored::Int(n),
             Value::Real(x) => Stored::Real(x),
         }
@@ -210,6 +211,21 @@ impl Store {
         refuse: impl Fn(i64) -> bool,
         decode: impl FnMut(i64, ValueRef<'_>) -> Result<T>,
     ) -> Result<Option<Hit<T>>> {
+        self.get_decoded(timeout, key, now, with_tag, refuse, Buffered(decode))
+    }
+
+    /// [`Store::get_tagged`] for a decoder that takes a value file open and unread ([`Decode`]), so it
+    /// can read the file where it wants it (straight into the caller's object) or keep it open.
+    #[inline]
+    pub fn get_decoded<'k, T>(
+        &self,
+        timeout: Duration,
+        key: impl Into<Key<'k>>,
+        now: f64,
+        with_tag: bool,
+        refuse: impl Fn(i64) -> bool,
+        decode: impl Decode<T>,
+    ) -> Result<Option<Hit<T>>> {
         match self.read_at(timeout, Locate::Key(key.into()), &[], now, with_tag, refuse, decode)? {
             Read::Hit(hit) => Ok(Some(hit)),
             Read::Miss | Read::Lost(_) => Ok(None),
@@ -231,10 +247,11 @@ impl Store {
         now: f64,
         with_tag: bool,
         refuse: impl Fn(i64) -> bool,
-        mut decode: impl FnMut(i64, ValueRef<'_>) -> Result<T>,
+        mut decode: impl Decode<T>,
     ) -> Result<Read<T>> {
-        let (mut row, taken) = self
-            .read_with_deadline(timeout, |conn| locate_row(conn, locate, skip, now, with_tag, timeout, &mut decode))?;
+        let (mut row, taken) = self.read_with_deadline(timeout, |conn| {
+            locate_row(conn, locate, skip, now, with_tag, timeout, &mut inline(&mut decode))
+        })?;
         // One budget for every read and the fallback's write. The first read's deadline if its slow
         // path took one, else `now + timeout` at the first missing file, since the fast path has no
         // wait to charge. A hit never reads the clock.
@@ -254,7 +271,7 @@ impl Store {
                 Found::Miss => return Ok(Read::Miss),
                 Found::Inline(hit) => return Ok(Read::Hit(hit)),
                 Found::File(file) if refuse(file.mode) => {
-                    return Ok(Read::Hit(file.hit(decode(file.mode, ValueRef::Null)?)));
+                    return Ok(Read::Hit(file.hit(decode.value(file.mode, ValueRef::Null)?)));
                 }
                 Found::File(file) => file,
             };
@@ -266,15 +283,21 @@ impl Store {
             run_hook(&BEFORE_OPTIMISTIC_READ, self);
             // Windows: a file an overwrite deleted while another handle had it open can linger
             // delete-pending, and opening it is denied (R-H4). Kept until the row is read again.
-            let denied = match spill::read(self.directory(), &file.relative, file.size) {
-                Ok(Some(bytes)) => return Ok(Read::Hit(file.hit(decode(file.mode, ValueRef::Blob(&bytes))?))),
+            let denied = match spill::OpenedFile::open(self.directory(), &file.relative, file.size, file.encoding) {
+                // Short: replaced or never completed, as a missing file is.
+                Ok(Some(opened)) => match decode.file(file.mode, opened)? {
+                    Some(value) => return Ok(Read::Hit(file.hit(value))),
+                    None => None,
+                },
                 Ok(None) => None,
                 Err(e) if spill::may_be_delete_pending(&e) => Some(e),
                 Err(e) => return Err(e),
             };
             // Missing, short or denied: overwritten since the row was read, or truly gone.
             row = self
-                .read(left(&mut budget), |conn| locate_row(conn, locate, skip, now, with_tag, timeout, &mut decode))
+                .read(left(&mut budget), |conn| {
+                    locate_row(conn, locate, skip, now, with_tag, timeout, &mut inline(&mut decode))
+                })
                 .map_err(whole_timeout)?;
             if let Found::File(again) = &row
                 && again.version == file.version
@@ -304,29 +327,31 @@ impl Store {
                     Found::Inline(hit) => Locked::Inline(hit),
                     // Replaced by a value of a refused mode while this reader retried: never read it.
                     Found::File(file) if refuse(file.mode) => Locked::Refused(file),
-                    Found::File(file) => match spill::open(self.directory(), &file.relative)? {
-                        Some((handle, path)) => Locked::Opened(handle, path, file),
-                        None => Locked::Lost(file.version),
-                    },
+                    Found::File(file) => {
+                        match spill::OpenedFile::open(self.directory(), &file.relative, file.size, file.encoding)? {
+                            Some(opened) => Locked::Opened(opened, file),
+                            None => Locked::Lost(file.version),
+                        }
+                    }
                 })
             })
             .map_err(whole_timeout)?;
-        let (handle, path, file) = match locked {
+        let (opened, file) = match locked {
             Locked::Miss => return Ok(Read::Miss),
             Locked::Inline(Hit { value: (mode, value), expire_time, version, tag, key }) => {
-                let value = decode(mode, (&value).into())?;
+                let value = decode.value(mode, (&value).into())?;
                 return Ok(Read::Hit(Hit { value, expire_time, version, tag, key }));
             }
-            Locked::Refused(file) => return Ok(Read::Hit(file.hit(decode(file.mode, ValueRef::Null)?))),
+            Locked::Refused(file) => return Ok(Read::Hit(file.hit(decode.value(file.mode, ValueRef::Null)?))),
             Locked::Lost(version) => {
                 // Gone though nothing could replace it: a true miss (D-013), as in the loop.
                 let _ = self.delete_version_nowait(version);
                 return Ok(Read::Lost(version));
             }
-            Locked::Opened(handle, path, file) => (handle, path, file),
+            Locked::Opened(opened, file) => (opened, file),
         };
-        if let Some(bytes) = spill::read_open(&handle, &path, file.size)? {
-            return Ok(Read::Hit(file.hit(decode(file.mode, ValueRef::Blob(&bytes))?)));
+        if let Some(value) = decode.file(file.mode, opened)? {
+            return Ok(Read::Hit(file.hit(value)));
         }
         // Short: written before a crash and never completed (no fsync). A true miss.
         let _ = self.delete_version_nowait(file.version);
@@ -336,9 +361,13 @@ impl Store {
     /// Deletes exactly `version` (nothing newer, D-013) and its value file, if that needs no waiting
     /// at all: not for the write lock, a connection slot, or another process's lock. Skipped while
     /// this thread holds a write transaction on any cache or is inside any cache operation (gate
-    /// depth > 0: the gate is process-wide), in a child that can't use this file, and while a fork
-    /// is pending. An error is reported as a skip.
+    /// depth > 0: the gate is process-wide), in a child that can't use this file, while a fork is
+    /// pending, and once the store's last handle has closed (a reader can outlive its cache, and
+    /// nothing reopens a closed cache's database to tidy it). An error is reported as a skip.
     pub fn delete_version_nowait(&self, version: Version) -> VersionDelete {
+        if self.is_retired() {
+            return VersionDelete::Skipped;
+        }
         match self.write_nowait(|writer| writer.delete_version(version.id, version.store_seq)) {
             Some(Ok(Some(removed))) => {
                 // Never inside a held transaction: its holder keeps a `HeldShare`, so it's at gate
@@ -492,11 +521,85 @@ impl Store {
         settle_with(pending.as_ref(), result, |added| *added)
     }
 
+    /// Commits a value file a [`spill::StreamWriter`] already wrote, as `set` does (or `add`, when
+    /// `add`: only if `key` is missing or expired), and says whether it stored. `mode` is the mode
+    /// of the bytes in the file. `now` is the commit's time, so `expire` counts from here and not
+    /// from when the source began.
+    ///
+    /// The file is the caller's throughout. This never removes it, whatever happens: the source it
+    /// came from is spent, so a retry after [`Error::Timeout`] must find the same file, and a second
+    /// call with it is safe (the rename is done once). On `Ok(true)` a row names the file, and this
+    /// has already told the [`spill::StreamedFile`] to leave it; in every other case dropping the
+    /// file removes it, so the caller has nothing to remember.
+    ///
+    /// Refused inside this thread's transaction on this store: the commit would be the end of a
+    /// write whose source ran outside the transaction, and the file would be owned twice, by the
+    /// caller and by the transaction's rollback.
+    #[allow(clippy::too_many_arguments)]
+    pub fn commit_streamed<'k>(
+        &self,
+        timeout: Duration,
+        key: impl Into<Key<'k>>,
+        file: &spill::StreamedFile,
+        mode: i64,
+        add: bool,
+        expire: Option<f64>,
+        tag: Option<Tag<'_>>,
+        now: f64,
+    ) -> Result<bool> {
+        if self.held_by_this_thread() {
+            return Err(Error::InsideTransaction(
+                "a value can't be stored from a source (read=True) inside this thread's transaction on the cache",
+            ));
+        }
+        let key = key.into();
+        file.begin_attempt()?;
+        let pending = file.pending();
+        debug_assert!(
+            spill::value_path(self.directory(), &pending.relative).is_some_and(|path| file.is_at(&path)),
+            "a streamed file committed to a store it wasn't written under (a fanout shard mix-up)"
+        );
+        let content = match file.frame() {
+            Some(frame) => FileValue::frame(pending, frame, mode),
+            None => FileValue { pending, mode, size: i64::try_from(file.size()).unwrap_or(i64::MAX), length: None },
+        };
+        let stored = self.write_files(timeout, LockPriority::Normal, |writer, tx| {
+            // Again with the gate held: a fork can't start between this and the commit.
+            file.check_process()?;
+            let before = prelude(tx, key, now, timeout)?;
+            if add && before.live.is_some() {
+                return Ok(Changed::removing(false, []));
+            }
+            let (delta, mut removed) = put_content(
+                writer,
+                Put { key, value: Value::Bytes { mode, data: &[] }, expire_time: expire_time(now, expire), tag },
+                Some(content),
+                now,
+                before.old(),
+            )?;
+            removed.extend(cull(writer, tx, &before, delta, now, timeout)?);
+            Ok(Changed::removing(true, removed).creating(Some(pending.relative.clone())))
+        })?;
+        if stored {
+            // Committed: the file is the row's. (If the cull in that same transaction evicted the
+            // row, the store has already unlinked the file, and there is still nothing to remove.)
+            file.keep();
+        }
+        Ok(stored)
+    }
+
     /// Writes a value file for a large inline value, before any lock or connection is taken.
     fn spill_if_large(&self, value: Value<'_>) -> Result<Option<PendingFile>> {
         match value {
             Value::Bytes { data, .. } if data.len() >= spill::THRESHOLD => {
                 PendingFile::write(self.directory(), data).map(Some)
+            }
+            Value::Packed { mode, data, level } if data.len() >= spill::THRESHOLD => {
+                // A mode that has no compressed form is stored as it is.
+                match schema::packed(mode) {
+                    Some(_) => PendingFile::write_packed(self.directory(), data, level).map(Some),
+                    None => PendingFile::write(self.directory(), data).map(Some),
+                }
             }
             _ => Ok(None),
         }
@@ -548,7 +651,10 @@ impl Store {
         refuse: impl Fn(i64) -> bool,
     ) -> Result<Pop> {
         let key = key.into();
-        self.write_files(timeout, LockPriority::Normal, |writer, tx| {
+        // How the popped row's file held its value, from the attempt that committed.
+        let frame = std::cell::Cell::new(spill::Encoding::Raw);
+        let popped = self.write_files(timeout, LockPriority::Normal, |writer, tx| {
+            frame.set(spill::Encoding::Raw);
             let found = {
                 let mut stmt = tx
                     .prepare_cached(
@@ -579,6 +685,8 @@ impl Store {
                             // missing file acts missing (D-013); the row goes below.
                             let size =
                                 crate::rows::file_size(row.get_ref(3).map_err(|e| Error::from_sqlite(e, timeout))?);
+                            // A frame is read as it is here and inflated once the lock is released.
+                            frame.set(file_encoding(mode, row.get_ref(1).map_err(|e| Error::from_sqlite(e, timeout))?));
                             spill::read(self.directory(), &relative, size)?.map(|bytes| Popped {
                                 mode,
                                 value: SqlValue::Blob(bytes),
@@ -586,8 +694,8 @@ impl Store {
                                 tag,
                             })
                         } else {
-                            let value = owned(row.get_ref(1).map_err(|e| Error::from_sqlite(e, timeout))?);
-                            Some(Popped { mode, value, expire_time, tag })
+                            let value = row.get_ref(1).map_err(|e| Error::from_sqlite(e, timeout))?;
+                            Some(Popped { mode, value: owned(inline_value(mode, value)), expire_time, tag })
                         }
                     }
                     None => None,
@@ -601,6 +709,23 @@ impl Store {
                 }
                 None => Ok(Changed::removing(Pop::Missing, [])),
             }
+        })?;
+        // The row and its file are gone and the lock is released: a frame is inflated here, where
+        // its cost holds up nobody. One that won't inflate leaves no value, which the caller's
+        // decoder reports as it would any value it can't read. No memory to inflate it is an error
+        // of this process, not of the value, and is reported as one (the value is gone either way,
+        // as it is whenever this fallback's caller can't use what it removed).
+        Ok(match (popped, frame.get()) {
+            (Pop::Removed(mut popped), spill::Encoding::Zstd(length)) => {
+                popped.value = match &popped.value {
+                    SqlValue::Blob(packed) => spill::inflate_bytes(packed, length)
+                        .map_err(|source| Error::Io { path: self.directory().to_path_buf(), source })?
+                        .map_or(SqlValue::Null, SqlValue::Blob),
+                    _ => SqlValue::Null,
+                };
+                Pop::Removed(popped)
+            }
+            (popped, _) => popped,
         })
     }
 
@@ -729,15 +854,65 @@ fn put_value(
     now: f64,
     old: Option<(i64, Option<String>)>,
 ) -> Result<(i64, Vec<Removed>)> {
+    let file = match (pending, put.value) {
+        (Some(pending), Value::Bytes { data, .. } | Value::Packed { data, .. }) => Some(match pending.frame() {
+            Some(frame) => FileValue::frame(pending, frame, put.value.mode()),
+            None => FileValue {
+                pending,
+                mode: put.value.mode(),
+                size: i64::try_from(data.len()).unwrap_or(i64::MAX),
+                length: None,
+            },
+        }),
+        _ => None,
+    };
+    put_content(writer, put, file, now, old)
+}
+
+/// A written value file for [`put_content`] to point a row at: its mode, its length on disk (the
+/// row's `size`, what `size_limit` charges and what a read checks the file against) and, for a file
+/// that doesn't hold the value's own bytes, the value's length.
+#[derive(Clone, Copy)]
+struct FileValue<'a> {
+    pending: &'a PendingFile,
+    mode: i64,
+    size: i64,
+    length: Option<i64>,
+}
+
+impl<'a> FileValue<'a> {
+    /// A file that holds the zstd frame of a value of mode `inner`: the compressed mode, charged and
+    /// checked by its length on disk, with the value's own length in the row. The writer only
+    /// compresses a mode that has a compressed form ([`schema::packed`]).
+    fn frame(pending: &'a PendingFile, frame: spill::Frame, inner: i64) -> Self {
+        debug_assert!(schema::packed(inner).is_some(), "a frame written for mode {inner}");
+        Self {
+            pending,
+            mode: schema::packed(inner).unwrap_or(schema::MODE_PACKED | MODE_BYTES),
+            size: i64::try_from(frame.size).unwrap_or(i64::MAX),
+            length: Some(i64::try_from(frame.length).unwrap_or(i64::MAX)),
+        }
+    }
+}
+
+/// The one body every write of a value shares: the row for `file` if there is one (renamed into
+/// place here, under the write lock), else for `put.value` inline.
+fn put_content(
+    writer: &RowWriter<'_>,
+    put: Put<'_>,
+    file: Option<FileValue<'_>>,
+    now: f64,
+    old: Option<(i64, Option<String>)>,
+) -> Result<(i64, Vec<Removed>)> {
     let Put { key, value, expire_time, tag } = put;
     let old_size = old.as_ref().map_or(0, |(size, _)| *size);
-    let row = match (pending, value) {
-        (Some(file), Value::Bytes { mode, data }) => {
-            file.commit_name()?;
-            let size = i64::try_from(data.len()).unwrap_or(i64::MAX);
-            NewRow { key, mode, value: Stored::File(&file.relative), size, store_time: now, expire_time, tag }
+    let row = match file {
+        Some(FileValue { pending, mode, size, length }) => {
+            pending.commit_name()?;
+            let value = Stored::File { name: &pending.relative, length };
+            NewRow { key, mode, value, size, store_time: now, expire_time, tag }
         }
-        _ => NewRow {
+        None => NewRow {
             key,
             mode: value.mode(),
             value: value.stored(),
@@ -775,6 +950,7 @@ pub(crate) struct FileRow {
     pub(crate) mode: i64,
     pub(crate) relative: String,
     pub(crate) size: i64,
+    pub(crate) encoding: spill::Encoding,
     pub(crate) expire_time: Option<f64>,
     pub(crate) tag: Option<OwnedKey>,
     pub(crate) key: Option<OwnedKey>,
@@ -788,6 +964,56 @@ impl FileRow {
             version: self.version,
             tag: self.tag.clone(),
             key: self.key.clone(),
+        }
+    }
+}
+
+/// How a read turns what it found into the caller's value. An inline value is borrowed from SQLite's
+/// row buffer (or `ValueRef::Null` when there is no value to decode: a value file of a refused
+/// mode, which is never opened, or a compressed-`bytes` row with no file); a
+/// value file arrives open and unread, so the decoder can read it straight into the caller's own
+/// object or keep it open as a reader. Either method may run more than once for one read, and
+/// either may call back into the cache (see [`Store::get_with`]).
+pub trait Decode<T> {
+    /// Decodes an inline value.
+    fn value(&mut self, mode: i64, value: ValueRef<'_>) -> Result<T>;
+
+    /// Decodes a value file. `Ok(None)` says the file doesn't hold the bytes its row promised (it is
+    /// short or long): the read treats that as a file that is missing (D-013).
+    fn file(&mut self, mode: i64, file: spill::OpenedFile) -> Result<Option<T>>;
+}
+
+/// A decoder's inline half as the closure the row lookups take. One function, so every lookup in a
+/// read shares one closure type and the lookup code is compiled once for it, not once a call site.
+#[inline]
+fn inline<T>(decode: &mut impl Decode<T>) -> impl FnMut(i64, ValueRef<'_>) -> Result<T> + '_ {
+    move |mode, value| decode.value(mode, value)
+}
+
+/// A [`Decode`] for a closure that wants every value as bytes in memory: a value file is read whole,
+/// inflated if it holds a frame, and handed over as a `ValueRef::Blob`; a frame that is damaged is
+/// handed over as `ValueRef::Null`, so the closure reports a value it can't decode.
+#[derive(Debug)]
+pub struct Buffered<F>(pub F);
+
+impl<T, F: FnMut(i64, ValueRef<'_>) -> Result<T>> Decode<T> for Buffered<F> {
+    #[inline]
+    fn value(&mut self, mode: i64, value: ValueRef<'_>) -> Result<T> {
+        (self.0)(mode, value)
+    }
+
+    // Out of line: a file read costs far more than the call, and the hot inline `get` stays small.
+    #[inline(never)]
+    fn file(&mut self, mode: i64, file: spill::OpenedFile) -> Result<Option<T>> {
+        let value = file.read_value()?;
+        // Closed before the decoder runs: it may unpickle, call back into the cache or fork, and
+        // none of that should hold (or inherit) a descriptor on a file a writer may be replacing.
+        drop(file);
+        match value {
+            spill::Whole::Bytes(bytes) => (self.0)(mode, ValueRef::Blob(&bytes)).map(Some),
+            spill::Whole::Short => Ok(None),
+            // A frame that won't inflate to its recorded length: there is no value to decode.
+            spill::Whole::Damaged => (self.0)(mode, ValueRef::Null).map(Some),
         }
     }
 }
@@ -875,11 +1101,32 @@ pub(crate) fn found_from_row<T>(
     let tag = if with_tag { stored_tag(row.get(7).map_err(sqlite)?, row.get_ref(8).map_err(sqlite)?)? } else { None };
     if let Some(relative) = crate::rows::lenient_filename(row.get_ref(3).map_err(sqlite)?) {
         let size = crate::rows::file_size(row.get_ref(4).map_err(sqlite)?);
-        Ok(Found::File(FileRow { version, mode, relative, size, expire_time, tag, key }))
+        let encoding = file_encoding(mode, row.get_ref(1).map_err(sqlite)?);
+        Ok(Found::File(FileRow { version, mode, relative, size, encoding, expire_time, tag, key }))
     } else {
-        let value = decode(mode, row.get_ref(1).map_err(sqlite)?)?;
+        let value = decode(mode, inline_value(mode, row.get_ref(1).map_err(sqlite)?))?;
         Ok(Found::Inline(Hit { value, expire_time, version, tag, key }))
     }
+}
+
+/// How a file row's value file holds its value: a frame for a compressed mode (9 to 13), whose
+/// `value` column is the value's length, and the value's own bytes for every other mode (their
+/// `value` is NULL and unread).
+pub(crate) fn file_encoding(mode: i64, value: ValueRef<'_>) -> spill::Encoding {
+    if schema::unpacked(mode).is_none() {
+        return spill::Encoding::Raw;
+    }
+    spill::Encoding::Zstd(match value {
+        ValueRef::Integer(length) => u64::try_from(length).ok(),
+        _ => None,
+    })
+}
+
+/// A row's inline value as a decoder gets it. A compressed mode is only ever a value file, so such a
+/// row without one has no value, whatever its column holds: the decoder gets `ValueRef::Null`, as it
+/// does for a frame that won't inflate, and never takes a stray blob for the value.
+pub(crate) fn inline_value(mode: i64, value: ValueRef<'_>) -> ValueRef<'_> {
+    if schema::unpacked(mode).is_some() { ValueRef::Null } else { value }
 }
 
 /// What the locked fallback of [`Store::get_with`] found under the write lock.
@@ -890,7 +1137,7 @@ enum Locked {
     /// A value file of a refused mode, never opened.
     Refused(FileRow),
     /// A value file opened under the lock, to read after it.
-    Opened(File, PathBuf, FileRow),
+    Opened(spill::OpenedFile, FileRow),
     /// A value file missing though nothing could replace it (D-013).
     Lost(Version),
 }
@@ -1151,7 +1398,7 @@ mod tests {
 
     use super::*;
     use crate::open::Requested;
-    use crate::schema::{MODE_BYTES, MODE_STR};
+    use crate::schema::MODE_STR;
     use crate::store::{DEFAULT_CACHE_PAGES, DEFAULT_MAX_CONNECTIONS, DEFAULT_WAL_SIZE_LIMIT, OpenOptions};
     use crate::testutil::TempDir;
 
@@ -2144,7 +2391,10 @@ mod tests {
     #[test]
     fn culling_shares_one_budget_and_evicts_least_recently_stored() {
         let tmp = TempDir::new("ops-cull");
-        let s = store(tmp.path(), Requested { size_limit: Some(1 << 20), cull_limit: Some(3), eviction_policy: None });
+        let s = store(
+            tmp.path(),
+            Requested { size_limit: Some(1 << 20), cull_limit: Some(3), eviction_policy: None, ..Requested::default() },
+        );
         let blob = vec![0u8; 60_000];
         for i in 0..30 {
             s.set(T, &format!("k{i:02}"), Value::Bytes { mode: MODE_BYTES, data: &blob }, None, NOW + f64::from(i))
@@ -2205,8 +2455,15 @@ mod tests {
         ];
         for (name, write) in writes {
             let tmp = TempDir::new("ops-cull-sweep-room");
-            let s =
-                store(tmp.path(), Requested { size_limit: Some(1 << 20), cull_limit: Some(10), eviction_policy: None });
+            let s = store(
+                tmp.path(),
+                Requested {
+                    size_limit: Some(1 << 20),
+                    cull_limit: Some(10),
+                    eviction_policy: None,
+                    ..Requested::default()
+                },
+            );
             five_live_and_nine_expiring(&s);
             write(&s, v);
             assert_eq!(keys(&s), ["k0", "k1", "k2", "k3", "k4", "new"], "{name}: every live row survives");
@@ -2219,7 +2476,10 @@ mod tests {
         // limit before the write: filled with culling off, then joined again with it on (joining a
         // live store updates its limits).
         let tmp = TempDir::new("ops-cull-sweep-incr");
-        let s = store(tmp.path(), Requested { size_limit: Some(1 << 20), cull_limit: Some(0), eviction_policy: None });
+        let s = store(
+            tmp.path(),
+            Requested { size_limit: Some(1 << 20), cull_limit: Some(0), eviction_policy: None, ..Requested::default() },
+        );
         let (live, expiring) = (vec![0u8; 70_000], vec![0u8; 80_000]);
         for i in 0..5 {
             s.set(T, &format!("k{i}"), Value::Bytes { mode: MODE_BYTES, data: &live }, None, NOW + f64::from(i))
@@ -2232,7 +2492,10 @@ mod tests {
         }
         assert_eq!(len(&s), 14);
         assert!(s.volume(T).unwrap() >= 1 << 20, "over the limit before the incr");
-        let s = store(tmp.path(), Requested { size_limit: None, cull_limit: Some(10), eviction_policy: None });
+        let s = store(
+            tmp.path(),
+            Requested { size_limit: None, cull_limit: Some(10), eviction_policy: None, ..Requested::default() },
+        );
         let one = s.incr(T, "new", Number::Int(1), Some(Number::Int(0)), NOW + 100.0).unwrap();
         assert_eq!(one, Number::Int(1));
         assert_eq!(keys(&s), ["k0", "k1", "k2", "k3", "k4", "new"], "every live row survives");
@@ -2253,7 +2516,12 @@ mod tests {
         let tmp = TempDir::new("ops-policy-none");
         let s = store(
             tmp.path(),
-            Requested { size_limit: Some(1 << 20), cull_limit: Some(10), eviction_policy: Some(EvictionPolicy::None) },
+            Requested {
+                size_limit: Some(1 << 20),
+                cull_limit: Some(10),
+                eviction_policy: Some(EvictionPolicy::None),
+                ..Requested::default()
+            },
         );
         let blob = vec![0u8; 100_000];
         let v = Value::Bytes { mode: MODE_BYTES, data: &blob };
@@ -2271,7 +2539,15 @@ mod tests {
     #[test]
     fn a_policy_changed_behind_an_open_handle_applies_at_its_next_write_and_cull() {
         let tmp = TempDir::new("ops-policy-behind");
-        let s = store(tmp.path(), Requested { size_limit: Some(1 << 20), cull_limit: Some(10), eviction_policy: None });
+        let s = store(
+            tmp.path(),
+            Requested {
+                size_limit: Some(1 << 20),
+                cull_limit: Some(10),
+                eviction_policy: None,
+                ..Requested::default()
+            },
+        );
         let blob = vec![0u8; 100_000];
         let v = Value::Bytes { mode: MODE_BYTES, data: &blob };
         set_policy_behind_the_handle(&s, EvictionPolicy::None);
@@ -2311,7 +2587,15 @@ mod tests {
     #[test]
     fn a_sweep_of_spilled_values_that_is_not_enough_evicts_with_the_rest_of_the_budget() {
         let tmp = TempDir::new("ops-cull-sweep-short");
-        let s = store(tmp.path(), Requested { size_limit: Some(1 << 20), cull_limit: Some(10), eviction_policy: None });
+        let s = store(
+            tmp.path(),
+            Requested {
+                size_limit: Some(1 << 20),
+                cull_limit: Some(10),
+                eviction_policy: None,
+                ..Requested::default()
+            },
+        );
         let blob = vec![0u8; 70_000];
         let v = Value::Bytes { mode: MODE_BYTES, data: &blob };
         for i in 0..12 {
@@ -2330,7 +2614,15 @@ mod tests {
     #[test]
     fn a_sweep_inside_a_rolled_back_transaction_puts_everything_back() {
         let tmp = TempDir::new("ops-cull-sweep-held");
-        let s = store(tmp.path(), Requested { size_limit: Some(1 << 20), cull_limit: Some(10), eviction_policy: None });
+        let s = store(
+            tmp.path(),
+            Requested {
+                size_limit: Some(1 << 20),
+                cull_limit: Some(10),
+                eviction_policy: None,
+                ..Requested::default()
+            },
+        );
         five_live_and_nine_expiring(&s);
         let (before, files, volume) = (keys(&s), value_files(tmp.path()), s.volume(T).unwrap());
         let blob = vec![0u8; 70_000];
@@ -2522,6 +2814,258 @@ mod tests {
         }
     }
 
+    /// A value of `len` bytes through a [`spill::StreamWriter`], in chunks of `chunk`.
+    fn stream(dir: &Path, len: usize, chunk: usize, byte: u8) -> spill::Streamed {
+        let mut writer = spill::StreamWriter::new(dir, None);
+        let data = vec![byte; len];
+        for piece in data.chunks(chunk.max(1)) {
+            writer.write(piece).unwrap();
+        }
+        writer.finish().unwrap()
+    }
+
+    fn streamed_file(dir: &Path, len: usize, byte: u8) -> spill::StreamedFile {
+        match stream(dir, len, 10_000, byte) {
+            spill::Streamed::File(file) => file,
+            spill::Streamed::Inline(_) => panic!("{len} bytes should have gone to a file"),
+        }
+    }
+
+    fn all_files(dir: &Path) -> Vec<String> {
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(dir).unwrap().map(Result::unwrap) {
+            if entry.path().is_dir() {
+                found.extend(
+                    std::fs::read_dir(entry.path()).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()),
+                );
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn a_stream_under_the_threshold_is_bytes_and_one_at_it_is_a_file() {
+        let tmp = TempDir::new("ops-stream-boundary");
+        for chunk in [1_000, 70_000, 1 << 20] {
+            match stream(tmp.path(), spill::THRESHOLD - 1, chunk, 7) {
+                spill::Streamed::Inline(bytes) => assert_eq!(bytes, vec![7; spill::THRESHOLD - 1]),
+                spill::Streamed::File(_) => panic!("one byte under the threshold made a file"),
+            }
+            assert!(all_files(tmp.path()).is_empty(), "an inline stream made a file");
+            for len in [spill::THRESHOLD, spill::THRESHOLD + 1, 3 * spill::THRESHOLD + 7] {
+                let spill::Streamed::File(file) = stream(tmp.path(), len, chunk, 9) else {
+                    panic!("{len} bytes stayed inline (chunk {chunk})")
+                };
+                assert_eq!(file.size(), len as u64);
+                assert_eq!(all_files(tmp.path()).len(), 1, "one temp file while the stream is uncommitted");
+                drop(file);
+                assert!(all_files(tmp.path()).is_empty(), "a dropped stream left its file");
+            }
+        }
+        // Nothing at all, and empty chunks among real ones.
+        assert!(matches!(stream(tmp.path(), 0, 1, 0), spill::Streamed::Inline(bytes) if bytes.is_empty()));
+        let mut writer = spill::StreamWriter::new(tmp.path(), None);
+        writer.write(b"").unwrap();
+        writer.write(&vec![1; spill::THRESHOLD]).unwrap();
+        writer.write(b"").unwrap();
+        writer.write(b"tail").unwrap();
+        let spill::Streamed::File(file) = writer.finish().unwrap() else { panic!("stayed inline") };
+        assert_eq!(file.size(), (spill::THRESHOLD + 4) as u64);
+    }
+
+    #[test]
+    fn a_streamed_commit_stores_a_value_any_read_returns() {
+        let tmp = TempDir::new("ops-stream-commit");
+        let s = store(tmp.path(), Requested::default());
+        let len = 3 * spill::THRESHOLD + 7;
+        let file = streamed_file(tmp.path(), len, b'a');
+        assert!(s.commit_streamed(T, "k", &file, MODE_BYTES, false, Some(10.0), None, NOW).unwrap());
+        assert_eq!(get(&s, "k", NOW), Some((vec![b'a'; len], Some(NOW + 10.0))), "expire counts from the commit");
+        assert_eq!(value_files(tmp.path()).len(), 1);
+        assert_totals_exact(&s, "a streamed set");
+
+        // Over it: the old file goes, as for any overwrite.
+        let file = streamed_file(tmp.path(), len + 1, b'b');
+        assert!(s.commit_streamed(T, "k", &file, MODE_BYTES, false, None, None, NOW).unwrap());
+        assert_eq!(get(&s, "k", NOW).map(|(v, _)| v.len()), Some(len + 1));
+        assert_eq!(all_files(tmp.path()).len(), 1, "the replaced file was left");
+        assert_totals_exact(&s, "a streamed overwrite");
+    }
+
+    #[test]
+    fn a_streamed_add_that_loses_leaves_the_old_value_and_no_file() {
+        let tmp = TempDir::new("ops-stream-add");
+        let s = store(tmp.path(), Requested::default());
+        let first = streamed_file(tmp.path(), spill::THRESHOLD, b'1');
+        assert!(s.commit_streamed(T, "k", &first, MODE_BYTES, true, None, None, NOW).unwrap());
+        let second = streamed_file(tmp.path(), spill::THRESHOLD, b'2');
+        assert!(!s.commit_streamed(T, "k", &second, MODE_BYTES, true, None, None, NOW).unwrap());
+        drop(second);
+        assert_eq!(get(&s, "k", NOW).map(|(v, _)| v), Some(vec![b'1'; spill::THRESHOLD]));
+        assert_eq!(all_files(tmp.path()).len(), 1, "the loser's file was left");
+        assert_totals_exact(&s, "a streamed add that lost");
+    }
+
+    #[test]
+    fn a_streamed_commit_that_times_out_keeps_its_file_for_the_next_attempt() {
+        let tmp = TempDir::new("ops-stream-retry");
+        let s = store(tmp.path(), Requested::default());
+        s.set(T, "k", Value::Bytes { mode: MODE_BYTES, data: &vec![b'o'; spill::THRESHOLD] }, None, NOW).unwrap();
+        let file = streamed_file(tmp.path(), spill::THRESHOLD + 5, b'n');
+        // A commit that never gets through its budget: the transaction, and so the row, is rolled
+        // back, but the rename already happened. The file must survive under its final name.
+        let short = Duration::from_millis(30);
+        let left = commits_fail_busy(u32::MAX, || {
+            let failed = s.commit_streamed(short, "k", &file, MODE_BYTES, false, None, None, NOW);
+            assert!(matches!(failed, Err(Error::Timeout { .. })), "{failed:?}");
+        });
+        assert!(left < u32::MAX, "no commit was failed");
+        assert_eq!(get(&s, "k", NOW).map(|(v, _)| v), Some(vec![b'o'; spill::THRESHOLD]), "the old value stays");
+        assert_eq!(all_files(tmp.path()).len(), 2, "the streamed file was removed by a failed attempt");
+
+        // The next attempt commits the same file, renamed once.
+        assert!(s.commit_streamed(T, "k", &file, MODE_BYTES, false, None, None, NOW).unwrap());
+        assert_eq!(get(&s, "k", NOW).map(|(v, _)| v), Some(vec![b'n'; spill::THRESHOLD + 5]));
+        assert_eq!(all_files(tmp.path()).len(), 1, "exactly the committed file remains");
+        assert_totals_exact(&s, "a streamed commit after a timeout");
+
+        // And a stream whose every attempt failed removes its file, whichever name it had reached.
+        let doomed = streamed_file(tmp.path(), spill::THRESHOLD, b'd');
+        commits_fail_busy(u32::MAX, || {
+            assert!(s.commit_streamed(short, "other", &doomed, MODE_BYTES, false, None, None, NOW).is_err());
+        });
+        drop(doomed);
+        assert_eq!(all_files(tmp.path()).len(), 1, "a failed stream left its file");
+        assert_eq!(get(&s, "other", NOW), None);
+        assert_totals_exact(&s, "a streamed commit that never got through");
+    }
+
+    #[test]
+    fn a_streamed_commit_is_refused_inside_this_threads_transaction() {
+        let tmp = TempDir::new("ops-stream-held");
+        let s = store(tmp.path(), Requested::default());
+        let file = streamed_file(tmp.path(), spill::THRESHOLD, b'h');
+        let held = s.begin_hold(T).unwrap();
+        let refused = s.commit_streamed(T, "k", &file, MODE_BYTES, false, None, None, NOW);
+        assert!(matches!(refused, Err(Error::InsideTransaction(_))), "{refused:?}");
+        assert_eq!(all_files(tmp.path()).len(), 1, "the refusal touched the file");
+        held.finish(true).unwrap();
+        // Still the caller's: it commits once the transaction is over.
+        assert!(s.commit_streamed(T, "k", &file, MODE_BYTES, false, None, None, NOW).unwrap());
+        assert_eq!(get(&s, "k", NOW).map(|(v, _)| v.len()), Some(spill::THRESHOLD));
+    }
+
+    /// A decoder that keeps the file it is handed, as a streamed read does.
+    struct Keep;
+    impl Decode<(i64, Option<(spill::OpenedFile, u64)>)> for Keep {
+        fn value(&mut self, mode: i64, _: ValueRef<'_>) -> Result<(i64, Option<(spill::OpenedFile, u64)>)> {
+            Ok((mode, None))
+        }
+
+        fn file(
+            &mut self,
+            mode: i64,
+            file: spill::OpenedFile,
+        ) -> Result<Option<(i64, Option<(spill::OpenedFile, u64)>)>> {
+            Ok(file.len()?.map(|len| (mode, Some((file, len)))))
+        }
+    }
+
+    #[test]
+    fn a_decoder_can_keep_the_open_file_and_read_it_in_pieces() {
+        let tmp = TempDir::new("ops-open-file");
+        let s = store(tmp.path(), Requested::default());
+        let data: Vec<u8> = (0..=250_u8).cycle().take(spill::THRESHOLD + 1_000).collect();
+        s.set_tagged(T, "k", Value::Bytes { mode: MODE_BYTES, data: &data }, Some(5.0), Some(Tag(Key::Str("t"))), NOW)
+            .unwrap();
+        let hit = s.get_decoded(T, "k", NOW, true, |_| false, Keep).unwrap().unwrap();
+        assert_eq!(hit.expire_time, Some(NOW + 5.0));
+        assert!(hit.tag.is_some(), "the tag comes with the opened file");
+        let (mode, Some((file, len))) = hit.value else { panic!("the value file wasn't handed over") };
+        assert_eq!((mode, len), (MODE_BYTES, data.len() as u64));
+
+        // The reader keeps its version across an overwrite and a delete.
+        s.set(T, "k", Value::Bytes { mode: MODE_BYTES, data: &vec![0; spill::THRESHOLD] }, None, NOW).unwrap();
+        s.delete(T, "k", NOW).unwrap();
+        let mut piece = vec![0; 1_000];
+        assert_eq!(file.read_at(&mut piece, 500).unwrap(), 1_000);
+        assert_eq!(piece, data[500..1_500]);
+        // The end: a short count, then nothing.
+        let at = len - 10;
+        assert_eq!(file.read_at(&mut piece, at).unwrap(), 10);
+        assert_eq!(piece[..10], data[data.len() - 10..]);
+        assert_eq!(file.read_at(&mut piece, len).unwrap(), 0);
+
+        // An inline value and a refused mode never reach `file`.
+        s.set(T, "small", text("v"), None, NOW).unwrap();
+        assert!(s.get_decoded(T, "small", NOW, false, |_| false, Keep).unwrap().unwrap().value.1.is_none());
+        set_big(&s, REFUSED, 1);
+        let refused = s.get_decoded(T, "k", NOW, false, |mode| mode == REFUSED, Keep).unwrap().unwrap();
+        assert!(matches!(refused.value, (REFUSED, None)), "a refused mode's file was opened");
+    }
+
+    #[test]
+    fn a_decoder_that_finds_the_file_short_gets_a_miss_and_the_row_goes() {
+        let tmp = TempDir::new("ops-open-short");
+        let s = store(tmp.path(), Requested::default());
+        set_big(&s, MODE_BYTES, 3);
+        for file in value_files(tmp.path()) {
+            std::fs::OpenOptions::new().write(true).open(file).unwrap().set_len(10).unwrap();
+        }
+        assert!(s.get_decoded(T, "k", NOW, false, |_| false, Keep).unwrap().is_none());
+        assert_eq!(get(&s, "k", NOW), None, "the short version wasn't removed (D-013)");
+        assert_totals_exact(&s, "a short file found by a decoder");
+    }
+
+    #[test]
+    fn a_damaged_file_row_is_a_miss_for_a_decoder_that_takes_the_file() {
+        let outside = TempDir::new("ops-open-outside");
+        std::fs::write(outside.path().join("x"), vec![3; spill::THRESHOLD]).unwrap();
+        let absolute = outside.path().join("x").to_string_lossy().into_owned();
+        let damage: [(&str, rusqlite::types::Value); 5] = [
+            ("size", (-1_i64).into()),
+            ("size", i64::MAX.into()),
+            // Text that isn't a number: the column's affinity would turn "65536" back into the true size.
+            ("size", "big".to_owned().into()),
+            ("filename", "../x".to_owned().into()),
+            ("filename", absolute.into()),
+        ];
+        for (column, value) in damage {
+            let tmp = TempDir::new("ops-open-damaged");
+            let s = store(tmp.path(), Requested::default());
+            set_big(&s, MODE_BYTES, 3);
+            s.write(T, |_, tx| {
+                tx.execute(&format!("UPDATE cache SET {column} = ?1"), [&value]).map_err(|e| Error::from_sqlite(e, T))
+            })
+            .unwrap();
+            let read = s.get_decoded(T, "k", NOW, false, |_| false, Keep).unwrap();
+            assert!(read.is_none(), "{column} = {value:?}: a damaged row handed out a file");
+            assert_eq!(get(&s, "k", NOW), None, "{column} = {value:?}: the damaged row stayed");
+        }
+    }
+
+    #[test]
+    fn a_reader_that_loses_every_optimistic_read_is_handed_the_file_by_the_fallback() {
+        let tmp = TempDir::new("ops-open-fallback");
+        let s = store(tmp.path(), Requested::default());
+        set_big(&s, MODE_BYTES, 0);
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0_u8));
+        let counted = calls.clone();
+        let dir = tmp.path().to_path_buf();
+        let _hook = Hook::install(&BEFORE_OPTIMISTIC_READ, move |s| {
+            // Each optimistic open finds its file gone and a new version in the row.
+            counted.set(counted.get() + 1);
+            unlink_value_files(&dir);
+            set_big(s, MODE_BYTES, counted.get());
+        });
+        let hit = s.get_decoded(T, "k", NOW, false, |_| false, Keep).unwrap().expect("D-016: never a miss");
+        assert_eq!(usize::from(calls.get()), spill::OPTIMISTIC_ATTEMPTS);
+        let (_, Some((file, len))) = hit.value else { panic!("no file from the fallback") };
+        let mut first = [0_u8; 4];
+        assert_eq!(file.read_at(&mut first, 0).unwrap(), 4);
+        assert_eq!((len, first), (spill::THRESHOLD as u64, [calls.get(); 4]), "the version the fallback locked");
+    }
+
     #[test]
     fn an_operation_that_fails_partway_inside_a_held_transaction_leaves_nothing_behind() {
         let tmp = TempDir::new("ops-held-savepoint");
@@ -2637,6 +3181,13 @@ mod reprepare_guard {
             store.set(timeout, &key, Value::Bytes { mode: 1, data: b"v" }, Some(1_000.0), now).unwrap();
             store.get_with(timeout, &key, now, |_| false, |_, _| Ok(())).unwrap();
             store.incr(timeout, "n", Number::Int(1), Some(Number::Int(0)), now).unwrap();
+        }
+        // A streamed commit shares the prelude, the upsert and the cull with `set` and `add`.
+        for add in [false, true, true] {
+            let mut writer = spill::StreamWriter::new(tmp.path(), None);
+            writer.write(&vec![1; spill::THRESHOLD]).unwrap();
+            let spill::Streamed::File(file) = writer.finish().unwrap() else { panic!("stayed inline") };
+            store.commit_streamed(timeout, "streamed", &file, 2, add, None, None, 400.0).unwrap();
         }
         let reprepares = store
             .read(timeout, |conn| {

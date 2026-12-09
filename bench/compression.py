@@ -18,6 +18,14 @@ Corpora:
 
 `first MiB` is the ratio of the first 1 MiB alone at zstd level 1: the test a writer could use to decide, from the
 first chunk, whether a value is worth compressing.
+
+With `--oxide` (plan 36, step 4; needs oxide 0.6.10 or later, and no `lz4`) the same corpora go through the cache
+itself instead of the bare codecs:
+    venv/bin/python -m bench.compression --oxide
+Each corpus is stored from a source in 1 MiB chunks (`set(key, chunks, read=True, compress=level)`) at level 0
+(stored as it is) and levels 1, 3, 6 and 9, then read back as a stream (`cache.read(key)`, 1 MiB at a time) and
+whole (`cache.get(key)`). Ratio is the corpus over the value file's size on disk, so it shows the first-MiB test
+at work: a corpus that doesn't shrink is stored as it is at every level. Results go to `compression-oxide-*`.
 """
 
 from __future__ import annotations
@@ -29,6 +37,7 @@ import os
 import random
 import statistics
 import sys
+import tempfile
 import time
 import zlib
 from compression import zstd
@@ -41,7 +50,7 @@ RUNS = 3
 TEXT_SUFFIXES = {'.html', '.rs', '.py', '.md', '.qmd', '.txt', '.json', '.toml', '.pyi'}
 
 try:
-    import lz4.frame as lz4frame
+    import lz4.frame as lz4frame  # ty: ignore[unresolved-import]
 except ImportError:
     lz4frame = None
 
@@ -133,14 +142,14 @@ def gzip_codec(level: int) -> Codec:
 
 def lz4_codec() -> Codec:
     def compress(source: Iterator[bytes]) -> list[bytes]:
-        c = lz4frame.LZ4FrameCompressor()
+        c = lz4frame.LZ4FrameCompressor()  # ty: ignore[unresolved-attribute]
         out = [c.begin()]
         out += [c.compress(chunk) for chunk in source]
         out.append(c.flush())
         return out
 
     def decompress(source: Iterator[bytes]) -> int:
-        d = lz4frame.LZ4FrameDecompressor()
+        d = lz4frame.LZ4FrameDecompressor()  # ty: ignore[unresolved-attribute]
         return sum(len(d.decompress(chunk)) for chunk in source)
 
     return compress, decompress
@@ -176,8 +185,64 @@ def first_mib_ratio(data: bytes) -> float:
     return len(head) / len(zstd.compress(head, level=1))
 
 
+def through_oxide(corpora: dict[str, bytes], out: str, machine: str) -> None:
+    """The corpora through the cache itself: streamed set, streamed read and `get`, with the space on disk."""
+    import diskcache_oxide
+
+    rows: list[dict[str, Any]] = []
+    with tempfile.TemporaryDirectory(prefix='dco-compression-') as tmp:
+        with diskcache_oxide.Cache(tmp, size_limit=64 * 1024 * MIB) as cache:
+            for name, data in corpora.items():
+                mb = len(data) / 1e6
+                for level in (0, 1, 3, 6, 9):
+                    seconds_set, _ = timed(lambda: cache.set('k', chunks(data), read=True, compress=level))
+                    [file] = list(Path(tmp).rglob('*.val'))
+                    stored = file.stat().st_size
+
+                    def stream() -> int:
+                        with cache.read('k') as reader:
+                            return sum(len(chunk) for chunk in reader)
+
+                    seconds_read, total = timed(stream)
+                    assert total == len(data), f'level {level} did not round-trip {name}'
+                    seconds_get, value = timed(lambda: len(cache.get('k')))
+                    assert value == len(data)
+                    row = {
+                        'corpus': name,
+                        'mib': len(data) / MIB,
+                        'level': level,
+                        'ratio': len(data) / stored,
+                        'stored_mib': stored / MIB,
+                        'set_mb_s': mb / seconds_set,
+                        'read_mb_s': mb / seconds_read,
+                        'get_mb_s': mb / seconds_get,
+                    }
+                    rows.append(row)
+                    print(json.dumps(row), flush=True)
+    lines = [
+        f'Compression through the cache: `set(key, chunks, read=True, compress=level)` from 1 MiB chunks, then '
+        f'`read(key)` in 1 MiB chunks and `get(key)`, one thread, median of {RUNS} runs. oxide '
+        f'{diskcache_oxide.__version__}, Python {sys.version.split()[0]}, {machine}. MB/s of uncompressed data; '
+        'level 0 stores the value as it is. Ratio is the corpus over its value file on disk: 1.00x at a level above '
+        '0 is the first-MiB test storing a value that does not shrink as it is.',
+        '',
+        '| Corpus | Size (MiB) | Level | On disk (MiB) | Ratio | Set MB/s | Read MB/s | Get MB/s |',
+        '|---|---|---|---|---|---|---|---|',
+    ]
+    for r in rows:
+        lines.append(
+            f'| {r["corpus"]} | {r["mib"]:.1f} | {r["level"]} | {r["stored_mib"]:.1f} | {r["ratio"]:.2f}x | '
+            f'{r["set_mb_s"]:,.0f} | {r["read_mb_s"]:,.0f} | {r["get_mb_s"]:,.0f} |'
+        )
+    text_out = '\n'.join(lines) + '\n'
+    print('\n' + text_out)
+    (Path(out) / f'compression-oxide-{machine}.md').write_text(text_out)
+    (Path(out) / f'compression-oxide-{machine}.json').write_text(json.dumps(rows, indent=1) + '\n')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--oxide', action='store_true', help='measure the cache itself, not the bare codecs')
     parser.add_argument('--out', default='bench/results')
     parser.add_argument('--size', type=int, default=64, help='MiB of each generated corpus')
     parser.add_argument('--machine', default=os.uname().nodename.split('.')[0])
@@ -191,6 +256,9 @@ def main() -> None:
         'gzipped text': gzip.compress(text, 6),
         'random': os.urandom(args.size * MIB),
     }
+    if args.oxide:
+        through_oxide(corpora, args.out, args.machine)
+        return
     rows: list[dict[str, Any]] = []
     for name, data in corpora.items():
         mb = len(data) / 1e6

@@ -67,6 +67,17 @@ assert "ENABLE_STAT4" not in opts and "DEFAULT_MEMSTATUS=0" in opts, f"built wit
 build = "free-threaded" if not sys._is_gil_enabled() else "GIL"
 print(f"diskcache_oxide {d.__version__} on {sys.version.split()[0]} ({build}), SQLite {d.sqlite_version()}")
 '
+    # The extension exports its init function and nothing else: a bundled zstd or SQLite symbol that
+    # leaked would be bound by whatever else the process loads (Python's own `compression.zstd`).
+    so=$("$env/bin/python" -c 'import diskcache_oxide._core as c; print(c.__file__)')
+    if command -v nm >/dev/null; then
+        case "$(uname -s)" in
+            Darwin) exported=$(nm -gU "$so" | awk '{print $NF}') ;;
+            *) exported=$(nm -D --defined-only "$so" | awk '{print $NF}') ;;
+        esac
+        leaked=$(grep -E '^_?(ZSTD|ZDICT|HUF|FSE|XXH|sqlite3)_' <<<"$exported" || true)
+        [[ -z "$leaked" ]] || { echo "the extension exports bundled C symbols:" "$leaked" >&2; exit 1; }
+    fi
     # The whole repo (library, tests, bench, soak, scripts), not just the package: it takes seconds.
     "$env/bin/ty" check --python "$env"
     # Lint and formatting don't depend on the interpreter, so they run once, in the first env.

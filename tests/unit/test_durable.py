@@ -458,6 +458,21 @@ def test_a_value_too_big_to_allocate_is_a_memory_error_and_stays(directory: Path
         cache.pop('k')
     assert 'k' in cache
     cache.close()
+    # No room for a value is not a value that can't be decoded: no `on_decode_error` policy answers it,
+    # reports it or touches the row. A `bytes` value is read straight into its object, so this is the
+    # object's allocation failing.
+    seen: list[Any] = []
+    for policy in ('raise', 'miss', lambda key, exc: seen.append(key)):
+        cache = Cache(directory, durable=durable, on_decode_error=policy)
+        with pytest.raises(MemoryError):
+            cache.get('k')
+        with pytest.raises(MemoryError):
+            cache.pop('k')
+        with pytest.raises(MemoryError):
+            cache['k']
+        assert 'k' in cache
+        cache.close()
+    assert seen == []
 
 
 def test_a_damaged_database_is_a_miss(directory: Path, caplog: pytest.LogCaptureFixture) -> None:

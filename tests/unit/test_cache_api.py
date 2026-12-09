@@ -12,7 +12,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from diskcache_oxide import Cache, CacheLike, FanoutCache, NullCache, ShardedCacheLike, TransactionalCacheLike
+from diskcache_oxide import (
+    Cache,
+    CacheLike,
+    FanoutCache,
+    NullCache,
+    ShardedCacheLike,
+    StreamingCacheLike,
+    TransactionalCacheLike,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -34,15 +42,42 @@ def params(func: Callable[..., Any]) -> list[tuple[str, inspect._ParameterKind]]
     return [(p.name, p.kind) for p in signature.parameters.values() if p.name != 'self']
 
 
+# `read=` is on every class's `get`, `set` and `add`, and `compress=` on `set` and `add`, and
+# deliberately neither is in `CacheLike` (plan 35): a third-party cache that conforms to `CacheLike`
+# doesn't have to stream or compress. `StreamingCacheLike` carries them.
+STREAMING = {'get': ('read',), 'set': ('read', 'compress'), 'add': ('read', 'compress')}
+
+
+def class_params(cls: type, name: str) -> list[tuple[str, inspect._ParameterKind]]:
+    """A class's parameters for a `CacheLike` method: all of them, less the ones streaming added."""
+    found = params(getattr(cls, name))
+    for added in STREAMING.get(name, ()):
+        assert (added, inspect.Parameter.KEYWORD_ONLY) in found, f'{cls.__name__}.{name} has no keyword-only {added}'
+        found = [p for p in found if p[0] != added]
+    return found
+
+
+@pytest.mark.parametrize('name', ['set', 'add', 'read'])
+@pytest.mark.parametrize('cls', [Cache, FanoutCache, NullCache])
+def test_every_streaming_method_has_the_same_parameters_on_every_class(cls: type, name: str) -> None:
+    assert params(getattr(cls, name)) == params(getattr(StreamingCacheLike, name)), f'{cls.__name__}.{name}'
+
+
+def test_every_class_is_a_streaming_cache(tmp_path: Path) -> None:
+    with Cache(str(tmp_path / 'c')) as cache, FanoutCache(str(tmp_path / 'f'), shards=2) as fanout:
+        for candidate in (cache, fanout, NullCache()):
+            assert isinstance(candidate, StreamingCacheLike)
+
+
 @pytest.mark.parametrize('name', protocol_methods())
 def test_every_protocol_method_has_the_same_parameters_on_both_classes(
     name: str,
 ) -> None:
     expected = params(getattr(CacheLike, name))
-    assert params(getattr(NullCache, name)) == expected, f'NullCache.{name}'
+    assert class_params(NullCache, name) == expected, f'NullCache.{name}'
     if name.startswith('__') and name not in {'__enter__', '__exit__'}:
         return  # PyO3 dunder slots don't carry text signatures; ty checks them below.
-    assert params(getattr(Cache, name)) == expected, f'Cache.{name}'
+    assert class_params(Cache, name) == expected, f'Cache.{name}'
 
 
 @pytest.mark.parametrize('name', sorted(PROPERTIES))
@@ -464,7 +499,7 @@ def test_fanout_cache_satisfies_cache_like_at_runtime(tmp_path: Path) -> None:
 def test_every_protocol_method_has_the_same_parameters_on_fanout_cache(name: str) -> None:
     if name.startswith('__') and name not in {'__enter__', '__exit__'}:
         return
-    assert params(getattr(FanoutCache, name)) == params(getattr(CacheLike, name)), f'FanoutCache.{name}'
+    assert class_params(FanoutCache, name) == params(getattr(CacheLike, name)), f'FanoutCache.{name}'
 
 
 def test_ty_types_each_kind_of_lookup(tmp_path: Path) -> None:

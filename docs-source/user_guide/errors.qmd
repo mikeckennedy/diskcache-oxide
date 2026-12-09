@@ -128,6 +128,8 @@ CorruptValueError: ...
 
 `CorruptValueError` means no build of diskcache-oxide could read the stored bytes: they're malformed, a pickled class has been removed since it was stored, or a [registered type's](serialization.qmd#your-own-types) `decode` function raised about the row (a dataclass row written before a field was removed, say), in which case your exception is its `__cause__`. `ForeignValueError`, its subclass, means this build can't read them but another might: a newer version wrote a mode or tag this one doesn't know, the value needs a time zone this host doesn't have, or it holds a registered type this process hasn't registered (the message names the tag: register it, at import time).
 
+Two cases come from [large values](large-values.qmd). A compressed value whose file is damaged (it fails its checksum, or doesn't inflate to the length its entry records) raises `CorruptValueError`, while a file cut short on disk is a miss, as for any value file; a `ValueReader` that meets the damage part way raises it at that read, whatever `on_decode_error` says, because the bytes it already returned can't be taken back. And a worker on a release before 0.6.10 raises `ForeignValueError` for a compressed value, which a newer worker reads fine.
+
 By default a read raises these, as diskcache does. A cache holds copies, so most apps would rather treat them as a miss:
 
 - `Cache(..., on_decode_error='miss')` returns the default, logs a warning on the `diskcache_oxide` logger, and deletes a row no build could read. A foreign row is kept, since the build that wrote it can still read it. `durable=True` turns this on by default.

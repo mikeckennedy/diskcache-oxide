@@ -193,7 +193,12 @@ fn a_turn_cut_short_continues_its_own_claim_and_spares_values_rewritten_in_betwe
 /// A cache over its 1 MiB limit with the stored `cull_limit` given, written with culling off so the
 /// writes themselves evicted nothing.
 fn over_the_limit(dir: &Path, cull_limit: i64, policy: Option<EvictionPolicy>) -> Arc<Store> {
-    let requested = Requested { size_limit: Some(MIN_SIZE_LIMIT), cull_limit: Some(0), eviction_policy: policy };
+    let requested = Requested {
+        size_limit: Some(MIN_SIZE_LIMIT),
+        cull_limit: Some(0),
+        eviction_policy: policy,
+        ..Requested::default()
+    };
     let store = Store::open(&OpenOptions { requested, ..options(dir) }).unwrap();
     for i in 0..40 {
         put(&store, &format!("k{i:02}"), 60_000, None);

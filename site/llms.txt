@@ -29,7 +29,10 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [Cache.size_limit](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.size_limit.html): The disk budget in bytes. A `set()` that finds the cache over it evicts entries
 - [Cache.cull_limit](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.cull_limit.html): The most entries a single `set()` evicts when the cache is over `size_limit`
 - [Cache.eviction_policy](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.eviction_policy.html): `'least-recently-stored'` or `'none'`, as this handle last saw it stored (at open or its
+- [Cache.compress](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.compress.html): The zstd level a value stored from a source is compressed at, 0 for none, as this handle
+- [Cache.compress_all](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.compress_all.html): Whether every value that goes to a file is compressed, not only one stored from a source,
 - [Cache.enabled](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.enabled.html): Always True for a real cache; False for a `NullCache`
+- [Cache.read](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.read.html): Open the `bytes` value stored for `key` as a binary stream
 - [Cache.set](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.set.html): Store `value` under `key`, replacing any existing value
 - [Cache.add](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.add.html): Store `value` only if `key` is missing or expired
 - [Cache.delete](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.delete.html): Remove `key`
@@ -65,9 +68,34 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [Cache.__exit__](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.__exit__.html): Close the cache, as `close()` does
 - [Cache.get](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.get.html): Return the value stored for `key`, or `default` if it's missing or expired
 - [Cache.pop](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.pop.html): Remove `key` and return its value, delivering it to exactly one caller
-- [Cache.reset](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.reset.html): Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
+- [Cache.reset](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.reset.html): Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
 - [Cache.iterkeys](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.iterkeys.html): Iterate over keys in sorted order, optionally only those starting with `prefix`
 - [Cache.push](https://mkennedy.codes/docs/diskcache-oxide/reference/Cache.push.html): Push `value` onto a queue and return its key, as diskcache's `push`
+
+#### Large values
+> The stream cache.read(key) returns, for a value read in pieces instead of all at once.
+
+- [ValueReader](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.html): An open, read-only binary stream over one stored `bytes` value
+
+#### ValueReader Methods
+> Methods for the ValueReader class
+
+- [ValueReader.read](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.read.html): Return the next `size` bytes, or everything left if `size` is None or negative
+- [ValueReader.read1](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.read1.html): The same as `read()`
+- [ValueReader.readall](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.readall.html): Return everything left
+- [ValueReader.readinto](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.readinto.html): Read into a writable buffer (a `bytearray`, a `memoryview`) and return how many bytes
+- [ValueReader.seek](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.seek.html): Move to `offset` from the start (`whence=0`), the current position (1) or the end (2),
+- [ValueReader.tell](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.tell.html): The current position, in bytes from the start
+- [ValueReader.seekable](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.seekable.html): Whether `seek()` works: True, or False for a value that was stored compressed
+- [ValueReader.readable](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.readable.html): True
+- [ValueReader.writable](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.writable.html): False
+- [ValueReader.closed](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.closed.html): Whether `close()` has been called
+- [ValueReader.close](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.close.html): Close the reader and release its file descriptor. Closing twice is fine
+- [ValueReader.__len__](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.__len__.html): The value's length in bytes
+- [ValueReader.__enter__](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.__enter__.html)
+- [ValueReader.__exit__](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.__exit__.html): Closes the reader
+- [ValueReader.__iter__](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.__iter__.html)
+- [ValueReader.__next__](https://mkennedy.codes/docs/diskcache-oxide/reference/ValueReader.__next__.html): The next chunk, up to 1 MiB
 
 #### FanoutCache
 > A cache sharded over several SQLite databases, so writers in many processes stop queueing on one write lock.
@@ -83,9 +111,12 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [FanoutCache.size_limit](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.size_limit.html): The disk budget in bytes: the sum of every shard's
 - [FanoutCache.cull_limit](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.cull_limit.html): The most entries a single `set()` evicts from its shard when that shard is over its share
 - [FanoutCache.eviction_policy](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.eviction_policy.html): Shard 0's eviction policy, as for `cull_limit`
+- [FanoutCache.compress](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.compress.html): Shard 0's compression level, as for `cull_limit`
+- [FanoutCache.compress_all](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.compress_all.html): Shard 0's `compress_all`, as for `cull_limit`
 - [FanoutCache.enabled](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.enabled.html): Always True for a real cache; False for a `NullCache`
 - [FanoutCache.shard_of](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.shard_of.html): The shard `key` lives in, from 0 to `shards - 1`: the same in every process and release
 - [FanoutCache.transact](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.transact.html): A write transaction on the shard `key` lives in, for `with cache.transact(key='total') as tx:`
+- [FanoutCache.read](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.read.html): As `Cache.read`, on the key's shard
 - [FanoutCache.set](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.set.html): As `Cache.set`, on the key's shard
 - [FanoutCache.add](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.add.html): As `Cache.add`, on the key's shard: atomic across threads and processes
 - [FanoutCache.delete](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.delete.html): As `Cache.delete`, on the key's shard
@@ -117,7 +148,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [FanoutCache.__exit__](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.__exit__.html): Close the cache, as `close()` does
 - [FanoutCache.get](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.get.html): As `Cache.get`, on the key's shard
 - [FanoutCache.pop](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.pop.html): As `Cache.pop`, on the key's shard
-- [FanoutCache.reset](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.reset.html): Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
+- [FanoutCache.reset](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.reset.html): Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
 - [FanoutCache.iterkeys](https://mkennedy.codes/docs/diskcache-oxide/reference/FanoutCache.iterkeys.html): Iterate over keys in sorted order, optionally only those starting with `prefix`
 
 #### NullCache
@@ -127,6 +158,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [CacheLike](https://mkennedy.codes/docs/diskcache-oxide/reference/CacheLike.html): What application code can rely on from a `Cache`, a `FanoutCache` or a `NullCache`
 - [TransactionalCacheLike](https://mkennedy.codes/docs/diskcache-oxide/reference/TransactionalCacheLike.html): A `CacheLike` with `transact()` and the queue calls (`push`, `pull`, `peek`, `peekitem`), which
 - [ShardedCacheLike](https://mkennedy.codes/docs/diskcache-oxide/reference/ShardedCacheLike.html): A `CacheLike` with a sharded cache's `transact(*, key, retry=False)`, which `FanoutCache` and
+- [StreamingCacheLike](https://mkennedy.codes/docs/diskcache-oxide/reference/StreamingCacheLike.html): A `CacheLike` that stores a value from a source and reads it back as a stream, which `Cache`,
 
 #### NullCache Methods
 > Methods for the NullCache class
@@ -137,14 +169,17 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [NullCache.size_limit](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.size_limit.html): The size limit passed to the constructor (default 1 GiB). Unused
 - [NullCache.cull_limit](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.cull_limit.html): The cull limit passed to the constructor (default 10). Unused
 - [NullCache.eviction_policy](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.eviction_policy.html): The eviction policy passed to the constructor (default 'least-recently-stored'). Unused
+- [NullCache.compress](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.compress.html): The compression level passed to the constructor (default 3). Unused
+- [NullCache.compress_all](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.compress_all.html): The `compress_all` passed to the constructor (default False). Unused
 - [NullCache.enabled](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.enabled.html): Always False: caching is off
 - [NullCache.durable](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.durable.html): Always False: a `NullCache` has no outages to answer
 - [NullCache.check](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.check.html): Always `[]`: there is nothing to check
 - [NullCache.remove_old_formats](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.remove_old_formats.html): Always `[]`: a `NullCache` has no directory to clean up
 - [NullCache.maintenance_stats](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.maintenance_stats.html): All zero: a `NullCache` has nothing to maintain
 - [NullCache.stats](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.stats.html): Always `(0, 0)`: nothing is looked up
-- [NullCache.reset](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.reset.html): Read `size_limit`, `cull_limit` or `eviction_policy`, or set it (checked as `Cache` checks it)
+- [NullCache.reset](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.reset.html): Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all`, or set it
 - [NullCache.get](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.get.html): Return `default`, as every entry has already expired. With `expire_time=True` or `tag=True`,
+- [NullCache.read](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.read.html): Always raises `KeyError`, as every entry has already expired
 - [NullCache.__getitem__](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.__getitem__.html): Always raises `KeyError`, as every entry has already expired
 - [NullCache.__contains__](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.__contains__.html): Always False
 - [NullCache.__len__](https://mkennedy.codes/docs/diskcache-oxide/reference/NullCache.__len__.html): Always 0

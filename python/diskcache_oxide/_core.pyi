@@ -37,6 +37,7 @@ __all__ = [  # noqa: RUF022 (PyO3's order, checked by test_stubs.py)
     'FormatMismatchError',
     'LayoutMismatchError',
     'ForkedInsideTransactionError',
+    'ValueReader',
     'Cache',
     'FanoutCache',
     'Transaction',
@@ -136,6 +137,8 @@ def _open_fanout_keeping_stored(
     size_limit: Optional[int] = None,
     cull_limit: Optional[int] = None,
     eviction_policy: Optional[Literal['least-recently-stored', 'none']] = None,
+    compress: Optional[int | bool] = None,
+    compress_all: Optional[bool] = None,
     serializer: str = 'msgpack',
     pickle: bool = False,
     types: Optional[TypeRegistry] = None,
@@ -176,6 +179,89 @@ def _decode(
     `bytes`, `int` or `float` standing for a BLOB, INTEGER or REAL column."""
 
 @final
+class ValueReader:
+    """An open, read-only binary stream over one stored `bytes` value.
+
+    Returned by `cache.read(key)` and `cache.get(key, read=True)`; it can't be constructed. It
+    behaves like a file opened with `open(path, 'rb')`: `read(n)` returns exactly `n` bytes unless
+    the value ends first, and it can seek. Two things differ from a file. Iterating it yields 1 MiB
+    chunks, not lines, since a value is bytes of any kind. And it has no `name` or `fileno()`: the
+    file it reads belongs to the cache.
+
+    A value that was stored compressed is read forwards only: the bytes are the value's own, as
+    always, but `seekable()` is False and `seek()` raises `io.UnsupportedOperation`. Its checksum
+    is checked when the last byte is read. If the file turns out to be damaged before then, that
+    read raises `CorruptValueError`, the bytes already returned can't be trusted, and the value is
+    deleted unless the cache was opened with `on_decode_error='raise'` (the default).
+
+    It reads the version of the value that was stored when it was opened, whatever happens to the
+    key afterwards, and holds one file descriptor until it is closed (none for a value small
+    enough to live in the database). It stays usable after the cache is closed. Several threads may
+    share one reader: each `read` takes the next piece for itself. A reader opened before `fork()`
+    can't be used in the child (`RuntimeError`); open the key again there.
+
+    Examples:
+        ```python
+        with cache.read('export:2026-12') as reader:
+            header = reader.read(4096)
+            for chunk in reader:
+                out.write(chunk)
+        ```
+    """
+
+    def read(self, size: Optional[int] = None, /) -> bytes:
+        """Return the next `size` bytes, or everything left if `size` is None or negative.
+
+        Fewer than `size` bytes only at the end of the value; `b''` once it has ended.
+
+        Raises:
+            ValueError: The reader is closed.
+            CorruptValueError: A compressed value's file is damaged.
+        """
+    def read1(self, size: Optional[int] = None, /) -> bytes:
+        """The same as `read()`."""
+    def readall(self) -> bytes:
+        """Return everything left."""
+    def readinto(self, buffer: Any, /) -> int:
+        """Read into a writable buffer (a `bytearray`, a `memoryview`) and return how many bytes
+        were read: the buffer's length, or fewer at the end of the value."""
+    def seek(self, offset: int, whence: int = 0, /) -> int:
+        """Move to `offset` from the start (`whence=0`), the current position (1) or the end (2),
+        and return the new position.
+
+        Raises:
+            ValueError: The position would be negative, or `whence` isn't 0, 1 or 2.
+            io.UnsupportedOperation: The value was stored compressed.
+        """
+    def tell(self) -> int:
+        """The current position, in bytes from the start."""
+    def seekable(self) -> bool:
+        """Whether `seek()` works: True, or False for a value that was stored compressed."""
+    def readable(self) -> bool:
+        """True."""
+    def writable(self) -> bool:
+        """False."""
+    @property
+    def closed(self) -> bool:
+        """Whether `close()` has been called."""
+    def close(self) -> None:
+        """Close the reader and release its file descriptor. Closing twice is fine."""
+    def __len__(self) -> int:
+        """The value's length in bytes."""
+    def __enter__(self) -> Self: ...
+    def __exit__(
+        self,
+        exc_type: Optional[type[BaseException]],
+        exc: Optional[BaseException],
+        tb: Optional[TracebackType],
+        /,
+    ) -> None:
+        """Closes the reader."""
+    def __iter__(self) -> Self: ...
+    def __next__(self) -> bytes:
+        """The next chunk, up to 1 MiB."""
+
+@final
 class Cache:
     """A disk cache backed by SQLite, shared safely across threads and processes.
 
@@ -201,6 +287,20 @@ class Cache:
             entries, so the cache can grow past `size_limit`. Stored in the cache, so it applies to
             every process, and every write reads it afresh. None keeps the stored one.
             `'least-recently-used'` and `'least-frequently-used'` raise `ValueError` (D-022).
+        compress: The zstd level, 1 to 9, at which a value stored from a source (`set(..., read=True)`)
+            is compressed in its file: 3 for a new cache. `True` means 3; `False` or 0 stores such
+            values as they are. Whatever the level, a value is stored as it is unless its first MiB
+            shrinks to 4/5 of its size or less (a fifth smaller), and a value under 64 KiB lives
+            in the database, uncompressed. Reads don't change: every value comes back as the bytes
+            that were stored. Stored in the cache, so it applies to every process, each by the copy
+            it last read: when it first opened the cache, when a handle opened naming a setting, or
+            at a `reset('compress')`. None keeps the stored one.
+        compress_all: Also compress every other value that goes to a file: one passed to `set()`,
+            `add()` or `push()` (or stored by `memoize()`) that is 64 KiB or more once encoded,
+            whatever its type, at the `compress` level and by the same test. Off for a new cache:
+            compressing costs such a write far more time than storing the bytes as they are.
+            Numbers and smaller values are never compressed. Stored in the cache, as `compress`
+            is. None keeps the stored one.
         serializer: `'msgpack'` (the default) or `'json'`, for values that aren't plain `str` or
             `bytes`.
         pickle: Allow pickle for values the serializer can't represent exactly. Without it, such
@@ -306,6 +406,8 @@ class Cache:
         size_limit: Optional[int] = None,
         cull_limit: Optional[int] = None,
         eviction_policy: Optional[Literal['least-recently-stored', 'none']] = None,
+        compress: Optional[int | bool] = None,
+        compress_all: Optional[bool] = None,
         serializer: str = 'msgpack',
         pickle: bool = False,
         types: Optional[TypeRegistry] = None,
@@ -338,6 +440,16 @@ class Cache:
         """`'least-recently-stored'` or `'none'`, as this handle last saw it stored (at open or its
         own `reset`). Writes read the stored policy afresh, so another process's change applies at once."""
     @property
+    def compress(self) -> int:
+        """The zstd level a value stored from a source is compressed at, 0 for none, as this handle
+        last saw it stored (at open or its own `reset`). Writes choose by this copy, so another
+        process's change applies here once this handle reads the setting with `reset('compress')`
+        or the cache is opened again."""
+    @property
+    def compress_all(self) -> bool:
+        """Whether every value that goes to a file is compressed, not only one stored from a source,
+        as this handle last saw it stored."""
+    @property
     def enabled(self) -> bool:
         """Always True for a real cache; False for a `NullCache`."""
     @overload
@@ -346,6 +458,7 @@ class Cache:
         key: Key,
         default: Any = None,
         *,
+        read: Literal[False] = False,
         expire_time: Literal[False] = False,
         tag: Literal[False] = False,
         retry: bool = False,
@@ -357,13 +470,18 @@ class Cache:
         Args:
             key: The key to look up.
             default: Returned when the key is missing or expired.
+            read: Return a `ValueReader` over the value instead of the value: an open binary
+                stream that reads it in pieces, so a large value is never in memory at once. Only a
+                `bytes` value can be read this way. See `read()`, which is the same with a
+                `KeyError` on a miss and a precise return type.
             expire_time: Also return the entry's expiry time.
             tag: Also return the entry's tag.
             retry: On a `Timeout`, try again until the call gets through, each round with the
                 whole `timeout`, a `durable=True` handle included. Only `Timeout` is retried.
 
         Returns:
-            The value, or `default`. With `expire_time=True`, a `(value, expire_time)` tuple, where
+            The value, or `default`. With `read=True`, a `ValueReader` in the value's place (still
+            `default` on a miss). With `expire_time=True`, a `(value, expire_time)` tuple, where
             `expire_time` is a Unix timestamp, or None for an entry that never expires (or a miss).
             With `tag=True`, `(value, tag)`, the tag None when untagged (or a miss); with both,
             `(value, expire_time, tag)`.
@@ -371,6 +489,7 @@ class Cache:
         Raises:
             UnsafeValueError: The value was stored with pickle and this cache has `pickle=False`.
             CorruptValueError: The stored bytes can't be decoded.
+            TypeError: `read=True` and the value isn't `bytes`.
             Timeout: Reading a large value kept losing to concurrent overwrites until `timeout`, or
                 a pending fork outlasted it. `durable=True` returns `default` instead.
 
@@ -388,6 +507,7 @@ class Cache:
         key: Key,
         default: Any = None,
         *,
+        read: Literal[False] = False,
         expire_time: Literal[True],
         tag: Literal[False] = False,
         retry: bool = False,
@@ -398,31 +518,144 @@ class Cache:
         key: Key,
         default: Any = None,
         *,
+        read: Literal[False] = False,
         expire_time: Literal[False] = False,
         tag: Literal[True],
         retry: bool = False,
     ) -> tuple[Any, Key]: ...
     @overload
     def get(
-        self, key: Key, default: Any = None, *, expire_time: Literal[True], tag: Literal[True], retry: bool = False
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[False] = False,
+        expire_time: Literal[True],
+        tag: Literal[True],
+        retry: bool = False,
     ) -> tuple[Any, Optional[float], Key]: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[False] = False,
+        tag: Literal[False] = False,
+        retry: bool = False,
+    ) -> Any: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[True],
+        tag: Literal[False] = False,
+        retry: bool = False,
+    ) -> tuple[Any, Optional[float]]: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[False] = False,
+        tag: Literal[True],
+        retry: bool = False,
+    ) -> tuple[Any, Key]: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[True],
+        tag: Literal[True],
+        retry: bool = False,
+    ) -> tuple[Any, Optional[float], Key]: ...
+    def read(self, key: Key, *, retry: bool = False) -> ValueReader:
+        """Open the `bytes` value stored for `key` as a binary stream.
+
+        The same as `get(key, read=True)`, except that a missing or expired key raises `KeyError`.
+        The reader takes the value in pieces, so a value of any size costs about a megabyte of
+        memory to read. It works for every `bytes` value, however it was stored: with `set()`, with
+        `set(read=True)`, large or small.
+
+        The reader keeps reading the value that was stored when it was opened, even if the key is
+        overwritten, deleted or evicted meanwhile. It holds one file descriptor until it is closed
+        (none for a value small enough to live in the database), and stays usable after the cache
+        itself is closed. Use it in a `with` block.
+
+        Args:
+            key: The key to open.
+            retry: On a `Timeout`, try again until the call gets through, each round with the
+                whole `timeout`. Only `Timeout` is retried.
+
+        Returns:
+            A `ValueReader`.
+
+        Raises:
+            KeyError: The key is missing or expired. With `durable=True`, also when the cache
+                couldn't be read.
+            TypeError: The value isn't `bytes` (a `str`, a number, a list and so on have no
+                stream; read them with `get()`).
+            Timeout: Opening the value kept losing to concurrent overwrites until `timeout`, or a
+                pending fork outlasted it.
+
+        Examples:
+            ```python
+            with cache.read('export:2026-12') as reader:
+                for chunk in reader:                 # 1 MiB pieces
+                    response.write(chunk)
+
+            with cache.read('video:intro') as reader:
+                reader.seek(1_000_000)
+                part = reader.read(65536)
+            ```
+        """
     def set(
-        self, key: Key, value: Any, expire: Optional[float] = None, *, tag: Key = None, retry: bool = False
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
     ) -> bool:
         """Store `value` under `key`, replacing any existing value.
 
-        Values of 64 KiB or more (after encoding) are stored in their own file.
+        Values of 64 KiB or more (after encoding) are stored in their own file. A value stored from
+        a source (`read=True`) is compressed there with zstd if it shrinks (see `compress`).
 
         Args:
             key: The key.
             value: The value: `str`, `bytes`, numbers, `Decimal`, `bool`, `None`, and lists, tuples, dicts,
                 sets, frozensets, datetimes and dates of those, or anything picklable with `pickle=True`.
-            expire: Seconds until the entry expires, or None for never.
+            expire: Seconds until the entry expires, or None for never. With `read=True` it counts
+                from when the source has been read to its end and the value is stored.
+            read: Treat `value` as a source to read the value from: a binary file object (anything
+                with `read()` or `readinto()`) or an iterable of `bytes` chunks. It is read once, to
+                its end, in 1 MiB pieces, and stored as a `bytes` value without ever being whole in
+                memory. `bytes` (or a `bytearray` or `memoryview`) is stored as itself. Nothing in
+                the cache is locked while the source is read, however slow it is.
             tag: A label for the entry, which `evict(tag)` removes by: any value a key can be,
                 compared by exact type, so `1`, `1.0` and `True` are three tags. None for none. An
                 overwrite replaces the old tag, so an overwrite without one leaves the entry untagged.
             retry: On a `Timeout`, try again until the call gets through, each round with the
                 whole `timeout`, a `durable=True` handle included. Only `Timeout` is retried.
+            compress: The zstd level for this value's file, over the cache's settings: 1 to 9,
+                `True` for the cache's `compress` level (3 if the cache's is 0), `False` or 0 for
+                none. None (the default) follows the cache: a value from a source is compressed at
+                the cache's `compress` level, and any other value only if the cache's `compress_all`
+                is on. It applies to a value that goes to a file (64 KiB or more once encoded),
+                whatever its type; a number or a smaller value is stored as it always is.
 
         Returns:
             True. With `durable=True`, False if the write failed and was dropped: whatever was
@@ -430,20 +663,39 @@ class Cache:
 
         Raises:
             TypeError: The value can't be stored exactly without pickle, `expire` is a `bool`, or
-                `tag` isn't a valid key type.
+                `tag` isn't a valid key type. With `read=True`: the source is a `str`, a text-mode
+                file, or yields something that isn't bytes; nothing is stored, and whatever was
+                under `key` stays. Or `compress` isn't an `int`, a `bool` or None.
+            ValueError: `compress` is outside 0 to 9.
+            RuntimeError: `read=True` inside this thread's `transact()` block on this cache: a
+                source is never read while the write lock is held.
             UnicodeEncodeError: The value is a `str` with a lone surrogate, or holds one and the
                 cache has no pickle.
-            Timeout: Another process held the write lock for longer than `timeout`.
+            Timeout: Another process held the write lock for longer than `timeout`. With
+                `read=True` the source has already been read by then, so the call can't simply be
+                made again with the same file object; pass `retry=True` to have the store retried.
+
+        An exception the source itself raises passes through, with nothing stored.
 
         Examples:
             ```python
             cache.set('episodes:popular', episodes, expire=300)   # expires in 5 minutes
+            with open('export.csv', 'rb') as f:
+                cache.set('export:2026-12', f, read=True)         # streamed from the file
             cache.set('user:42:profile', profile, tag='user:42')  # evict('user:42') removes it
             cache.set('config', {'retries': 3})                   # never expires
             ```
         """
     def add(
-        self, key: Key, value: Any, expire: Optional[float] = None, *, tag: Key = None, retry: bool = False
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
     ) -> bool:
         """Store `value` only if `key` is missing or expired.
 
@@ -454,9 +706,12 @@ class Cache:
             key: The key.
             value: The value, as for `set()`.
             expire: Seconds until the entry expires, or None for never.
+            read: Read the value from a source, as for `set()`. The source is read to its end
+                before the key is checked, so a caller that loses the race has still consumed it.
             tag: The entry's tag, as for `set()`. A live entry keeps its own.
             retry: On a `Timeout`, try again until the call gets through, each round with the
                 whole `timeout`, a `durable=True` handle included. Only `Timeout` is retried.
+            compress: The zstd level for this value's file, as for `set()`.
 
         Returns:
             True if the value was stored, False if the key already held a live value. With
@@ -748,22 +1003,24 @@ class Cache:
     def durable(self) -> bool:
         """True for a `durable=True` handle."""
     @overload
-    def reset(self, key: Literal['size_limit', 'cull_limit'], value: Any = ..., update: bool = True) -> int:
-        """Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
-        return it.
+    def reset(self, key: Literal['size_limit', 'cull_limit', 'compress'], value: Any = ..., update: bool = True) -> int:
+        """Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
+        now, or persist a new value and return it.
 
         Args:
-            key: `'size_limit'`, `'cull_limit'` or `'eviction_policy'`.
+            key: `'size_limit'`, `'cull_limit'`, `'eviction_policy'`, `'compress'` or `'compress_all'`.
             value: The new value, checked as the constructor checks it; leave it out (or pass
                 `ENOVAL`) to read. On a `FanoutCache` a `size_limit` is a total, split across the shards.
             update: Must be True: there's no SQLite pragma to skip (diskcache's `update=False`).
 
         Returns:
-            The setting: an `int` for a limit, the policy's name for `eviction_policy`.
+            The setting: an `int` for a limit or for `compress` (the level, 0 for none), the
+            policy's name for `eviction_policy`, a `bool` for `compress_all`.
 
         Raises:
             ValueError: Another key, `update=False`, or a value the constructor would refuse.
-            TypeError: A limit that isn't an `int`, or a policy that isn't a `str`.
+            TypeError: A limit that isn't an `int`, a policy that isn't a `str`, a `compress` that
+                isn't an `int` or a `bool`, or a `compress_all` that isn't a `bool`.
         """
     @overload
     def reset(
@@ -772,6 +1029,8 @@ class Cache:
         value: Any = ...,
         update: bool = True,
     ) -> Literal['least-recently-stored', 'none']: ...
+    @overload
+    def reset(self, key: Literal['compress_all'], value: Any = ..., update: bool = True) -> bool: ...
     @overload
     def reset(self, key: str, value: Any = ..., update: bool = True) -> int | str: ...
     def __reversed__(self) -> Iterator[Key]:
@@ -967,7 +1226,8 @@ class Cache:
         any process never collide, and a push never overwrites a key.
 
         Args:
-            value: The value, as for `set()`.
+            value: The value, as for `set()`. One of 64 KiB or more is compressed in its file if the
+                cache's `compress_all` is on, as by a `set()` that names no `compress`.
             prefix: The queue's name, or None for the int queue.
             side: `'back'` (the default) or `'front'`.
             expire: Seconds until the item expires, or None for never.
@@ -1184,6 +1444,8 @@ class FanoutCache:
             be at least `shards` MiB. With none given, a new root gets 1 GiB in all.
         cull_limit: As for `Cache`, per shard.
         eviction_policy: As for `Cache`, on every shard.
+        compress: As for `Cache`, on every shard.
+        compress_all: As for `Cache`, on every shard.
         serializer: As for `Cache`.
         pickle: As for `Cache`.
         types: As for `Cache`.
@@ -1238,6 +1500,8 @@ class FanoutCache:
         size_limit: Optional[int] = None,
         cull_limit: Optional[int] = None,
         eviction_policy: Optional[Literal['least-recently-stored', 'none']] = None,
+        compress: Optional[int | bool] = None,
+        compress_all: Optional[bool] = None,
         serializer: str = 'msgpack',
         pickle: bool = False,
         types: Optional[TypeRegistry] = None,
@@ -1273,6 +1537,12 @@ class FanoutCache:
     @property
     def eviction_policy(self) -> Literal['least-recently-stored', 'none']:
         """Shard 0's eviction policy, as for `cull_limit`."""
+    @property
+    def compress(self) -> int:
+        """Shard 0's compression level, as for `cull_limit`."""
+    @property
+    def compress_all(self) -> bool:
+        """Shard 0's `compress_all`, as for `cull_limit`."""
     @property
     def enabled(self) -> bool:
         """Always True for a real cache; False for a `NullCache`."""
@@ -1331,6 +1601,7 @@ class FanoutCache:
         key: Key,
         default: Any = None,
         *,
+        read: Literal[False] = False,
         expire_time: Literal[False] = False,
         tag: Literal[False] = False,
         retry: bool = False,
@@ -1342,6 +1613,7 @@ class FanoutCache:
         key: Key,
         default: Any = None,
         *,
+        read: Literal[False] = False,
         expire_time: Literal[True],
         tag: Literal[False] = False,
         retry: bool = False,
@@ -1352,20 +1624,90 @@ class FanoutCache:
         key: Key,
         default: Any = None,
         *,
+        read: Literal[False] = False,
         expire_time: Literal[False] = False,
         tag: Literal[True],
         retry: bool = False,
     ) -> tuple[Any, Key]: ...
     @overload
     def get(
-        self, key: Key, default: Any = None, *, expire_time: Literal[True], tag: Literal[True], retry: bool = False
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[False] = False,
+        expire_time: Literal[True],
+        tag: Literal[True],
+        retry: bool = False,
     ) -> tuple[Any, Optional[float], Key]: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[False] = False,
+        tag: Literal[False] = False,
+        retry: bool = False,
+    ) -> Any: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[True],
+        tag: Literal[False] = False,
+        retry: bool = False,
+    ) -> tuple[Any, Optional[float]]: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[False] = False,
+        tag: Literal[True],
+        retry: bool = False,
+    ) -> tuple[Any, Key]: ...
+    @overload
+    def get(
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: Literal[True],
+        expire_time: Literal[True],
+        tag: Literal[True],
+        retry: bool = False,
+    ) -> tuple[Any, Optional[float], Key]: ...
+    def read(self, key: Key, *, retry: bool = False) -> ValueReader:
+        """As `Cache.read`, on the key's shard."""
     def set(
-        self, key: Key, value: Any, expire: Optional[float] = None, *, tag: Key = None, retry: bool = False
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
     ) -> bool:
         """As `Cache.set`, on the key's shard."""
     def add(
-        self, key: Key, value: Any, expire: Optional[float] = None, *, tag: Key = None, retry: bool = False
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
     ) -> bool:
         """As `Cache.add`, on the key's shard: atomic across threads and processes."""
     def delete(self, key: Key, *, retry: bool = False) -> bool:
@@ -1607,22 +1949,24 @@ class FanoutCache:
     def durable(self) -> bool:
         """True for a `durable=True` handle."""
     @overload
-    def reset(self, key: Literal['size_limit', 'cull_limit'], value: Any = ..., update: bool = True) -> int:
-        """Read `size_limit`, `cull_limit` or `eviction_policy` as stored now, or persist a new value and
-        return it.
+    def reset(self, key: Literal['size_limit', 'cull_limit', 'compress'], value: Any = ..., update: bool = True) -> int:
+        """Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all` as stored
+        now, or persist a new value and return it.
 
         Args:
-            key: `'size_limit'`, `'cull_limit'` or `'eviction_policy'`.
+            key: `'size_limit'`, `'cull_limit'`, `'eviction_policy'`, `'compress'` or `'compress_all'`.
             value: The new value, checked as the constructor checks it; leave it out (or pass
                 `ENOVAL`) to read. On a `FanoutCache` a `size_limit` is a total, split across the shards.
             update: Must be True: there's no SQLite pragma to skip (diskcache's `update=False`).
 
         Returns:
-            The setting: an `int` for a limit, the policy's name for `eviction_policy`.
+            The setting: an `int` for a limit or for `compress` (the level, 0 for none), the
+            policy's name for `eviction_policy`, a `bool` for `compress_all`.
 
         Raises:
             ValueError: Another key, `update=False`, or a value the constructor would refuse.
-            TypeError: A limit that isn't an `int`, or a policy that isn't a `str`.
+            TypeError: A limit that isn't an `int`, a policy that isn't a `str`, a `compress` that
+                isn't an `int` or a `bool`, or a `compress_all` that isn't a `bool`.
         """
     @overload
     def reset(
@@ -1631,6 +1975,8 @@ class FanoutCache:
         value: Any = ...,
         update: bool = True,
     ) -> Literal['least-recently-stored', 'none']: ...
+    @overload
+    def reset(self, key: Literal['compress_all'], value: Any = ..., update: bool = True) -> bool: ...
     @overload
     def reset(self, key: str, value: Any = ..., update: bool = True) -> int | str: ...
     def __reversed__(self) -> Iterator[Key]:

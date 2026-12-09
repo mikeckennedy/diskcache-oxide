@@ -7,14 +7,14 @@ Return `default`, as every entry has already expired. With `expire_time=True` or
 Usage
 
 ``` python
-NullCache.get(self, key: Key, default: Any = None, expire_time: Literal[False] = False, tag: Literal[False] = False, retry: bool = False) -> Any
+NullCache.get(self, key: Key, default: Any = None, read: bool = False, expire_time: Literal[False] = False, tag: Literal[False] = False, retry: bool = False) -> Any
  
-NullCache.get(self, key: Key, default: Any = None, expire_time: Literal[True], tag: Literal[False] = False, retry: bool = False) -> tuple[Any, Optional[float]]
+NullCache.get(self, key: Key, default: Any = None, read: bool = False, expire_time: Literal[True], tag: Literal[False] = False, retry: bool = False) -> tuple[Any, Optional[float]]
  
-NullCache.get(self, key: Key, default: Any = None, expire_time: Literal[False] = False, tag: Literal[True], retry: bool = False) -> tuple[Any, Key]
+NullCache.get(self, key: Key, default: Any = None, read: bool = False, expire_time: Literal[False] = False, tag: Literal[True], retry: bool = False) -> tuple[Any, Key]
  
-NullCache.get(self, key: Key, default: Any = None, expire_time: Literal[True], tag: Literal[True], retry: bool = False) -> tuple[Any, Optional[float], Key]
+NullCache.get(self, key: Key, default: Any = None, read: bool = False, expire_time: Literal[True], tag: Literal[True], retry: bool = False) -> tuple[Any, Optional[float], Key]
 ```
 
 
-`(default, None)`; with both, `(default, None, None)`.
+`(default, None)`; with both, `(default, None, None)`. `read=True` changes nothing: there is never a value to open a reader on.

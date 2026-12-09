@@ -9,6 +9,7 @@
 pub mod background;
 pub mod check;
 pub mod cleanup;
+pub mod compress;
 mod error;
 pub mod fanout;
 pub mod gate;

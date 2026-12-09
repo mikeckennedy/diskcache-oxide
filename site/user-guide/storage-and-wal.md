@@ -26,7 +26,7 @@ The database file carries a format version (`PRAGMA user_version`), and a build 
 # Small values inline, large values in files
 
 - **Under 64 KiB** (after encoding), a value is stored in its database row. Reading it is one indexed lookup.
-- **64 KiB or more**, it's written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file.
+- **64 KiB or more**, it's written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file. A value stored from a source (`set(..., read=True)`) is compressed there with zstd when it shrinks, and any large value is with `compress_all=True`; see [Large values](large-values.md).
 
 Writing a large value never holds the database lock while the bytes go to disk: the value goes to a temporary file first, then inside a short transaction the file is renamed into place and the row updated. The old file is removed after the commit, and file names are never reused.
 

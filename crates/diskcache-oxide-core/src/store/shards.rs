@@ -259,7 +259,12 @@ mod tests {
         let tmp = TempDir::new("shards-explicit");
         let options = OpenOptions {
             max_connections: 10,
-            requested: Requested { size_limit: Some(80 << 20), cull_limit: Some(3), eviction_policy: None },
+            requested: Requested {
+                size_limit: Some(80 << 20),
+                cull_limit: Some(3),
+                eviction_policy: None,
+                ..Requested::default()
+            },
             ..base(tmp.path())
         };
         let stores = open(&options, Some(8)).unwrap();
@@ -269,7 +274,9 @@ mod tests {
             == Limits {
                 size_limit: 10 << 20,
                 cull_limit: 3,
-                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored
+                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored,
+                compress: crate::compress::DEFAULT_LEVEL,
+                compress_all: false,
             }));
         close(&stores);
         let reopened = open(&base(tmp.path()), None).unwrap();
@@ -277,7 +284,9 @@ mod tests {
             == Limits {
                 size_limit: 10 << 20,
                 cull_limit: 3,
-                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored
+                eviction_policy: crate::schema::EvictionPolicy::LeastRecentlyStored,
+                compress: crate::compress::DEFAULT_LEVEL,
+                compress_all: false,
             }));
         close(&reopened);
     }
@@ -288,7 +297,12 @@ mod tests {
         let too_few = OpenOptions { max_connections: 7, ..base(tmp.path()) };
         assert!(matches!(open(&too_few, Some(8)), Err(Error::InvalidSetting(_))));
         let too_small = OpenOptions {
-            requested: Requested { size_limit: Some(7 << 20), cull_limit: None, eviction_policy: None },
+            requested: Requested {
+                size_limit: Some(7 << 20),
+                cull_limit: None,
+                eviction_policy: None,
+                ..Requested::default()
+            },
             ..base(tmp.path())
         };
         assert!(matches!(open(&too_small, Some(8)), Err(Error::InvalidSetting(_))));
@@ -304,7 +318,12 @@ mod tests {
         );
         assert!(Store::check_shard_settings(&too_few, 7).is_ok());
         let small = OpenOptions {
-            requested: Requested { size_limit: Some(4 << 20), cull_limit: None, eviction_policy: None },
+            requested: Requested {
+                size_limit: Some(4 << 20),
+                cull_limit: None,
+                eviction_policy: None,
+                ..Requested::default()
+            },
             ..base(tmp.path())
         };
         assert!(Store::check_shard_settings(&small, 4).is_ok());
@@ -424,6 +443,7 @@ mod tests {
             size_limit: Some(64 << 20),
             cull_limit: Some(3),
             eviction_policy: Some(crate::schema::EvictionPolicy::None),
+            ..Requested::default()
         };
         assert!(matches!(open(&changed, Some(4)), Err(Error::Unusable)));
         drop(unusable);

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs tests/unit/test_mixed_versions.py: 0.1.2 and this build on one cache directory (0.1.2 refuses
 # format 3; this build opens its own cache in diskcache-oxide-format-3 beside 0.1.2's; and
-# remove_old_formats() with a 0.1.2 worker still running never touches the new cache).
+# remove_old_formats() with a 0.1.2 worker still running never touches the new cache). Then
+# tests/unit/test_mixed_compressed.py: 0.5.8 on a cache holding this build's compressed values.
 #
 # Usage: scripts/mixed-version.sh [wheel-or-requirement]
 #   default: the shipped 0.1.2 wheel for this platform and CPython 3.14, from dist/0.1.2/ or dist/.
@@ -41,3 +42,15 @@ uv pip install -q --python "$env_dir/bin/python" "$old"
 "$env_dir/bin/python" -c 'import diskcache_oxide; print("old side:", diskcache_oxide.__version__)'
 ulimit -n 10240 2>/dev/null || true
 DCO_OLD_PYTHON="$env_dir/bin/python" venv/bin/pytest -q -p no:cacheprovider tests/unit/test_mixed_versions.py
+
+# The last release before compressed values (plan 36): it shares format 3 with this build, so it opens the
+# same cache and meets rows in a mode it has never heard of (tests/unit/test_mixed_compressed.py).
+# DCO_PREVIOUS takes a wheel or a requirement; the default comes from PyPI.
+previous="${DCO_PREVIOUS:-diskcache-oxide==0.5.8}"
+echo "previous side from: $previous"
+previous_dir="$PWD/target/mixed-version-previous"
+rm -rf "$previous_dir"
+uv venv -q --python 3.14 "$previous_dir"
+uv pip install -q --python "$previous_dir/bin/python" "$previous"
+"$previous_dir/bin/python" -c 'import diskcache_oxide; print("previous side:", diskcache_oxide.__version__)'
+DCO_PREVIOUS_PYTHON="$previous_dir/bin/python" venv/bin/pytest -q -p no:cacheprovider tests/unit/test_mixed_compressed.py

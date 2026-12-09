@@ -20,7 +20,7 @@ With `prefix=None` the queue's keys are ints, numbered from 500,000,000,000,000;
 
 
 `value: Any`  
-The value, as for [set()](Cache.set.md#diskcache_oxide.Cache.set).
+The value, as for [set()](Cache.set.md#diskcache_oxide.Cache.set). One of 64 KiB or more is compressed in its file if the cache's [compress_all](Cache.compress_all.md#diskcache_oxide.Cache.compress_all) is on, as by a [set()](Cache.set.md#diskcache_oxide.Cache.set) that names no [compress](Cache.compress.md#diskcache_oxide.Cache.compress).
 
 `prefix: None = None`  
 The queue's name, or None for the int queue.

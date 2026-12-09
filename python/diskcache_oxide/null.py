@@ -34,6 +34,7 @@ expire/timeout, a list as a key or a tag), so code that works with a `NullCache`
 
 from __future__ import annotations
 
+import io
 import os
 import warnings
 from collections.abc import Callable, Iterable, Iterator
@@ -42,7 +43,7 @@ from types import TracebackType
 from typing import Any, Literal, Optional, Self, overload
 
 from diskcache_oxide._constants import ENOVAL
-from diskcache_oxide._core import TypeRegistry
+from diskcache_oxide._core import TypeRegistry, ValueReader
 from diskcache_oxide._types import Key, MaintenanceStats, Memoizer
 from diskcache_oxide.protocol import CacheLike
 
@@ -92,6 +93,19 @@ def _check_policy(value: object) -> None:
         raise ValueError(f"eviction_policy must be 'least-recently-stored' or 'none', not {value!r}")
 
 
+def check_level(value: object) -> Optional[int]:
+    """`compress=` as a real cache checks it: the level, or None for "not passed"."""
+    if value is None:
+        return None
+    if type(value) is bool:
+        return 3 if value else 0
+    if not isinstance(value, int):
+        raise TypeError(f'compress must be a level from 1 to 9, True, False or None, not {type(value).__name__}')
+    if not 0 <= value <= 9:
+        raise ValueError(f'compress must be a level from 1 to 9 (or 0 for none), got {value!r}')
+    return int(value)
+
+
 def _check_prefix(prefix: object) -> None:
     """A queue's `prefix`, as `Cache` checks it."""
     if prefix is not None and type(prefix) is not str:
@@ -104,6 +118,23 @@ def _check_side(side: object) -> None:
         raise TypeError(f"argument 'side': {type(side).__name__!r} object is not a str")
     if side not in ('front', 'back'):
         raise ValueError(f"side must be 'front' or 'back', not {side!r}")
+
+
+def check_source(value: object) -> None:
+    """What `set(..., read=True)` refuses before it reads anything: a `str`, a text-mode file, and
+    an object that is neither bytes-like, a file object nor iterable."""
+    if isinstance(value, str):
+        raise TypeError('read=True needs a binary file object, an iterable of bytes chunks, or bytes; got a str')
+    if isinstance(value, io.TextIOBase):
+        raise TypeError('read=True needs bytes from its source; got a str (is the file open in text mode?)')
+    if isinstance(value, (bytes, bytearray, memoryview)) or hasattr(value, 'read') or hasattr(value, 'readinto'):
+        return
+    try:
+        iter(value)  # ty: ignore[no-matching-overload]
+    except TypeError:
+        kind = type(value).__qualname__
+        message = f'read=True needs a binary file object, an iterable of bytes chunks, or bytes; got {kind}'
+        raise TypeError(message) from None
 
 
 def _check_tag(tag: object) -> None:
@@ -198,7 +229,16 @@ class NullCache:
         ```
     """
 
-    __slots__ = ('_cull_limit', '_directory', '_eviction_policy', '_invalidate', '_size_limit', '_timeout')
+    __slots__ = (
+        '_compress',
+        '_compress_all',
+        '_cull_limit',
+        '_directory',
+        '_eviction_policy',
+        '_invalidate',
+        '_size_limit',
+        '_timeout',
+    )
 
     def __init__(
         self,
@@ -208,6 +248,8 @@ class NullCache:
         size_limit: Optional[int] = None,
         cull_limit: Optional[int] = None,
         eviction_policy: Optional[Literal['least-recently-stored', 'none']] = None,
+        compress: Optional[int | bool] = None,
+        compress_all: Optional[bool] = None,
         serializer: Literal['msgpack', 'json'] = 'msgpack',
         pickle: bool = False,
         types: Optional[TypeRegistry] = None,
@@ -237,6 +279,11 @@ class NullCache:
         if eviction_policy is not None:
             _check_policy(eviction_policy)
         self._eviction_policy = 'least-recently-stored' if eviction_policy is None else eviction_policy
+        level = check_level(compress)
+        self._compress = 3 if level is None else level
+        if compress_all is not None and type(compress_all) is not bool:
+            raise TypeError(f'compress_all must be a bool or None, not {type(compress_all).__name__}')
+        self._compress_all = bool(compress_all)
         self._invalidate = invalidate
 
     def __repr__(self) -> str:
@@ -272,6 +319,16 @@ class NullCache:
         return self._eviction_policy
 
     @property
+    def compress(self) -> int:
+        """The compression level passed to the constructor (default 3). Unused."""
+        return self._compress
+
+    @property
+    def compress_all(self) -> bool:
+        """The `compress_all` passed to the constructor (default False). Unused."""
+        return self._compress_all
+
+    @property
     def enabled(self) -> bool:
         """Always False: caching is off."""
         return False
@@ -299,7 +356,9 @@ class NullCache:
         return (0, 0)
 
     @overload
-    def reset(self, key: Literal['size_limit', 'cull_limit'], value: Any = ..., update: bool = True) -> int: ...
+    def reset(
+        self, key: Literal['size_limit', 'cull_limit', 'compress'], value: Any = ..., update: bool = True
+    ) -> int: ...
     @overload
     def reset(
         self,
@@ -308,18 +367,34 @@ class NullCache:
         update: bool = True,
     ) -> Literal['least-recently-stored', 'none']: ...
     @overload
+    def reset(self, key: Literal['compress_all'], value: Any = ..., update: bool = True) -> bool: ...
+    @overload
     def reset(self, key: str, value: Any = ..., update: bool = True) -> int | str: ...
     def reset(self, key: str, value: Any = ENOVAL, update: bool = True) -> Any:
-        """Read `size_limit`, `cull_limit` or `eviction_policy`, or set it (checked as `Cache` checks it)
-        and return it."""
+        """Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all`, or set it
+        (checked as `Cache` checks it) and return it."""
         if key.startswith('sqlite_'):
             raise ValueError(f"reset({key!r}) isn't supported: SQLite's settings are per process here (D-023)")
         if key == 'statistics':
             raise ValueError('statistics are turned on and off with stats(enable=...)')
-        if key not in ('size_limit', 'cull_limit', 'eviction_policy'):
-            raise ValueError(f"reset() takes 'size_limit', 'cull_limit' or 'eviction_policy', not {key!r}")
+        if key not in ('size_limit', 'cull_limit', 'eviction_policy', 'compress', 'compress_all'):
+            raise ValueError(
+                "reset() takes 'size_limit', 'cull_limit', 'eviction_policy', 'compress' or 'compress_all', "
+                f'not {key!r}'
+            )
         if not update:
             raise ValueError("reset(..., update=False) isn't supported: these settings have no SQLite pragma to skip")
+        if key == 'compress':
+            level = None if value is ENOVAL else check_level(value)
+            if level is not None:
+                self._compress = level
+            return self._compress
+        if key == 'compress_all':
+            if value is not ENOVAL and value is not None:
+                if type(value) is not bool:
+                    raise TypeError('compress_all must be True, False or None')
+                self._compress_all = value
+            return self._compress_all
         if key == 'eviction_policy':
             if value is not ENOVAL:
                 _check_policy(value)
@@ -345,6 +420,7 @@ class NullCache:
         key: Key,
         default: Any = None,
         *,
+        read: bool = False,
         expire_time: Literal[False] = False,
         tag: Literal[False] = False,
         retry: bool = False,
@@ -355,6 +431,7 @@ class NullCache:
         key: Key,
         default: Any = None,
         *,
+        read: bool = False,
         expire_time: Literal[True],
         tag: Literal[False] = False,
         retry: bool = False,
@@ -365,22 +442,44 @@ class NullCache:
         key: Key,
         default: Any = None,
         *,
+        read: bool = False,
         expire_time: Literal[False] = False,
         tag: Literal[True],
         retry: bool = False,
     ) -> tuple[Any, Key]: ...
     @overload
     def get(
-        self, key: Key, default: Any = None, *, expire_time: Literal[True], tag: Literal[True], retry: bool = False
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: bool = False,
+        expire_time: Literal[True],
+        tag: Literal[True],
+        retry: bool = False,
     ) -> tuple[Any, Optional[float], Key]: ...
     def get(
-        self, key: Key, default: Any = None, *, expire_time: bool = False, tag: bool = False, retry: bool = False
+        self,
+        key: Key,
+        default: Any = None,
+        *,
+        read: bool = False,
+        expire_time: bool = False,
+        tag: bool = False,
+        retry: bool = False,
     ) -> Any:
         """Return `default`, as every entry has already expired. With `expire_time=True` or `tag=True`,
-        `(default, None)`; with both, `(default, None, None)`."""
+        `(default, None)`; with both, `(default, None, None)`. `read=True` changes nothing: there is
+        never a value to open a reader on."""
         _check_retry(retry)
         _check_key(key)
         return _answer(default, expire_time, tag)
+
+    def read(self, key: Key, *, retry: bool = False) -> ValueReader:
+        """Always raises `KeyError`, as every entry has already expired."""
+        _check_retry(retry)
+        _check_key(key)
+        raise KeyError(key)
 
     def __getitem__(self, key: Key, /) -> Any:
         """Always raises `KeyError`, as every entry has already expired."""
@@ -419,13 +518,28 @@ class NullCache:
     # -- writes: succeed, then expire instantly ---------------------------------------------------
 
     def set(
-        self, key: Key, value: Any, expire: Optional[float] = None, *, tag: Key = None, retry: bool = False
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
     ) -> bool:
-        """Return True without storing anything: the write succeeds, then expires instantly."""
+        """Return True without storing anything: the write succeeds, then expires instantly.
+
+        With `read=True` the source is checked as a real cache checks it (`TypeError` for a `str` or
+        a text-mode file) and is not read, so it's still at its start afterwards.
+        """
         _check_retry(retry)
         _check_key(key)
         _check_seconds('expire', expire)
         _check_tag(tag)
+        check_level(compress)
+        if read:
+            check_source(value)
         return True
 
     def __setitem__(self, key: Key, value: Any, /) -> None:
@@ -433,7 +547,15 @@ class NullCache:
         self.set(key, value)
 
     def add(
-        self, key: Key, value: Any, expire: Optional[float] = None, *, tag: Key = None, retry: bool = False
+        self,
+        key: Key,
+        value: Any,
+        expire: Optional[float] = None,
+        *,
+        read: bool = False,
+        tag: Key = None,
+        retry: bool = False,
+        compress: Optional[int | bool] = None,
     ) -> bool:
         """Return True without storing anything: the key is always absent, so the add succeeds.
 
@@ -444,6 +566,9 @@ class NullCache:
         _check_key(key)
         _check_seconds('expire', expire)
         _check_tag(tag)
+        check_level(compress)
+        if read:
+            check_source(value)
         return True
 
     def touch(self, key: Key, expire: Optional[float] = None, *, retry: bool = False) -> bool:

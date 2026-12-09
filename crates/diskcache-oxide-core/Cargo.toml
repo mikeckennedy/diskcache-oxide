@@ -13,6 +13,7 @@ getrandom.workspace = true
 rusqlite.workspace = true
 thiserror.workspace = true
 xxhash-rust.workspace = true
+zstd.workspace = true
 
 # SQLite's mutex methods (src/sqlite_mutex.rs) are pthread mutexes; Windows uses SQLite's own.
 [target.'cfg(unix)'.dependencies]

@@ -28,7 +28,7 @@ use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::{Error, Result, gate};
+use crate::{Error, Result, compress, gate};
 
 /// Values this size or larger are stored in a value file (the conformance adapter's
 /// `spill_threshold`).
@@ -66,12 +66,42 @@ pub struct PendingFile {
     pub relative: String,
     tmp: PathBuf,
     val: PathBuf,
+    frame: Option<Frame>,
+}
+
+/// What a value file that holds a zstd frame needs its row to say: the file's length on disk (the
+/// row's `size`) and the value's own length (its `value`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Frame {
+    pub size: u64,
+    pub length: u64,
 }
 
 impl PendingFile {
     /// Writes `data` to a new temp file under `directory`, with the interpreter released.
     pub fn write(directory: &Path, data: &[u8]) -> Result<Self> {
         Self::write_named(directory, &random_hex()?, data)
+    }
+
+    /// [`PendingFile::write`], compressed at `level` if the start of `data` is worth it (the test a
+    /// streamed write makes, by the same writer); otherwise the file holds `data` itself.
+    pub fn write_packed(directory: &Path, data: &[u8], level: i32) -> Result<Self> {
+        let mut writer = StreamWriter::new(directory, Some(level));
+        writer.whole = Some(data.len() as u64);
+        for chunk in data.chunks(compress::HOLD) {
+            writer.write(chunk)?;
+        }
+        match writer.finish()? {
+            Streamed::File(file) => Ok(file.release()),
+            // Only for data under the spill threshold, which no caller passes.
+            Streamed::Inline(_) => Self::write(directory, data),
+        }
+    }
+
+    /// `Some` if the file holds a zstd frame instead of the value's own bytes.
+    #[must_use]
+    pub fn frame(&self) -> Option<Frame> {
+        self.frame
     }
 
     /// [`PendingFile::write`] with the name given: 32 lowercase hex characters. Tests use it to put
@@ -91,12 +121,17 @@ impl PendingFile {
         let dir_name = &hex[0..2];
         let parent = directory.join(dir_name);
         let relative = format!("{dir_name}/{hex}.val");
-        let pending = Self { relative, tmp: parent.join(format!("{hex}.tmp")), val: parent.join(format!("{hex}.val")) };
+        let pending = Self {
+            relative,
+            tmp: parent.join(format!("{hex}.tmp")),
+            val: parent.join(format!("{hex}.val")),
+            frame: None,
+        };
         let mut outcome = Ok(());
         {
             let outcome_slot = std::sync::Mutex::new(&mut outcome);
             gate::run_blocking(&|| {
-                if let Err(error) = create_in(&parent, &pending.tmp, data)
+                if let Err(error) = create_in(&parent, &pending.tmp, data, false)
                     && let Ok(mut slot) = outcome_slot.lock()
                 {
                     **slot = Err(error);
@@ -125,7 +160,14 @@ impl PendingFile {
                 }
                 Ok(())
             }
-            Err(e) if e.kind() == ErrorKind::NotFound && self.val.exists() => Ok(()),
+            // Already renamed by an earlier attempt whose commit didn't get through. Refreshed
+            // again, since the wait for the write lock since then may have been a long one.
+            Err(e) if e.kind() == ErrorKind::NotFound && self.val.exists() => {
+                if let Ok(file) = File::options().write(true).open(&self.val) {
+                    touch(&file);
+                }
+                Ok(())
+            }
             Err(e) => Err(io_error(&self.tmp, e)),
         }
     }
@@ -137,8 +179,17 @@ impl PendingFile {
     }
 }
 
-/// The rounds of [`PendingFile::write_named`]. On failure, the path the error is about.
-fn create_in(parent: &Path, tmp: &Path, data: &[u8]) -> std::result::Result<(), (PathBuf, std::io::Error)> {
+/// The rounds of [`PendingFile::write_named`], handing back the file still open for a writer that
+/// has more to add. On failure, the path the error is about. With `confirm`, the new file's name is
+/// looked up again before `data` is written, and a name that isn't there counts as a lost round: a
+/// streamed write is about to put far more than `data` behind it, and on macOS a create that races a
+/// sweep's `rmdir` can succeed in a directory that is already gone.
+fn create_in(
+    parent: &Path,
+    tmp: &Path,
+    data: &[u8],
+    confirm: bool,
+) -> std::result::Result<File, (PathBuf, std::io::Error)> {
     let mut made = false;
     let mut round = 0;
     let outcome = loop {
@@ -162,8 +213,13 @@ fn create_in(parent: &Path, tmp: &Path, data: &[u8]) -> std::result::Result<(), 
         let created = hooks::create(parent).unwrap_or_else(|| create_new(tmp));
         #[cfg(not(test))]
         let created = create_new(tmp);
+        #[cfg(test)]
+        if created.is_ok() {
+            hooks::created(tmp);
+        }
         match created {
-            Ok(file) => break write_into(file, tmp, data).map_err(|e| (tmp.to_path_buf(), e)),
+            Ok(_) if confirm && round < CREATE_ROUNDS && !tmp.exists() => pause_after_a_lost_round(),
+            Ok(mut file) => break write_into(&mut file, tmp, data).map(|()| file).map_err(|e| (tmp.to_path_buf(), e)),
             Err(e) if directory_vanished(&e) && round < CREATE_ROUNDS => pause_after_a_lost_round(),
             Err(e) => break Err((tmp.to_path_buf(), e)),
         }
@@ -172,6 +228,378 @@ fn create_in(parent: &Path, tmp: &Path, data: &[u8]) -> std::result::Result<(), 
         let _ = std::fs::remove_dir(parent);
     }
     outcome
+}
+
+/// How long a streamed write's file may go without its mtime being set again. Well inside
+/// [`TMP_MIN_AGE`], so a sweep never takes the file of a stream that is still delivering. Counted on
+/// a clock that stops while the machine sleeps (the file's age doesn't), so a stream that slept for
+/// over an hour can lose its file to another process's sweep; it finds out at its next refresh and
+/// fails cleanly.
+pub const REFRESH_EVERY: Duration = Duration::from_mins(10);
+
+/// The process a streamed write began in. A forked child holds copies of the writer and its file
+/// description; it must neither write on (parent and child share one file offset) nor unlink the
+/// file, which is the parent's. The pid is checked beside the gate's generation so a fork the
+/// hooks missed is still caught.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Born {
+    generation: u64,
+    pid: u32,
+}
+
+impl Born {
+    fn now() -> Self {
+        Self { generation: gate::generation(), pid: std::process::id() }
+    }
+
+    fn here(self) -> bool {
+        self == Self::now()
+    }
+
+    fn check(self) -> Result<()> {
+        if self.here() { Ok(()) } else { Err(Error::StreamForked) }
+    }
+}
+
+/// Sets `file`'s mtime to now. Not under Miri, which can't emulate macOS's `fsetattrlist`.
+fn touch(file: &File) {
+    #[cfg(not(miri))]
+    let _ = file.set_modified(SystemTime::now());
+    #[cfg(miri)]
+    let _ = file;
+}
+
+/// Takes a value of unknown length in chunks. The first bytes stay in memory; a source that ends
+/// before [`THRESHOLD`] comes back as bytes ([`Streamed::Inline`]) and no file is ever made. Past
+/// the hold the bytes go to a temp file, as [`PendingFile::write`] makes one, with the interpreter
+/// released for every write. No lock, connection or gate level is held between chunks.
+///
+/// With a compression level the hold is [`compress::HOLD`], and what is held decides how the file
+/// is written: as one zstd frame if those bytes shrink enough ([`compress::is_worth`]), else as the
+/// bytes themselves from the start. A wrong "compress" costs only time (zstd stores what it can't
+/// shrink); a wrong "raw" only space.
+#[derive(Debug)]
+pub struct StreamWriter {
+    directory: PathBuf,
+    level: Option<i32>,
+    hold: usize,
+    held: Vec<u8>,
+    /// Bytes taken so far: the value's length.
+    taken: u64,
+    /// The value's length, when it is known before the frame starts: a value passed whole, or a
+    /// stream that ended inside the hold.
+    whole: Option<u64>,
+    spool: Option<Spool>,
+    refreshed: Instant,
+    refresh_every: Duration,
+    born: Born,
+    failed: bool,
+}
+
+/// The temp file a stream is writing, and the frame if it is writing one.
+#[derive(Debug)]
+struct Spool {
+    streamed: StreamedFile,
+    file: File,
+    deflater: Option<compress::Deflater>,
+}
+
+impl Spool {
+    /// Adds `chunk` to the file, and says how many bytes that put on disk.
+    fn put(&mut self, chunk: &[u8]) -> std::io::Result<u64> {
+        let Some(deflater) = &mut self.deflater else {
+            self.file.write_all(chunk)?;
+            return Ok(chunk.len() as u64);
+        };
+        let mut written = 0;
+        let file = &mut self.file;
+        deflater.write(chunk, &mut |piece| {
+            written += piece.len() as u64;
+            file.write_all(piece)
+        })?;
+        Ok(written)
+    }
+
+    /// Ends the frame, if there is one.
+    fn end(&mut self) -> std::io::Result<u64> {
+        let Some(deflater) = &mut self.deflater else { return Ok(0) };
+        let mut written = 0;
+        let file = &mut self.file;
+        deflater.finish(&mut |piece| {
+            written += piece.len() as u64;
+            file.write_all(piece)
+        })?;
+        Ok(written)
+    }
+}
+
+/// Runs `work` once with the interpreter released ([`gate::run_blocking`]) and returns what it made.
+fn blocking<T: Send>(work: impl FnOnce() -> T + Send) -> Option<T> {
+    let slot = std::sync::Mutex::new((Some(work), None));
+    gate::run_blocking(&|| {
+        if let Ok(mut slot) = slot.lock()
+            && let Some(work) = slot.0.take()
+        {
+            slot.1 = Some(work());
+        }
+    });
+    slot.into_inner().ok().and_then(|(_, made)| made)
+}
+
+/// The start of a frame for `held` at `level`, with the compressor to carry it on, or `None` if
+/// those bytes don't shrink enough to be worth a frame.
+fn start_frame(level: i32, held: &[u8], whole: Option<u64>) -> std::io::Result<Option<(compress::Deflater, Vec<u8>)>> {
+    let mut deflater = compress::Deflater::new(level, whole)?;
+    let mut start = Vec::new();
+    let mut sink = |piece: &[u8]| {
+        start.try_reserve(piece.len()).map_err(|_| std::io::Error::from(ErrorKind::OutOfMemory))?;
+        start.extend_from_slice(piece);
+        Ok(())
+    };
+    deflater.write(held, &mut sink)?;
+    // Ends the block, so `start` is everything `held` costs. The frame goes on after it.
+    deflater.flush(&mut sink)?;
+    Ok(compress::is_worth(held.len(), start.len()).then_some((deflater, start)))
+}
+
+/// What a [`StreamWriter`] collected.
+#[derive(Debug)]
+pub enum Streamed {
+    /// Fewer bytes than the writer's hold: the value itself.
+    Inline(Vec<u8>),
+    /// A written temp file, ready for `Store::commit_streamed`.
+    File(StreamedFile),
+}
+
+/// A temp file a stream finished writing, with its length. Dropping it removes the file (both of
+/// its names) unless `Store::commit_streamed` said its commit took it, so every way out of a streamed
+/// write that isn't a commit, an exception part-way included, leaves nothing behind. In a forked
+/// child the drop removes nothing: the file is the parent's.
+#[derive(Debug)]
+pub struct StreamedFile {
+    pending: PendingFile,
+    size: u64,
+    born: Born,
+    armed: std::sync::atomic::AtomicBool,
+}
+
+impl StreamedFile {
+    /// The file, for the commit to rename.
+    #[must_use]
+    pub fn pending(&self) -> &PendingFile {
+        &self.pending
+    }
+
+    /// Its length on disk, in bytes.
+    #[must_use]
+    pub fn size(&self) -> u64 {
+        self.size
+    }
+
+    /// `Some` if the file holds a zstd frame instead of the value's own bytes.
+    #[must_use]
+    pub fn frame(&self) -> Option<Frame> {
+        self.pending.frame
+    }
+
+    /// The file as a plain [`PendingFile`], for a write that settles it itself: dropping this no
+    /// longer removes anything.
+    fn release(mut self) -> PendingFile {
+        *self.armed.get_mut() = false;
+        PendingFile {
+            relative: std::mem::take(&mut self.pending.relative),
+            tmp: std::mem::take(&mut self.pending.tmp),
+            val: std::mem::take(&mut self.pending.val),
+            frame: self.pending.frame,
+        }
+    }
+
+    /// Called at the start of every commit attempt: refuses in a forked child, and sets the file's
+    /// mtime again under whichever name it has. A streamed write can't be written again for a
+    /// retry, so between attempts its file waits as a `.tmp`, or as a `.val` no row names after a
+    /// rename whose commit timed out, and must not age into a sweep's reach.
+    pub(crate) fn begin_attempt(&self) -> Result<()> {
+        self.born.check()?;
+        for path in [&self.pending.tmp, &self.pending.val] {
+            if let Ok(file) = File::options().write(true).open(path) {
+                touch(&file);
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuses in a forked child. For the commit to call inside its transaction, with the gate held.
+    pub(crate) fn check_process(&self) -> Result<()> {
+        self.born.check()
+    }
+
+    /// The commit took the file: a row names it now, and dropping this removes nothing. Only
+    /// `Store::commit_streamed` says so, when its transaction has committed, so no caller can
+    /// forget to (and lose a committed value's file) or say it early.
+    pub(crate) fn keep(&self) {
+        self.armed.store(false, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Whether `path` is the name the commit gives this file.
+    pub(crate) fn is_at(&self, path: &Path) -> bool {
+        self.pending.val == path
+    }
+}
+
+impl Drop for StreamedFile {
+    fn drop(&mut self) {
+        if *self.armed.get_mut() && self.born.here() {
+            self.pending.discard();
+        }
+    }
+}
+
+impl StreamWriter {
+    /// A writer for a value going under `directory`, stored as it comes, or with a `level`
+    /// ([`compress::MIN_LEVEL`] to [`compress::MAX_LEVEL`]) compressed if it is worth it.
+    #[must_use]
+    pub fn new(directory: &Path, level: Option<i32>) -> Self {
+        Self {
+            directory: directory.to_path_buf(),
+            level,
+            hold: if level.is_some() { compress::HOLD } else { THRESHOLD },
+            held: Vec::new(),
+            taken: 0,
+            whole: None,
+            spool: None,
+            refreshed: Instant::now(),
+            refresh_every: REFRESH_EVERY,
+            born: Born::now(),
+            failed: false,
+        }
+    }
+
+    /// Adds `chunk`. An error ends the stream: every later `write` and the `finish` fail too, so a
+    /// caller that swallowed the error can't go on to commit a value with a hole in it, and the
+    /// temp file, if one was made, is removed when the writer is dropped.
+    pub fn write(&mut self, chunk: &[u8]) -> Result<()> {
+        self.usable()?;
+        let outcome = self.add(chunk);
+        self.failed = outcome.is_err();
+        outcome
+    }
+
+    /// Refuses in a forked child, and after an earlier error.
+    fn usable(&self) -> Result<()> {
+        self.born.check()?;
+        if self.failed {
+            return Err(io_error(&self.directory, std::io::Error::other("this streamed write already failed")));
+        }
+        Ok(())
+    }
+
+    fn add(&mut self, mut chunk: &[u8]) -> Result<()> {
+        self.taken = self.taken.saturating_add(chunk.len() as u64);
+        if self.spool.is_none() {
+            // Exactly the hold is held, whatever the chunks' sizes, so what decides between a frame
+            // and raw bytes doesn't depend on how the source cut its data.
+            let (head, rest) = chunk.split_at(chunk.len().min(self.hold - self.held.len()));
+            self.held.try_reserve(head.len()).map_err(|_| io_error(&self.directory, ErrorKind::OutOfMemory.into()))?;
+            self.held.extend_from_slice(head);
+            if self.held.len() < self.hold {
+                return Ok(());
+            }
+            chunk = rest;
+            self.create()?;
+        }
+        let Some(spool) = &mut self.spool else { return Ok(()) };
+        if !chunk.is_empty() {
+            let written = blocking(|| spool.put(chunk))
+                .unwrap_or_else(|| Err(ErrorKind::Other.into()))
+                .map_err(|source| io_error(&spool.streamed.pending.tmp, source))?;
+            spool.streamed.size = spool.streamed.size.saturating_add(written);
+        }
+        if self.refreshed.elapsed() >= self.refresh_every {
+            self.refreshed = Instant::now();
+            touch(&spool.file);
+            // A sweep that took the file anyway (a source silent for over an hour) must stop the
+            // stream here, not let it write on into an unlinked file.
+            if let Err(source) = std::fs::symlink_metadata(&spool.streamed.pending.tmp) {
+                return Err(io_error(&spool.streamed.pending.tmp, source));
+            }
+        }
+        Ok(())
+    }
+
+    /// Makes the temp file and moves the held bytes into it: as the start of a frame if the writer
+    /// compresses and they are worth it, else as they are.
+    fn create(&mut self) -> Result<()> {
+        let hex = random_hex()?;
+        let dir_name = &hex[0..2];
+        let parent = self.directory.join(dir_name);
+        let relative = format!("{dir_name}/{hex}.val");
+        let pending = PendingFile {
+            relative,
+            tmp: parent.join(format!("{hex}.tmp")),
+            val: parent.join(format!("{hex}.val")),
+            frame: None,
+        };
+        let held = std::mem::take(&mut self.held);
+        let (level, whole) = (self.level, self.whole);
+        let tmp = &pending.tmp;
+        let made = blocking(|| {
+            let frame = match level {
+                Some(level) => start_frame(level, &held, whole).map_err(|source| (tmp.clone(), source))?,
+                None => None,
+            };
+            match frame {
+                Some((deflater, start)) => {
+                    create_in(&parent, tmp, &start, true).map(|file| (file, Some(deflater), start.len()))
+                }
+                None => create_in(&parent, tmp, &held, true).map(|file| (file, None, held.len())),
+            }
+        });
+        let (file, deflater, size) = match made {
+            Some(Ok(made)) => made,
+            Some(Err((path, source))) => return Err(io_error(&path, source)),
+            None => return Err(io_error(&pending.tmp, ErrorKind::Other.into())),
+        };
+        let streamed = StreamedFile { pending, size: size as u64, born: self.born, armed: true.into() };
+        self.spool = Some(Spool { streamed, file, deflater });
+        self.refreshed = Instant::now();
+        Ok(())
+    }
+
+    /// Ends the stream: the bytes themselves if there were fewer than [`THRESHOLD`], else the
+    /// written file, its frame ended if it holds one and its handle closed (Windows won't rename a
+    /// file that is open without delete sharing).
+    pub fn finish(mut self) -> Result<Streamed> {
+        self.usable()?;
+        if self.spool.is_none() {
+            if self.held.len() < THRESHOLD {
+                return Ok(Streamed::Inline(std::mem::take(&mut self.held)));
+            }
+            // A compressing writer's hold is past the threshold: the whole value is in hand.
+            self.whole = Some(self.held.len() as u64);
+            self.create()?;
+        }
+        let Some(mut spool) = self.spool.take() else {
+            return Err(io_error(&self.directory, ErrorKind::Other.into()));
+        };
+        // An error here drops `spool`, and its file with it.
+        let written = blocking(|| spool.end())
+            .unwrap_or_else(|| Err(ErrorKind::Other.into()))
+            .map_err(|source| io_error(&spool.streamed.pending.tmp, source))?;
+        let Spool { mut streamed, file, deflater } = spool;
+        streamed.size = streamed.size.saturating_add(written);
+        if deflater.is_some() {
+            streamed.pending.frame = Some(Frame { size: streamed.size, length: self.taken });
+        }
+        drop(file);
+        Ok(Streamed::File(streamed))
+    }
+
+    /// Tests: a refresh on the next chunk, without waiting ten minutes.
+    #[cfg(test)]
+    pub(crate) fn refresh_every(&mut self, every: Duration) {
+        self.refresh_every = every;
+    }
 }
 
 /// Nothing on Unix: a lost round there means the directory really went, and the next `mkdir`
@@ -210,7 +638,7 @@ fn create_new(path: &Path) -> std::io::Result<File> {
 
 /// Writes `data` to the file just created at `path`. A write that fails partway removes the file:
 /// the caller gets no [`PendingFile`] to discard, and no row or total will ever count it.
-fn write_into(mut file: File, path: &Path, data: &[u8]) -> std::io::Result<()> {
+fn write_into(file: &mut File, path: &Path, data: &[u8]) -> std::io::Result<()> {
     file.write_all(data).inspect_err(|_| {
         let _ = std::fs::remove_file(path);
     })
@@ -366,6 +794,220 @@ pub fn open(directory: &Path, relative: &str) -> Result<Option<(File, PathBuf)>>
     }
 }
 
+/// A value file a read opened and hasn't read yet, with the length its row gives it. The length is
+/// unchecked until one of the methods compares it with the file: the row is untrusted.
+#[derive(Debug)]
+pub struct OpenedFile {
+    file: File,
+    path: PathBuf,
+    size: i64,
+    encoding: Encoding,
+}
+
+/// How a value file holds its value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Encoding {
+    /// The value's own bytes.
+    Raw,
+    /// One zstd frame, with the value's length as its row records it: `None` if the row's `value`
+    /// column isn't a length, which makes the row damaged, not the file missing.
+    Zstd(Option<u64>),
+}
+
+/// A whole value read from its file ([`OpenedFile::read_value`]).
+#[derive(Debug, PartialEq, Eq)]
+pub enum Whole {
+    Bytes(Vec<u8>),
+    /// The file doesn't have the length its row gives it: replaced, or never completed. A read
+    /// treats that as a file that is missing (D-013).
+    Short,
+    /// The file has its length but isn't the frame its row describes.
+    Damaged,
+}
+
+/// How inflating part of a frame went ([`OpenedFile::inflate`], [`OpenedFile::inflate_into`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Inflated {
+    /// The buffer is full of the value's bytes.
+    Filled,
+    /// As [`Whole::Short`].
+    Short,
+    /// As [`Whole::Damaged`]. Bytes already handed out from this frame can't be trusted: the
+    /// checksum is only checked at its end.
+    Damaged,
+}
+
+impl OpenedFile {
+    /// Opens the value file a row names. `Ok(None)` if it's missing or `relative` isn't a name this
+    /// module writes ([`value_path`]).
+    pub fn open(directory: &Path, relative: &str, size: i64, encoding: Encoding) -> Result<Option<Self>> {
+        Ok(open(directory, relative)?.map(|(file, path)| Self { file, path, size, encoding }))
+    }
+
+    /// How the file holds its value.
+    #[must_use]
+    pub fn encoding(&self) -> Encoding {
+        self.encoding
+    }
+
+    /// The value, whole and in memory, inflated if the file holds a frame: into a buffer that grows
+    /// with the data and never past the recorded length, so nothing is allocated on a row's word.
+    pub fn read_value(&self) -> Result<Whole> {
+        let length = match self.encoding {
+            Encoding::Raw => return Ok(self.read()?.map_or(Whole::Short, Whole::Bytes)),
+            Encoding::Zstd(length) => length,
+        };
+        let Some(size) = self.len()? else { return Ok(Whole::Short) };
+        let Some(length) = length else { return Ok(Whole::Damaged) };
+        match blocking(|| compress::inflate_growing(&self.file, size, length)) {
+            Some(Ok(value)) => Ok(Whole::Bytes(value)),
+            Some(Err(error)) => self.inflated(error).map(|outcome| match outcome {
+                Inflated::Short => Whole::Short,
+                Inflated::Filled | Inflated::Damaged => Whole::Damaged,
+            }),
+            None => Err(io_error(&self.path, ErrorKind::Other.into())),
+        }
+    }
+
+    /// Inflates the whole frame into `buf`, which the caller made exactly the recorded length long
+    /// after [`OpenedFile::len`] agreed with the row. With the interpreter released.
+    pub fn inflate_into(&self, buf: &mut [u8]) -> Result<Inflated> {
+        let size = u64::try_from(self.size).unwrap_or(0);
+        match blocking(|| compress::inflate_exact(&self.file, size, buf)) {
+            Some(Ok(())) => Ok(Inflated::Filled),
+            Some(Err(error)) => self.inflated(error),
+            None => Err(io_error(&self.path, ErrorKind::Other.into())),
+        }
+    }
+
+    /// Whether the file is one sound frame of a value exactly as long as its row says, found by
+    /// inflating it and keeping nothing, with the interpreter released. For a caller that will
+    /// allocate the recorded length at once ([`OpenedFile::inflate_into`]) when that length is more
+    /// than the file's own makes believable: the value is inflated twice, and held once.
+    pub fn check_frame(&self) -> Result<Inflated> {
+        let Encoding::Zstd(Some(length)) = self.encoding else { return Ok(Inflated::Damaged) };
+        let size = u64::try_from(self.size).unwrap_or(0);
+        match blocking(|| compress::inflate_check(&self.file, size, length)) {
+            Some(Ok(())) => Ok(Inflated::Filled),
+            Some(Err(error)) => self.inflated(error),
+            None => Err(io_error(&self.path, ErrorKind::Other.into())),
+        }
+    }
+
+    /// A reader for this file's frame, at its start, for [`OpenedFile::inflate`].
+    pub fn inflater(&self) -> Result<compress::Inflater> {
+        compress::Inflater::new(u64::try_from(self.size).unwrap_or(0)).map_err(|source| io_error(&self.path, source))
+    }
+
+    /// The next `buf.len()` bytes of the value, with the interpreter released. With `last`, `buf`
+    /// ends the value, and this also checks that the frame ends there, checksum and all.
+    pub fn inflate(&self, inflater: &mut compress::Inflater, buf: &mut [u8], last: bool) -> Result<Inflated> {
+        let made = blocking(|| {
+            if inflater.read(&self.file, buf)? != buf.len() {
+                return Err(compress::InflateError::Damaged);
+            }
+            if last { inflater.end(&self.file) } else { Ok(()) }
+        });
+        match made {
+            Some(Ok(())) => Ok(Inflated::Filled),
+            Some(Err(error)) => self.inflated(error),
+            None => Err(io_error(&self.path, ErrorKind::Other.into())),
+        }
+    }
+
+    fn inflated(&self, error: compress::InflateError) -> Result<Inflated> {
+        match error {
+            compress::InflateError::Io(source) => Err(io_error(&self.path, source)),
+            compress::InflateError::Short => Ok(Inflated::Short),
+            compress::InflateError::Damaged => Ok(Inflated::Damaged),
+        }
+    }
+
+    /// The whole file, or `Ok(None)` if its length isn't the row's.
+    pub fn read(&self) -> Result<Option<Vec<u8>>> {
+        read_open(&self.file, &self.path, self.size)
+    }
+
+    /// The file's length, or `Ok(None)` if it isn't the row's. For a reader that takes the file in
+    /// pieces with [`OpenedFile::read_at`]: nothing may be allocated from the row's length until
+    /// the file agrees with it.
+    ///
+    /// One `fstat` on a descriptor that is already open, made without releasing the interpreter, as
+    /// the open before it was: a reader that then allocates its object and reads into it would
+    /// otherwise give the interpreter up twice a value, which costs a small value more than the
+    /// call does when threads are queued for it (6% at 64 KiB and 8 threads, plan 36 step 3).
+    pub fn len(&self) -> Result<Option<u64>> {
+        let Ok(expected) = u64::try_from(self.size) else { return Ok(None) };
+        let len = self.file.metadata().map_err(|source| io_error(&self.path, source))?.len();
+        Ok((len == expected).then_some(len))
+    }
+
+    /// Reads into `buf` from `offset`, with the interpreter released, until `buf` is full or the
+    /// file ends, and says how many bytes it read. Positional (`pread`), so the file's own offset
+    /// is never used: a handle shared with a forked child or another thread can't be moved under
+    /// this reader.
+    pub fn read_at(&self, buf: &mut [u8], offset: u64) -> Result<usize> {
+        let mut outcome = Ok(0);
+        {
+            let slot = std::sync::Mutex::new((&mut outcome, buf));
+            gate::run_blocking(&|| {
+                if let Ok(mut slot) = slot.lock() {
+                    let (outcome, buf) = &mut *slot;
+                    **outcome = fill_at(&self.file, buf, offset);
+                }
+            });
+        }
+        outcome.map_err(|source| io_error(&self.path, source))
+    }
+
+    /// The error for a caller that couldn't allocate the object this file was to be read into: the
+    /// one [`OpenedFile::read`] gives for its own buffer, so a value too big for memory is the same
+    /// error whichever way it was to be read.
+    #[must_use]
+    pub fn out_of_memory(&self) -> Error {
+        io_error(&self.path, ErrorKind::OutOfMemory.into())
+    }
+}
+
+/// Inflates a frame already in memory, with the interpreter released: `Ok(None)` if it isn't the
+/// frame of a value `length` bytes long (or `length` is itself unusable).
+///
+/// # Errors
+///
+/// No memory for the value: the frame may be sound, so this is never reported as damage.
+pub fn inflate_bytes(frame: &[u8], length: Option<u64>) -> std::io::Result<Option<Vec<u8>>> {
+    let Some(length) = length else { return Ok(None) };
+    match blocking(|| compress::inflate_bytes(frame, length)) {
+        Some(Ok(value)) => Ok(Some(value)),
+        Some(Err(compress::InflateError::Io(source))) => Err(source),
+        Some(Err(_)) => Ok(None),
+        None => Err(ErrorKind::Other.into()),
+    }
+}
+
+/// Positional reads until `buf` is full or the file ends.
+pub(crate) fn fill_at(file: &File, buf: &mut [u8], offset: u64) -> std::io::Result<usize> {
+    #[cfg(unix)]
+    use std::os::unix::fs::FileExt;
+    #[cfg(windows)]
+    use std::os::windows::fs::FileExt;
+    let mut done = 0;
+    while done < buf.len() {
+        let at = offset.saturating_add(done as u64);
+        #[cfg(unix)]
+        let read = file.read_at(&mut buf[done..], at);
+        #[cfg(windows)]
+        let read = file.seek_read(&mut buf[done..], at);
+        match read {
+            Ok(0) => break,
+            Ok(n) => done += n,
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(done)
+}
+
 /// Reads an open value file, checking its length against `size`.
 pub fn read_open(file: &File, path: &Path, size: i64) -> Result<Option<Vec<u8>>> {
     let Ok(expected) = u64::try_from(size) else { return Ok(None) };
@@ -430,6 +1072,22 @@ pub(crate) mod hooks {
         static VANISH: Cell<usize> = const { Cell::new(0) };
         static FAIL: Cell<(usize, i32)> = const { Cell::new((0, 0)) };
         static ROUNDS: Cell<usize> = const { Cell::new(0) };
+        static UNLINK: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The next `n` creates succeed and then lose their file's name, as macOS's `rmdir` race leaves
+    /// a create that won in a directory already gone. Resets the round count.
+    pub(crate) fn unlink_next_created(n: usize) {
+        UNLINK.set(n);
+        ROUNDS.set(0);
+    }
+
+    pub(super) fn created(tmp: &Path) {
+        let left = UNLINK.get();
+        if left > 0 {
+            UNLINK.set(left - 1);
+            std::fs::remove_file(tmp).expect("the injected race unlinks the new file");
+        }
     }
 
     /// The next `n` rounds lose their directory between the `mkdir` and the create, as if a sweep
@@ -489,6 +1147,24 @@ mod tests {
         assert_eq!(read(tmp.path(), &pending.relative, size + 1).unwrap(), None, "a length mismatch reads as missing");
         pending.discard();
         assert_eq!(read(tmp.path(), &pending.relative, size).unwrap(), None);
+    }
+
+    #[test]
+    fn a_file_cut_short_after_its_length_was_checked_reads_short() {
+        // What a reader that allocates from the checked length relies on: the read says how much it
+        // got, so the caller treats the file as missing instead of returning zeros for the rest.
+        let tmp = TempDir::new("spill-cut-short");
+        let data = vec![7u8; THRESHOLD + 10];
+        let pending = PendingFile::write(tmp.path(), &data).unwrap();
+        pending.commit_name().unwrap();
+        let size = i64::try_from(data.len()).unwrap();
+        let file = OpenedFile::open(tmp.path(), &pending.relative, size, Encoding::Raw).unwrap().unwrap();
+        assert_eq!(file.len().unwrap(), Some(data.len() as u64));
+        std::fs::OpenOptions::new().write(true).open(&pending.val).unwrap().set_len(100).unwrap();
+        let mut buf = vec![0u8; data.len()];
+        assert_eq!(file.read_at(&mut buf, 0).unwrap(), 100);
+        assert_eq!(file.len().unwrap(), None);
+        assert!(file.out_of_memory().is_out_of_memory());
     }
 
     #[test]
@@ -801,6 +1477,146 @@ mod tests {
         assert!(tolerated.len() <= 8, "more than a few files lost to the macOS rmdir race: {tolerated:?}");
         sweep(root, far(), Duration::ZERO, 0);
         assert_eq!(value_dirs(root), Vec::<String>::new());
+    }
+
+    fn tmp_files(dir: &Path) -> Vec<PathBuf> {
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(dir).unwrap().map(std::result::Result::unwrap) {
+            if entry.path().is_dir() {
+                found.extend(std::fs::read_dir(entry.path()).unwrap().map(|e| e.unwrap().path()));
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn a_stream_retries_a_directory_that_vanishes_under_its_deferred_create() {
+        let tmp = TempDir::new("spill-stream-vanish");
+        let mut writer = StreamWriter::new(tmp.path(), None);
+        writer.write(&vec![1; THRESHOLD - 1]).unwrap();
+        assert!(tmp_files(tmp.path()).is_empty(), "a file before the hold was reached");
+        hooks::vanish_next(3);
+        writer.write(b"xy").unwrap();
+        let Streamed::File(file) = writer.finish().unwrap() else { panic!("stayed inline") };
+        assert_eq!(file.size(), (THRESHOLD + 1) as u64);
+        assert_eq!(std::fs::metadata(&file.pending().tmp).unwrap().len(), file.size());
+        crate::testutil::assert_dir_mode(file.pending().tmp.parent().unwrap(), 0o700);
+    }
+
+    /// Miri can't set an mtime, so the refresh itself isn't under it (sanitizer lane A).
+    #[cfg(not(miri))]
+    #[test]
+    fn a_stream_refreshes_its_files_mtime_and_stops_when_the_file_is_gone() {
+        let tmp = TempDir::new("spill-stream-refresh");
+        let mut writer = StreamWriter::new(tmp.path(), None);
+        writer.write(&vec![1; THRESHOLD]).unwrap();
+        let path = tmp_files(tmp.path()).pop().unwrap();
+        let old = SystemTime::now() - Duration::from_mins(50);
+        crate::testutil::set_mtime(&path, old);
+
+        // Not due yet: the mtime is left alone (a plain write moves it, so compare with a chunk
+        // of nothing).
+        writer.write(b"").unwrap();
+        assert_eq!(std::fs::metadata(&path).unwrap().modified().unwrap(), old);
+
+        // Due: refreshed even though the chunk carried nothing.
+        writer.refresh_every(Duration::ZERO);
+        writer.write(b"").unwrap();
+        let age = SystemTime::now().duration_since(std::fs::metadata(&path).unwrap().modified().unwrap()).unwrap();
+        assert!(age < Duration::from_secs(60), "the mtime wasn't refreshed: {age:?}");
+
+        // A sweep took the file anyway: the next chunk fails instead of writing into nothing.
+        std::fs::remove_file(&path).unwrap();
+        let stopped = writer.write(b"more");
+        assert!(matches!(stopped, Err(Error::Io { .. })), "{stopped:?}");
+    }
+
+    #[cfg(not(miri))]
+    #[test]
+    fn a_commit_attempt_refreshes_the_file_under_either_name() {
+        let tmp = TempDir::new("spill-stream-attempt");
+        let mut writer = StreamWriter::new(tmp.path(), None);
+        writer.write(&vec![1; THRESHOLD]).unwrap();
+        let Streamed::File(file) = writer.finish().unwrap() else { panic!("stayed inline") };
+        let old = SystemTime::now() - Duration::from_mins(50);
+        let fresh = |path: &Path| {
+            let modified = std::fs::metadata(path).unwrap().modified().unwrap();
+            SystemTime::now().duration_since(modified).unwrap() < Duration::from_secs(60)
+        };
+
+        crate::testutil::set_mtime(&file.pending().tmp, old);
+        file.begin_attempt().unwrap();
+        assert!(fresh(&file.pending().tmp), "the temp name wasn't refreshed");
+
+        // After a rename whose commit timed out, the file waits as a `.val` no row names.
+        file.pending().commit_name().unwrap();
+        crate::testutil::set_mtime(&file.pending().val, old);
+        file.begin_attempt().unwrap();
+        assert!(fresh(&file.pending().val), "the final name wasn't refreshed");
+
+        drop(file);
+        assert!(tmp_files(tmp.path()).is_empty(), "a dropped stream left a renamed file");
+    }
+
+    #[test]
+    fn a_stream_whose_new_file_lost_its_name_makes_another_and_keeps_every_held_byte() {
+        let tmp = TempDir::new("spill-stream-confirm");
+        let mut writer = StreamWriter::new(tmp.path(), None);
+        writer.write(&vec![5; THRESHOLD - 1]).unwrap();
+        hooks::unlink_next_created(2);
+        writer.write(b"z").unwrap();
+        assert_eq!(hooks::rounds(), 3, "two creates whose name was gone, then one that held");
+        let Streamed::File(file) = writer.finish().unwrap() else { panic!("stayed inline") };
+        let mut expected = vec![5; THRESHOLD - 1];
+        expected.push(b'z');
+        assert_eq!(std::fs::read(&file.pending().tmp).unwrap(), expected);
+        assert_eq!(tmp_files(tmp.path()).len(), 1);
+    }
+
+    #[test]
+    fn a_stream_that_failed_stays_failed_and_leaves_nothing() {
+        let tmp = TempDir::new("spill-stream-failed");
+        let mut writer = StreamWriter::new(tmp.path(), None);
+        writer.write(&vec![5; THRESHOLD - 1]).unwrap();
+        hooks::vanish_next(CREATE_ROUNDS + 1);
+        assert!(writer.write(b"z").is_err(), "the create should have run out of rounds");
+        hooks::vanish_next(0);
+        // The held bytes are gone with the failed create: going on would store a value with a hole.
+        assert!(writer.write(b"more").is_err(), "a failed stream took another chunk");
+        assert!(writer.finish().is_err(), "a failed stream finished");
+        assert_eq!(tmp_files(tmp.path()).len(), 0, "a failed stream left a file");
+    }
+
+    #[test]
+    fn a_finished_file_from_another_process_is_refused_and_left_alone() {
+        let tmp = TempDir::new("spill-stream-foreign");
+        let mut writer = StreamWriter::new(tmp.path(), None);
+        writer.write(&vec![5; THRESHOLD]).unwrap();
+        let Streamed::File(mut file) = writer.finish().unwrap() else { panic!("stayed inline") };
+        // As a forked child sees its parent's file: made under another pid.
+        file.born.pid = file.born.pid.wrapping_add(1);
+        assert!(matches!(file.begin_attempt(), Err(Error::StreamForked)));
+        assert!(matches!(file.check_process(), Err(Error::StreamForked)));
+        drop(file);
+        assert_eq!(tmp_files(tmp.path()).len(), 1, "a child removed its parent's file");
+    }
+
+    #[test]
+    fn a_kept_stream_leaves_its_file() {
+        let tmp = TempDir::new("spill-stream-keep");
+        let mut writer = StreamWriter::new(tmp.path(), None);
+        writer.write(&vec![1; THRESHOLD]).unwrap();
+        let Streamed::File(file) = writer.finish().unwrap() else { panic!("stayed inline") };
+        file.keep();
+        drop(file);
+        assert_eq!(tmp_files(tmp.path()).len(), 1);
+
+        // A writer dropped part-way removes what it wrote.
+        let mut abandoned = StreamWriter::new(tmp.path(), None);
+        abandoned.write(&vec![2; 2 * THRESHOLD]).unwrap();
+        assert_eq!(tmp_files(tmp.path()).len(), 2);
+        drop(abandoned);
+        assert_eq!(tmp_files(tmp.path()).len(), 1, "an abandoned stream left its temp file");
     }
 
     fn backdate(path: &Path, by: Duration) {

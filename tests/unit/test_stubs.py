@@ -115,11 +115,11 @@ def test_function_signatures_match(name: str) -> None:
 
 
 CACHE_CLASSES = ('Cache', 'FanoutCache', 'TypeRegistry')
+# Classes whose members are checked. A `ValueReader` has no constructor to compare: a cache makes it.
+MEMBER_CLASSES = (*CACHE_CLASSES, 'ValueReader')
 
 
-@pytest.mark.parametrize(
-    'name', sorted(n for n, c in CLASSES.items() if n not in ('Cache', 'FanoutCache', 'Transaction', 'TypeRegistry'))
-)
+@pytest.mark.parametrize('name', sorted(n for n, c in CLASSES.items() if n not in (*MEMBER_CLASSES, 'Transaction')))
 def test_exception_bases_match(name: str) -> None:
     node = CLASSES[name]
     runtime = getattr(_core, name)
@@ -132,10 +132,10 @@ def test_the_constructor_matches(cls: str) -> None:
     _check_defaults(cls, _members(CLASSES[cls])['__new__'][0], inspect.signature(getattr(_core, cls)))
 
 
-MEMBERS = {cls: _members(CLASSES[cls]) for cls in CACHE_CLASSES}
+MEMBERS = {cls: _members(CLASSES[cls]) for cls in MEMBER_CLASSES}
 
 
-@pytest.mark.parametrize(('cls', 'name'), [(c, n) for c in CACHE_CLASSES for n in sorted(MEMBERS[c])])
+@pytest.mark.parametrize(('cls', 'name'), [(c, n) for c in MEMBER_CLASSES for n in sorted(MEMBERS[c])])
 def test_every_stubbed_member_exists(cls: str, name: str) -> None:
     assert hasattr(getattr(_core, cls), name), f'{cls}.{name} is in the stub but not the module'
 
@@ -148,7 +148,7 @@ RUNTIME_ONLY = {'__traverse__', '__clear__'}
     ('cls', 'name'),
     [
         (c, n)
-        for c in CACHE_CLASSES
+        for c in MEMBER_CLASSES
         for n, m in sorted(vars(getattr(_core, c)).items())
         if callable(m) or isinstance(m, property) or inspect.isgetsetdescriptor(m)
     ],

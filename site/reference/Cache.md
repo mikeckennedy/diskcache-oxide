@@ -14,6 +14,8 @@ Cache(
     size_limit=None,
     cull_limit=None,
     eviction_policy=None,
+    compress=None,
+    compress_all=None,
     serializer="msgpack",
     pickle=False,
     types=None,
@@ -49,6 +51,12 @@ How many least-recently-stored entries a [set()](Cache.set.md#diskcache_oxide.Ca
 
 `eviction_policy: Optional[Literal[``"least-recently-stored", `<span class="st">`"none"``]]`</span>` = None`  
 `'least-recently-stored'` (a new cache's default) evicts the oldest stored entries when over [size_limit](Cache.size_limit.md#diskcache_oxide.Cache.size_limit); `'none'` never evicts for size, only removing expired entries, so the cache can grow past [size_limit](Cache.size_limit.md#diskcache_oxide.Cache.size_limit). Stored in the cache, so it applies to every process, and every write reads it afresh. None keeps the stored one. `'least-recently-used'` and `'least-frequently-used'` raise `ValueError` (D-022).
+
+`compress: Optional[int | bool] = None`  
+The zstd level, 1 to 9, at which a value stored from a source (`set(..., read=True)`) is compressed in its file: 3 for a new cache. `True` means 3; `False` or 0 stores such values as they are. Whatever the level, a value is stored as it is unless its first MiB shrinks to 4/5 of its size or less (a fifth smaller), and a value under 64 KiB lives in the database, uncompressed. Reads don't change: every value comes back as the bytes that were stored. Stored in the cache, so it applies to every process, each by the copy it last read: when it first opened the cache, when a handle opened naming a setting, or at a `reset('compress')`. None keeps the stored one.
+
+`compress_all: Optional[bool] = None`  
+Also compress every other value that goes to a file: one passed to [set()](Cache.set.md#diskcache_oxide.Cache.set), [add()](Cache.add.md#diskcache_oxide.Cache.add) or [push()](Cache.push.md#diskcache_oxide.Cache.push) (or stored by [memoize()](Cache.memoize.md#diskcache_oxide.Cache.memoize)) that is 64 KiB or more once encoded, whatever its type, at the [compress](Cache.compress.md#diskcache_oxide.Cache.compress) level and by the same test. Off for a new cache: compressing costs such a write far more time than storing the bytes as they are. Numbers and smaller values are never compressed. Stored in the cache, as [compress](Cache.compress.md#diskcache_oxide.Cache.compress) is. None keeps the stored one.
 
 `serializer: str = ``"msgpack"`  
 `'msgpack'` (the default) or `'json'`, for values that aren't plain `str` or `bytes`.

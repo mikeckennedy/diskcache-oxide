@@ -13,8 +13,10 @@ survives restarts. The entry points:
 - `Caches(base_dir)`: a registry of named caches, each opened on first use.
 - `DjangoCache`: a Django cache backend, `'BACKEND': 'diskcache_oxide.DjangoCache'`. Loaded on
   first use, so importing this package never imports Django.
-- `CacheLike`, `TransactionalCacheLike`, `ShardedCacheLike`: protocols for code that accepts any of
-  them.
+- `CacheLike`, `TransactionalCacheLike`, `ShardedCacheLike`, `StreamingCacheLike`: protocols for code that
+  accepts any of them.
+- `ValueReader`: the binary stream `cache.read(key)` returns, for values too large to hold in memory;
+  `cache.set(key, file, read=True)` stores one the same way.
 - `Lock`, `RLock`, `BoundedSemaphore`, `throttle`, `barrier`, `Averager`, `memoize_stampede`: the
   coordination recipes, holding across every process.
 - `register_type(cls, name=..., encode=..., decode=...)`: store your own types without pickle; a
@@ -61,6 +63,7 @@ from diskcache_oxide._core import (
     TransactionBusy,
     TypeRegistry,
     UnsafeValueError,
+    ValueReader,
     __version__,
     registry,
     sqlite_compile_options,
@@ -70,7 +73,7 @@ from diskcache_oxide._types import Key, MaintenanceStats, Memoized, Memoizer
 from diskcache_oxide._warnings import EmptyDirWarning, UnknownFileWarning
 from diskcache_oxide.caches import Caches, CacheStats
 from diskcache_oxide.null import NullCache
-from diskcache_oxide.protocol import CacheLike, ShardedCacheLike, TransactionalCacheLike
+from diskcache_oxide.protocol import CacheLike, ShardedCacheLike, StreamingCacheLike, TransactionalCacheLike
 from diskcache_oxide.recipes import Averager, BoundedSemaphore, Lock, RLock, barrier, memoize_stampede, throttle
 
 if TYPE_CHECKING:
@@ -157,6 +160,7 @@ __all__ = [
     'NullCache',
     'RLock',
     'ShardedCacheLike',
+    'StreamingCacheLike',
     'Timeout',
     'TransactionAborted',
     'TransactionBusy',
@@ -165,6 +169,7 @@ __all__ = [
     'UNKNOWN',
     'UnknownFileWarning',
     'UnsafeValueError',
+    'ValueReader',
     '__version__',
     'barrier',
     'memoize_stampede',

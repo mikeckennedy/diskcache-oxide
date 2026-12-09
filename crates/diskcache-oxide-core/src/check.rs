@@ -6,7 +6,8 @@
 //! which hold a connection and a gate level for one pass over the table, and, with `fix`, `VACUUM`.
 //!
 //! 0. **Column types:** a row whose `mode`, `size`, `store_seq`, `expire_time` or `filename` holds a
-//!    value of the wrong SQLite type (a damaged page, or a hand that edited the file) is reported,
+//!    value of the wrong SQLite type (a damaged page, or a hand that edited the file), or which
+//!    says it is a compressed value (modes 9 to 13) but has no `filename` or no length in `value`, is reported,
 //!    and with `fix` removed, before anything below reads those columns as the types the schema
 //!    gives them. The later steps leave such rows out, so they neither raise nor loop on one.
 //! 1. **Rows against files:** page through the spilled rows by `id`; stat each file with nothing
@@ -144,32 +145,40 @@ impl Store {
     /// nothing here can fail on what it finds. With `fix` the row goes, by `id` alone: its
     /// `store_seq` may be the damaged column.
     fn check_column_types(&self, fix: bool, timeout: Duration, found: &mut Vec<Finding>) -> Result<()> {
-        const COLUMNS: [(&str, &[&str]); 5] = [
+        const COLUMNS: [(&str, &[&str]); 6] = [
             ("mode", &["integer"]),
             ("size", &["integer"]),
             ("store_seq", &["integer"]),
             ("expire_time", &["real", "integer", "null"]),
             ("filename", &["text", "null"]),
+            // Any type for most modes; a compressed value's row (modes 9 to 13) keeps its length here.
+            ("value", &["ok"]),
         ];
         let mut after = 0_i64;
         loop {
-            let rows: Vec<(i64, [String; 5])> = self.read(timeout, |conn| {
+            let rows: Vec<(i64, [String; 6])> = self.read(timeout, |conn| {
                 conn.prepare_cached(&format!(
                     "SELECT id, typeof(mode),
                             CASE WHEN typeof(size) = 'integer' AND (size < 0 OR size > {})
                                  THEN '{}' ELSE typeof(size) END,
                             CASE WHEN typeof(store_seq) = 'integer' AND store_seq >= 4611686018427387903
                                  THEN '{}' ELSE typeof(store_seq) END,
-                            typeof(expire_time), typeof(filename)
+                            typeof(expire_time),
+                            CASE WHEN mode BETWEEN 9 AND 13 AND filename IS NULL THEN '{}' ELSE typeof(filename) END,
+                            CASE WHEN mode NOT BETWEEN 9 AND 13 THEN 'ok'
+                                 WHEN typeof(value) != 'integer' THEN typeof(value)
+                                 WHEN value < 0 THEN '{}' ELSE 'ok' END
                      FROM cache WHERE id > ?1 AND {} ORDER BY id LIMIT ?2",
                     crate::rows::MAX_SIZE,
                     crate::rows::SIZE_OUT_OF_RANGE,
                     crate::rows::SEQ_OUT_OF_RANGE,
+                    crate::rows::FRAME_WITHOUT_FILE,
+                    crate::rows::LENGTH_NEGATIVE,
                     crate::rows::WRONG_TYPE
                 ))
                 .and_then(|mut stmt| {
                     stmt.query_map((after, PAGE), |r| {
-                        Ok((r.get(0)?, [r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?]))
+                        Ok((r.get(0)?, [r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?]))
                     })?
                     .collect()
                 })
