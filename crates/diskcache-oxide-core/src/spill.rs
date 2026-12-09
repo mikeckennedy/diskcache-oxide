@@ -137,6 +137,57 @@ impl PendingFile {
     }
 }
 
+/// PROTOTYPE (plan 35, step 4; never merged as is): a value file written in chunks. The temp file is
+/// made empty by [`PendingFile::write`], then each chunk is appended with the interpreter released.
+/// The build's writer also needs the explicit mtime refresh, the fork-generation and pid checks and
+/// the inline path under [`THRESHOLD`]; this has none of them.
+#[derive(Debug)]
+pub struct StreamWriter {
+    pending: PendingFile,
+    file: File,
+    written: u64,
+}
+
+impl StreamWriter {
+    /// Creates the temp file under `directory`.
+    pub fn create(directory: &Path) -> Result<Self> {
+        let pending = PendingFile::write(directory, &[])?;
+        let file = FileOptions::new().append(true).open(&pending.tmp).map_err(|e| io_error(&pending.tmp, e))?;
+        Ok(Self { pending, file, written: 0 })
+    }
+
+    /// Appends `chunk`. On failure the temp file is removed.
+    pub fn write(&mut self, chunk: &[u8]) -> Result<()> {
+        let mut outcome = Ok(());
+        {
+            let slot = std::sync::Mutex::new(&mut outcome);
+            let file = &self.file;
+            gate::run_blocking(&|| {
+                let mut file = file;
+                if let Ok(mut slot) = slot.lock() {
+                    **slot = file.write_all(chunk);
+                }
+            });
+        }
+        match outcome {
+            Ok(()) => {
+                self.written += chunk.len() as u64;
+                Ok(())
+            }
+            Err(source) => {
+                self.pending.discard();
+                Err(io_error(&self.pending.tmp, source))
+            }
+        }
+    }
+
+    /// The finished file, not yet committed, and its length.
+    #[must_use]
+    pub fn finish(self) -> (PendingFile, u64) {
+        (self.pending, self.written)
+    }
+}
+
 /// The rounds of [`PendingFile::write_named`]. On failure, the path the error is about.
 fn create_in(parent: &Path, tmp: &Path, data: &[u8]) -> std::result::Result<(), (PathBuf, std::io::Error)> {
     let mut made = false;

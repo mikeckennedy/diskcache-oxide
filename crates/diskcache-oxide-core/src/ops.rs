@@ -18,10 +18,19 @@ use crate::key::{Key, OwnedKey};
 #[cfg(test)]
 use crate::rows::UPDATE_NUMBER_SQL;
 use crate::rows::{NewRow, Removed, RemovedBatch, RowWriter, Stored, Tag};
-use crate::schema::{EvictionPolicy, MODE_INT, MODE_REAL};
+use crate::schema::{EvictionPolicy, MODE_BYTES, MODE_INT, MODE_REAL};
 use crate::spill::{self, PendingFile};
 use crate::store::{Changed, LockPriority, Store};
 use crate::{Error, Result};
+
+/// PROTOTYPE (plan 35, step 4): what [`Store::open_value`] hands back.
+#[derive(Debug)]
+pub enum OpenedValue {
+    /// The value's own file, open for reading, and its length.
+    File { file: File, size: u64 },
+    /// A value stored inline in the row.
+    Inline(Vec<u8>),
+}
 
 /// A value to store.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -490,6 +499,93 @@ impl Store {
             Ok(Changed::removing(true, removed).creating(pending.as_ref().map(|p| p.relative.clone())))
         });
         settle_with(pending.as_ref(), result, |added| *added)
+    }
+
+    /// PROTOTYPE (plan 35, step 4): commits a value file already written by a
+    /// [`spill::StreamWriter`] as an ordinary `bytes` row of `size` bytes. It never discards the
+    /// file: the caller owns it and discards it after the final outcome, so a retried `Timeout`
+    /// doesn't lose a source that can't be read twice.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "prototype; the build replaces this with commit_streamed and a Stored value"
+    )]
+    pub fn set_streamed<'k>(
+        &self,
+        timeout: Duration,
+        key: impl Into<Key<'k>>,
+        pending: &PendingFile,
+        size: u64,
+        expire: Option<f64>,
+        tag: Option<Tag<'_>>,
+        now: f64,
+    ) -> Result<bool> {
+        let key = key.into();
+        let size = i64::try_from(size).unwrap_or(i64::MAX);
+        self.write_files(timeout, LockPriority::Normal, |writer, tx| {
+            let before = prelude(tx, key, now, timeout)?;
+            let old = before.old();
+            let old_size = old.as_ref().map_or(0, |(size, _)| *size);
+            pending.commit_name()?;
+            let row = NewRow {
+                key,
+                mode: MODE_BYTES,
+                value: Stored::File(&pending.relative),
+                size,
+                store_time: now,
+                expire_time: expire_time(now, expire),
+                tag,
+            };
+            let (_seq, replaced) = writer.upsert_after(&row, old)?;
+            let mut removed: Vec<Removed> = replaced.into_iter().collect();
+            removed.extend(cull(writer, tx, &before, row.size - old_size, now, timeout)?);
+            Ok(Changed::removing((), removed).creating(Some(pending.relative.clone())))
+        })?;
+        Ok(true)
+    }
+
+    /// PROTOTYPE (plan 35, step 4): the live `bytes` value of `key`, opened, not read. A value file
+    /// is returned open with its length checked against the row; an inline value is copied out.
+    /// `Ok(None)` is a miss, or a value of another mode. A file replaced between the row read and
+    /// the open is looked up again, a few times; the build reuses the locked fallback instead.
+    pub fn open_value<'k>(&self, timeout: Duration, key: impl Into<Key<'k>>, now: f64) -> Result<Option<OpenedValue>> {
+        let key = key.into();
+        for _ in 0..spill::OPTIMISTIC_ATTEMPTS {
+            let row = self.read(timeout, |conn| {
+                conn.prepare_cached(
+                    "SELECT mode, value, filename, size FROM cache \
+                     WHERE key_type = ?1 AND key = ?2 AND (expire_time IS NULL OR expire_time > ?3)",
+                )
+                .and_then(|mut stmt| {
+                    stmt.query_row((key.key_type(), key, now), |r| {
+                        let inline = match r.get_ref(1)? {
+                            ValueRef::Blob(bytes) => Some(bytes.to_vec()),
+                            _ => None,
+                        };
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            inline,
+                            crate::rows::lenient_filename(r.get_ref(2)?),
+                            r.get::<_, i64>(3)?,
+                        ))
+                    })
+                    .optional()
+                })
+                .map_err(|e| Error::from_sqlite(e, timeout))
+            })?;
+            let Some((mode, inline, filename, size)) = row else { return Ok(None) };
+            if mode != MODE_BYTES {
+                return Ok(None);
+            }
+            let Some(relative) = filename else { return Ok(inline.map(OpenedValue::Inline)) };
+            let Ok(expected) = u64::try_from(size) else { return Ok(None) };
+            if let Some((file, path)) = spill::open(self.directory(), &relative)? {
+                let length = file.metadata().map_err(|source| Error::Io { path, source })?.len();
+                if length == expected {
+                    return Ok(Some(OpenedValue::File { file, size: expected }));
+                }
+            }
+        }
+        Ok(None)
     }
 
     /// Writes a value file for a large inline value, before any lock or connection is taken.

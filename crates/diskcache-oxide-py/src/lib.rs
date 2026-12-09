@@ -531,6 +531,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("ForkedInsideTransactionError", py.get_type::<ForkedInsideTransactionError>())?;
     m.add_class::<cache::Cache>()?;
     m.add_class::<cache::FanoutCache>()?;
+    m.add_class::<cache::StreamReader>()?;
     m.add_class::<cache::Transaction>()?;
     m.add_class::<codec::TypeRegistry>()?;
     m.add("registry", codec::registry::global(py)?)?;

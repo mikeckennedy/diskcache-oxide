@@ -34,7 +34,7 @@ use pyo3::exceptions::{
 use pyo3::gc::PyVisit;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyBool, PyFloat, PyInt, PyString, PyTuple};
+use pyo3::types::{PyBool, PyBytes, PyFloat, PyInt, PyString, PyTuple};
 
 use crate::codec::{self, Codec, Payload, Serializer, TypeRegistry};
 use crate::durable::{Failures, Op};
@@ -42,6 +42,73 @@ use crate::to_py_err;
 
 mod fanout;
 pub(crate) use fanout::{_open_fanout_keeping_stored, FanoutCache};
+
+/// PROTOTYPE (plan 35, step 4): reads a value forward, straight into new `bytes` objects.
+#[pyclass(frozen, module = "diskcache_oxide")]
+pub struct StreamReader {
+    state: Mutex<ReaderState>,
+}
+
+impl std::fmt::Debug for StreamReader {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StreamReader").finish_non_exhaustive()
+    }
+}
+
+struct ReaderState {
+    value: diskcache_oxide_core::ops::OpenedValue,
+    offset: u64,
+}
+
+#[pymethods]
+impl StreamReader {
+    /// Up to `size` bytes from the current position (all that is left if negative); `b''` at the end.
+    #[pyo3(signature = (size = -1))]
+    fn read<'py>(&self, py: Python<'py>, size: isize) -> PyResult<Bound<'py, PyBytes>> {
+        use diskcache_oxide_core::ops::OpenedValue;
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let total = match &state.value {
+            OpenedValue::File { size, .. } => *size,
+            OpenedValue::Inline(bytes) => bytes.len() as u64,
+        };
+        let left = total.saturating_sub(state.offset);
+        let want = usize::try_from(size).map_or(left, |n| left.min(n as u64));
+        let want = usize::try_from(want).map_err(|_| PyMemoryError::new_err("value too large to read at once"))?;
+        let offset = state.offset;
+        let bytes = match &state.value {
+            OpenedValue::Inline(data) => {
+                let start = usize::try_from(offset).unwrap_or(usize::MAX).min(data.len());
+                PyBytes::new(py, &data[start..start + want])
+            }
+            OpenedValue::File { file, .. } => PyBytes::new_with(py, want, |buffer| {
+                crate::detach(py, || read_exact_at(file, buffer, offset)).map_err(PyErr::from)
+            })?,
+        };
+        state.offset += want as u64;
+        Ok(bytes)
+    }
+
+    #[allow(clippy::unused_self)]
+    fn close(&self) {}
+}
+
+#[cfg(unix)]
+fn read_exact_at(file: &std::fs::File, buffer: &mut [u8], offset: u64) -> std::io::Result<()> {
+    std::os::unix::fs::FileExt::read_exact_at(file, buffer, offset)
+}
+
+#[cfg(not(unix))]
+fn read_exact_at(file: &std::fs::File, buffer: &mut [u8], offset: u64) -> std::io::Result<()> {
+    let mut done = 0;
+    while done < buffer.len() {
+        let n = std::os::windows::fs::FileExt::seek_read(file, &mut buffer[done..], offset + done as u64)?;
+        if n == 0 {
+            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        }
+        done += n;
+    }
+    Ok(())
+}
 
 /// A disk cache backed by SQLite, shared safely across threads and processes.
 #[pyclass(frozen, module = "diskcache_oxide")]
@@ -446,6 +513,65 @@ impl Cache {
 
     fn __setitem__(&self, py: Python<'_>, key: &Bound<'_, PyAny>, value: &Bound<'_, PyAny>) -> PyResult<()> {
         self.set(py, key, value, None, None, false).map(|_| ())
+    }
+
+    /// PROTOTYPE (plan 35, step 4; never merged as is): stores what `source.read(chunk)` returns,
+    /// chunk by chunk, as a `bytes` value. The source is read with no lock, connection or gate
+    /// level held; each chunk is written with the interpreter released.
+    #[pyo3(signature = (key, source, expire = None, *, tag = None, chunk = 1_048_576))]
+    fn stream_set(
+        &self,
+        py: Python<'_>,
+        key: &Bound<'_, PyAny>,
+        source: &Bound<'_, PyAny>,
+        expire: Option<&Bound<'_, PyAny>>,
+        tag: Option<&Bound<'_, PyAny>>,
+        chunk: usize,
+    ) -> PyResult<bool> {
+        let k = codec::key::encode_key(key)?;
+        let t = codec::key::encode_tag(tag)?;
+        let expire = optional_seconds("expire", expire)?;
+        let tag = t.as_ref().map(|t| Tag(t.key()));
+        let read = source.getattr("read")?;
+        let mut writer = spill::StreamWriter::create(self.handle.store.directory()).map_err(to_py_err)?;
+        loop {
+            let data = match read.call1((chunk,)) {
+                Ok(data) => data,
+                Err(error) => {
+                    writer.finish().0.discard();
+                    return Err(error);
+                }
+            };
+            let Ok(bytes) = data.cast::<PyBytes>() else {
+                writer.finish().0.discard();
+                return Err(PyTypeError::new_err("a streamed source must return bytes from read()"));
+            };
+            let slice = bytes.as_bytes();
+            if slice.is_empty() {
+                break;
+            }
+            writer.write(slice).map_err(to_py_err)?;
+        }
+        let (pending, size) = writer.finish();
+        let now = self.config.now(py)?;
+        let stored = self.handle.run(self.config.timeout, |timeout| {
+            self.handle.store.set_streamed(timeout, k.key(), &pending, size, expire, tag, now)
+        });
+        if stored.is_err() {
+            pending.discard();
+        }
+        stored.map_err(to_py_err)
+    }
+
+    /// PROTOTYPE (plan 35, step 4): the `bytes` value of `key` as a reader, or None on a miss.
+    fn stream_open(&self, py: Python<'_>, key: &Bound<'_, PyAny>) -> PyResult<Option<StreamReader>> {
+        let k = codec::key::encode_key(key)?;
+        let now = self.config.now(py)?;
+        let opened = self
+            .handle
+            .run(self.config.timeout, |timeout| self.handle.store.open_value(timeout, k.key(), now))
+            .map_err(to_py_err)?;
+        Ok(opened.map(|value| StreamReader { state: Mutex::new(ReaderState { value, offset: 0 }) }))
     }
 
     #[pyo3(signature = (key, value, expire = None, *, tag = None, retry = false))]
