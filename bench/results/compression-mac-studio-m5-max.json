@@ -1,0 +1,362 @@
+[
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "zstd 1",
+  "ratio": 14.224258510216295,
+  "compress_mb_s": 2308.2983600170282,
+  "decompress_mb_s": 5538.247115253713,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "zstd 3",
+  "ratio": 19.82144699426029,
+  "compress_mb_s": 1871.3259020066494,
+  "decompress_mb_s": 5799.471069725595,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "zstd 6",
+  "ratio": 22.775973601625495,
+  "compress_mb_s": 785.5791898831309,
+  "decompress_mb_s": 6826.243573057013,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "zstd 9",
+  "ratio": 25.486918180272706,
+  "compress_mb_s": 480.37222291058254,
+  "decompress_mb_s": 6704.895457708172,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "zstd 19",
+  "ratio": 30.178651513786296,
+  "compress_mb_s": 22.39947891999409,
+  "decompress_mb_s": 6557.636292948726,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "gzip 1",
+  "ratio": 4.733964072867116,
+  "compress_mb_s": 329.1000752308866,
+  "decompress_mb_s": 2241.0104326558476,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "gzip 6",
+  "ratio": 5.671691893886186,
+  "compress_mb_s": 102.63980785567313,
+  "decompress_mb_s": 2758.119334420564,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "repo text",
+  "mib": 45.03735828399658,
+  "codec": "lz4",
+  "ratio": 3.5960742749117793,
+  "compress_mb_s": 1247.5794575481002,
+  "decompress_mb_s": 4637.128184151794,
+  "first_mib_ratio": 5.033148693924179
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "zstd 1",
+  "ratio": 4.279901862307486,
+  "compress_mb_s": 905.5259264323398,
+  "decompress_mb_s": 2025.3228925587418,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "zstd 3",
+  "ratio": 4.302217681666208,
+  "compress_mb_s": 524.3565893849506,
+  "decompress_mb_s": 1868.7843559829066,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "zstd 6",
+  "ratio": 4.653697725226248,
+  "compress_mb_s": 163.6824330426607,
+  "decompress_mb_s": 1830.195001105524,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "zstd 9",
+  "ratio": 4.950319987241524,
+  "compress_mb_s": 96.30570920096189,
+  "decompress_mb_s": 2092.5403763613876,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "zstd 19",
+  "ratio": 6.170596658904332,
+  "compress_mb_s": 2.748417662205474,
+  "decompress_mb_s": 2337.1967988752185,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "gzip 1",
+  "ratio": 3.7011996086624817,
+  "compress_mb_s": 277.07824048382713,
+  "decompress_mb_s": 1935.1081416217346,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "gzip 6",
+  "ratio": 4.624102364456327,
+  "compress_mb_s": 85.5639226869986,
+  "decompress_mb_s": 1703.6698338257213,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "json records",
+  "mib": 64.00003814697266,
+  "codec": "lz4",
+  "ratio": 2.612769413396239,
+  "compress_mb_s": 907.2402836885323,
+  "decompress_mb_s": 4504.079357067585,
+  "first_mib_ratio": 4.240920194781033
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "zstd 1",
+  "ratio": 2.3333354310867658,
+  "compress_mb_s": 661.1984688195835,
+  "decompress_mb_s": 1923.393724694601,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "zstd 3",
+  "ratio": 2.1611301670776726,
+  "compress_mb_s": 238.25190291248697,
+  "decompress_mb_s": 1173.4084148740008,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "zstd 6",
+  "ratio": 2.299904013146991,
+  "compress_mb_s": 93.1539559115005,
+  "decompress_mb_s": 1158.3796279409992,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "zstd 9",
+  "ratio": 2.3265257092103306,
+  "compress_mb_s": 54.30606357735692,
+  "decompress_mb_s": 1175.154995378837,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "zstd 19",
+  "ratio": 2.5789631750939748,
+  "compress_mb_s": 1.6572810213469378,
+  "decompress_mb_s": 1343.479847083565,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "gzip 1",
+  "ratio": 2.0713033991759033,
+  "compress_mb_s": 184.6025340135611,
+  "decompress_mb_s": 1136.3738771552564,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "gzip 6",
+  "ratio": 2.2648530038502126,
+  "compress_mb_s": 30.107357087565628,
+  "decompress_mb_s": 969.9399209614767,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "csv numbers",
+  "mib": 64.00002479553223,
+  "codec": "lz4",
+  "ratio": 1.270456587235155,
+  "compress_mb_s": 620.5519266234563,
+  "decompress_mb_s": 4244.454104616545,
+  "first_mib_ratio": 2.189715660396271
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "zstd 1",
+  "ratio": 1.0083678076285882,
+  "compress_mb_s": 4204.839013093787,
+  "decompress_mb_s": 13850.488028754142,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "zstd 3",
+  "ratio": 1.0831327123938017,
+  "compress_mb_s": 862.2048254270625,
+  "decompress_mb_s": 6008.267863371583,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "zstd 6",
+  "ratio": 1.141520186910609,
+  "compress_mb_s": 285.6188561578357,
+  "decompress_mb_s": 3780.384707814393,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "zstd 9",
+  "ratio": 1.2418682665595988,
+  "compress_mb_s": 184.22246048054689,
+  "decompress_mb_s": 2736.940094991074,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "zstd 19",
+  "ratio": 1.328907926056373,
+  "compress_mb_s": 13.253104225847581,
+  "decompress_mb_s": 2111.9511160416732,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "gzip 1",
+  "ratio": 1.0185251081557913,
+  "compress_mb_s": 81.37943945539122,
+  "decompress_mb_s": 858.9250976230944,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "gzip 6",
+  "ratio": 1.018760513115915,
+  "compress_mb_s": 77.91157947457629,
+  "decompress_mb_s": 864.3230382660728,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "gzipped text",
+  "mib": 7.940727233886719,
+  "codec": "lz4",
+  "ratio": 1.0052282042459693,
+  "compress_mb_s": 3867.972195805061,
+  "decompress_mb_s": 19734.865802749868,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "zstd 1",
+  "ratio": 0.9999769782359693,
+  "compress_mb_s": 5295.855516647748,
+  "decompress_mb_s": 16788.7582947187,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "zstd 3",
+  "ratio": 0.9999769782359693,
+  "compress_mb_s": 5247.662757438753,
+  "decompress_mb_s": 16153.131698918063,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "zstd 6",
+  "ratio": 0.9999769782359693,
+  "compress_mb_s": 4901.483609652901,
+  "decompress_mb_s": 17085.10216226091,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "zstd 9",
+  "ratio": 0.9999769782359693,
+  "compress_mb_s": 3982.938653458703,
+  "decompress_mb_s": 16785.256163750913,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "zstd 19",
+  "ratio": 0.9999769782359693,
+  "compress_mb_s": 11.782094367704637,
+  "decompress_mb_s": 16437.506165116753,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "gzip 1",
+  "ratio": 0.9996957661713285,
+  "compress_mb_s": 87.53837238310679,
+  "decompress_mb_s": 14431.49542473358,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "gzip 6",
+  "ratio": 0.9996947237257165,
+  "compress_mb_s": 85.9245596227089,
+  "decompress_mb_s": 13285.595479691245,
+  "first_mib_ratio": 0.999967576124584
+ },
+ {
+  "corpus": "random",
+  "mib": 64.0,
+  "codec": "lz4",
+  "ratio": 0.9999388046760738,
+  "compress_mb_s": 4872.848105869571,
+  "decompress_mb_s": 19626.77887423153,
+  "first_mib_ratio": 0.999967576124584
+ }
+]
