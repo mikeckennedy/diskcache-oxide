@@ -392,8 +392,12 @@ directory, source, count = sys.argv[1], sys.argv[2], int(sys.argv[3])
 data = open(source, 'rb').read()
 
 def peak() -> int:
-    high = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return high if sys.platform == 'darwin' else high * 1024
+    if sys.platform == 'darwin':
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # On Linux ru_maxrss carries the parent's peak across fork and exec (a child of a 400 MiB pytest
+    # starts at 400 MiB), so read this process's own high-water mark.
+    with open('/proc/self/status') as status:
+        return next(int(line.split()[1]) for line in status if line.startswith('VmHWM:')) * 1024
 
 cache = Cache(directory)
 cache.set('k', io.BytesIO(data), read=True)

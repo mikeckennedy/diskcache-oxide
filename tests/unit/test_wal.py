@@ -449,6 +449,10 @@ def test_null_cache_checkpoint_and_close_take_the_same_arguments() -> None:
     null.close(checkpoint=False)
 
 
+# races_maintenance: it needs the WAL empty right after its checkpoint, and a store's first maintenance
+# turn writes its claim on the hourly directory sweep. Under ThreadSanitizer with a 10 ms interval that
+# turn landed after the checkpoint once (a 32-byte WAL, 2026-12-09, one lane D run of three).
+@pytest.mark.races_maintenance
 def test_checkpoint_waits_for_another_threads_transaction_and_then_succeeds(
     tmp_path: Path,
 ) -> None:

@@ -27,8 +27,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential curl git ca-certificates procps tzdata gdb \
-        libsqlite3-dev zlib1g-dev libffi-dev \
-    # (those three: the sanitizer lanes' from-source CPython needs them for sqlite3, zlib and ctypes)
+        libsqlite3-dev zlib1g-dev libffi-dev libzstd-dev \
+    # (those four: the sanitizer lanes' from-source CPython needs them for sqlite3, zlib, ctypes and compression.zstd)
     && rm -rf /var/lib/apt/lists/*
 
 # rustup, pinned to the repo's toolchain so rust-toolchain.toml never triggers a download at run time.

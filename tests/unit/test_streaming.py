@@ -572,8 +572,12 @@ import os, resource, sys
 from diskcache_oxide import Cache
 
 def peak() -> int:
-    high = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return high if sys.platform == 'darwin' else high * 1024
+    if sys.platform == 'darwin':
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # On Linux ru_maxrss carries the parent's peak across fork and exec (a child of a 400 MiB pytest
+    # starts at 400 MiB), so read this process's own high-water mark.
+    with open('/proc/self/status') as status:
+        return next(int(line.split()[1]) for line in status if line.startswith('VmHWM:')) * 1024
 
 directory, source, op, size = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 cache = Cache(directory, size_limit=4 * size)
@@ -622,4 +626,8 @@ def test_a_stream_needs_memory_that_doesnt_grow_with_the_value_and_a_get_holds_i
     assert read < size // 6, f'a streamed read grew the process by {read / MIB:.1f} MiB'
     # An ordinary `get` holds the value once: it is read straight into the `bytes` it returns (it was twice,
     # a buffer and then the copy, before 0.6.10).
-    assert size <= got < size + size // 4, f'a get of a {size // MIB} MiB value grew the process by {got / MIB:.1f} MiB'
+    # The floor allows for the probe's 8 MiB of warm-up: Linux gives it back, so the value's first 8 MiB
+    # don't raise the peak (88 MiB and 90 MiB measured there).
+    assert size - 16 * MIB <= got < size + size // 4, (
+        f'a get of a {size // MIB} MiB value grew the process by {got / MIB:.1f} MiB'
+    )

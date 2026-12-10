@@ -855,7 +855,11 @@ def test_a_compressed_stream_needs_memory_that_doesnt_grow_with_the_value(tmp_pa
     assert wrote < size // 6, f'a compressed streamed write grew the process by {wrote / MIB:.1f} MiB'
     assert read < size // 6, f'a compressed streamed read grew the process by {read / MIB:.1f} MiB'
     # A `get` inflates straight into the `bytes` it returns: the value once, not twice.
-    assert size <= got < size + size // 4, f'a get of a {size // MIB} MiB value grew the process by {got / MIB:.1f} MiB'
+    # The floor allows for the probe's 8 MiB of warm-up: Linux gives it back, so the value's first 8 MiB
+    # don't raise the peak (88 MiB and 90 MiB measured there).
+    assert size - 16 * MIB <= got < size + size // 4, (
+        f'a get of a {size // MIB} MiB value grew the process by {got / MIB:.1f} MiB'
+    )
 
 
 # -- damage ---------------------------------------------------------------------------------------

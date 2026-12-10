@@ -448,7 +448,11 @@ lane_E() {
     note "E  canary: the preloaded runtime reported a heap-buffer-overflow into its report file, as required"
     # ASan's slowdown takes the property tests past the default 60 s timeout (test_keys and the
     # FanoutCache model on 5acc8fc), so the lane gets lane D's 600 s.
-    env "${run_env[@]}" "$venv/bin/pytest" -q -p no:cacheprovider -o timeout=600 tests/unit >"$unit" 2>&1 || rc=1
+    # Left out by name: the two tests that bound a fresh process's peak RSS around a 96 MiB value.
+    # ASan's allocator keeps freed memory in quarantine, so a streamed write that holds about 1 MiB at
+    # a time grew the peak by 118 and 119 MiB (368dce0f plus the VmHWM probe). Both run natively.
+    env "${run_env[@]}" "$venv/bin/pytest" -q -p no:cacheprovider -o timeout=600 tests/unit \
+        "${PEAK_RSS_TESTS[@]}" >"$unit" 2>&1 || rc=1
     env "${run_env[@]}" "$venv/bin/pytest" -q -p no:cacheprovider -o timeout=600 --backend=oxide tests/conformance >"$conf" 2>&1 || rc=1
     # Again with background maintenance running every 10 ms in every cache (plan 28): the conformance
     # suite and the unit tests where it meets forks, threads and transactions.
@@ -485,8 +489,9 @@ TSAN_OPTIONS_PY='halt_on_error=0 exitcode=0 color=never die_after_fork=0 second_
 
 build_tsan_cpython() {  # build_tsan_cpython <prefix>: a TSan free-threaded CPython at <prefix>, cached
     local prefix="$1" v="$CPYTHON_SAN_VERSION" src
-    # A cached build without the modules the suites import (the image lacked the headers once) is rebuilt.
-    if [[ -x "$prefix/bin/python3.14t" ]] && ! "$prefix/bin/python3.14t" -c 'import sqlite3, zlib, ctypes' 2>/dev/null; then
+    # A cached build without the modules the suites import (the image lacked the headers once, and
+    # libzstd's until 0.6.10's tests imported compression.zstd) is rebuilt.
+    if [[ -x "$prefix/bin/python3.14t" ]] && ! "$prefix/bin/python3.14t" -c 'import sqlite3, zlib, ctypes, compression.zstd' 2>/dev/null; then
         rm -rf "$prefix"
     fi
     if [[ ! -x "$prefix/bin/python3.14t" ]]; then
@@ -504,7 +509,7 @@ build_tsan_cpython() {  # build_tsan_cpython <prefix>: a TSan free-threaded CPyt
         curl -sSfL "https://raw.githubusercontent.com/python/cpython/v$v/Tools/tsan/suppressions_free_threading.txt" \
             -o "$prefix/suppressions_free_threading.txt" || return 1
     fi
-    "$prefix/bin/python3.14t" -c 'import sysconfig, sqlite3, zlib, ctypes; assert sysconfig.get_config_var("Py_GIL_DISABLED") == 1; assert "thread-sanitizer" in sysconfig.get_config_var("CONFIG_ARGS")'
+    "$prefix/bin/python3.14t" -c 'import sysconfig, sqlite3, zlib, ctypes, compression.zstd; assert sysconfig.get_config_var("Py_GIL_DISABLED") == 1; assert "thread-sanitizer" in sysconfig.get_config_var("CONFIG_ARGS")'
 }
 
 # The sanitizer runtimes write to stderr, and pytest's default capture swallows a passing test's
@@ -609,8 +614,11 @@ ts = [threading.Thread(target=hammer, args=(v,)) for v in (1, 2)]
     # bytes"), so the stacks they are about can't be set (every-position, on a 512 KiB stack, stays:
     # the broadest codec-recursion check in the suite); and two wall-clock bounds that TSan's slowdown
     # breaks: clear() inside a held transaction within 60 ms (65 ms seen), and cull() against 4 writer
-    # threads within 4 s (about 0.25 s natively, 4.07 s seen). All run natively on 3.14t.
+    # threads within 4 s (about 0.25 s natively, 4.07 s seen); and the two peak-RSS tests, since TSan's
+    # shadow memory is resident too (a get of a 96 MiB value grew the peak by 288 and 296 MiB). All run
+    # natively on 3.14t.
     env "${run_env[@]}" "$venv/bin/pytest" -q -p no:cacheprovider -o timeout=600 tests/unit \
+        "${PEAK_RSS_TESTS[@]}" \
         --deselect 'tests/unit/test_stack.py::test_scenario[the-deepest-row]' \
         --deselect 'tests/unit/test_stack.py::test_scenario[reads]' \
         --deselect 'tests/unit/test_stack.py::test_scenario[writes]' \
@@ -655,6 +663,11 @@ ts = [threading.Thread(target=hammer, args=(v,)) for v in (1, 2)]
 # (plan 28): where it meets forks, threads, transactions, the forced checkpoints and its own tests. The
 # mode reaches the processes those tests start too (through the environment), and the pass fails if
 # maintenance ran fewer than tests/conftest.py's MIN_TURNS turns beside it.
+# The tests that bound a fresh process's peak RSS, which the Python lanes leave out (each says why).
+PEAK_RSS_TESTS=(
+    --deselect 'tests/unit/test_streaming.py::test_a_stream_needs_memory_that_doesnt_grow_with_the_value_and_a_get_holds_it_once'
+    --deselect 'tests/unit/test_compression.py::test_a_compressed_stream_needs_memory_that_doesnt_grow_with_the_value'
+)
 MAINTENANCE_UNITS=(tests/unit/test_maintenance.py tests/unit/test_concurrency.py tests/unit/test_transact.py
     tests/unit/test_fanout_transact.py tests/unit/test_fork_timeout.py tests/unit/test_wal.py)
 

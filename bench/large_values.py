@@ -82,9 +82,12 @@ def on_disk(directory: str) -> int:
 
 
 def peak_bytes() -> int:
-    """This process's RSS high-water mark, in bytes (macOS reports bytes, Linux KiB)."""
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return peak if sys.platform == 'darwin' else peak * 1024
+    """This process's RSS high-water mark, in bytes. On Linux from `VmHWM`, not `ru_maxrss`, which carries the
+    parent's peak across fork and exec."""
+    if sys.platform == 'darwin':
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    with open('/proc/self/status') as status:
+        return next(int(line.split()[1]) for line in status if line.startswith('VmHWM:')) * 1024
 
 
 def open_cache(backend: str, directory: str) -> Any:
