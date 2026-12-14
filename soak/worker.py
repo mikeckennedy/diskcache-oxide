@@ -173,7 +173,8 @@ SLOW_SAMPLE_GAP = 600.0
 # starts and ends: (start, budget) in `time.monotonic()` seconds, which every process on the machine
 # shares, with start 0.0 for none. soak.py samples the process once a call passes budget + 1 s.
 INFLIGHT_SLOT = struct.Struct('<dd')
-INFLIGHT_SLOTS = 16
+INFLIGHT_SLOTS = 16  # One per thread that calls `timed`; only long-lived threads may, or two would share one.
+INFLIGHT_BUDGET = struct.Struct('<d')  # One double of a slot: its start, or (at offset 8) its budget.
 # A durable handle logs one line per bucket per 60 s, and a line is emitted after a call that may have
 # waited, so two can land a little closer than that.
 LOG_MIN_GAP = 55.0
@@ -905,12 +906,7 @@ class Worker:
         # Read just before the fork, so now and then it counts a child that saw none.
         if self.held_reader is not None:
             self.count('stream_forks_held')
-        with self.lock:
-            self.forking_since.append(start)
-        pid = os.fork()
-        if pid != 0:
-            with self.lock:
-                self.forking_since.remove(start)
+        pid, took = self.tracked_fork(start)
         if pid == 0:
             code = 0
             signal.alarm(int(FORK_DEADLINE) * 3)  # If this parent is killed, nothing else ends a hung child.
@@ -932,7 +928,6 @@ class Worker:
                 traceback.print_exc()
                 code = 1
             os._exit(code)
-        took = time.monotonic() - start
         if self.reap_fork(pid, start, took, 'forked child'):
             with self.lock:
                 self.c['pops_fork'] += 1
@@ -940,12 +935,29 @@ class Worker:
             if self.forks_ok % 8 == 0:
                 self.fork_inside_a_transaction()
 
+    def tracked_fork(self, start: float) -> tuple[int, float]:
+        """`os.fork()`, listed in `forking_since` while it runs and moved to `fork_log` in the same locked
+        step once it returns (or raises), so an overrun names every fork that overlapped it. Returns the
+        pid and the seconds the fork took; the child gets (0, 0.0) and touches neither list, since
+        another thread may have held the lock at the fork."""
+        with self.lock:
+            self.forking_since.append(start)
+        pid = -1
+        try:
+            pid = os.fork()
+        finally:
+            if pid != 0:
+                took = time.monotonic() - start
+                with self.lock:
+                    self.forking_since.remove(start)
+                    self.fork_log.append((start, took))
+        return (pid, took) if pid != 0 else (0, 0.0)
+
     def reap_fork(self, pid: int, start: float, took: float, what: str) -> bool:
         """Waits for a forked child, counts it, and reports one that failed or hung. True if it passed."""
         deadline = time.monotonic() + FORK_DEADLINE
         with self.lock:
             self.fork_max_s = max(self.fork_max_s, took)
-            self.fork_log.append((start, took))
         while time.monotonic() < deadline:
             done, status = os.waitpid(pid, os.WNOHANG)
             if done:
@@ -981,7 +993,7 @@ class Worker:
             warnings.simplefilter('ignore', RuntimeWarning)  # "os.fork() called while this thread holds ..."
             with cache.transact():
                 cache.set('round', round_no)
-                pid = os.fork()
+                pid, took = self.tracked_fork(start)
                 if pid == 0:
                     code = 0
                     signal.alarm(int(FORK_DEADLINE) * 3)
@@ -1010,7 +1022,6 @@ class Worker:
                         traceback.print_exc()
                         code = 1
                     os._exit(code)
-                took = time.monotonic() - start
                 cache.set('after', round_no)
         self.reap_fork(pid, start, took, 'child forked inside a transaction')
         seen = (cache.get('round'), cache.get('after'), cache.get('child'))
@@ -1277,12 +1288,15 @@ class LaneWorker(Worker):
             slot = self.slots.setdefault(me, len(self.slots) % INFLIGHT_SLOTS) * INFLIGHT_SLOT.size
         start = time.monotonic()
         self.inflight[me] = (what, start)
-        INFLIGHT_SLOT.pack_into(self.published, slot, start, budget)
+        # Budget first, start last, and the clear below writes start alone: a reader that sees a start
+        # always sees its call's budget beside it (each double is copied whole; the pair isn't).
+        INFLIGHT_BUDGET.pack_into(self.published, slot + INFLIGHT_BUDGET.size, budget)
+        INFLIGHT_BUDGET.pack_into(self.published, slot, start)
         try:
             return work()
         finally:
             end = time.monotonic()
-            INFLIGHT_SLOT.pack_into(self.published, slot, 0.0, 0.0)
+            INFLIGHT_BUDGET.pack_into(self.published, slot, 0.0)
             self.inflight.pop(me, None)
             over = end - start - budget
             with self.lock:

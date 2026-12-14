@@ -39,6 +39,7 @@ All in `soak-results/<timestamp>/` (`latest` points to the newest):
 - `maint.csv`: every maintenance call.
 - `events.jsonl`: every event; problems have `"problem": true`.
 - `stalls/`: native stack samples (`sample`) captured when a worker or maintenance call stops making progress. The matching Python tracebacks are in `logs/<worker>.log`.
+- `inflight/`: each lanes worker's calls in flight, one `<id>.bin` per worker (a start and a budget per calling thread, `time.monotonic()` seconds). The orchestrator reads them every 0.1 s and, once a call is a second past its budget, samples that worker for 2 s into `stalls/worker-<id>-overrun-*.txt` and records an `overrun-sampled` event, at most once per worker per 70 s. It's done from outside because a worker stuck behind a fork can't sample itself. Neither the event nor the sample affects the verdict: an overrun fails the run from the worker's own count, and its message names the forks in that process that overlapped the call.
 
 The verdict is PASS (no problems, no flags), WARN (no problems, but a leak, latency-drift or WAL flag), or FAIL.
 
