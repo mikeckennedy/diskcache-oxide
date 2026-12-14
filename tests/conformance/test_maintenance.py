@@ -81,6 +81,7 @@ def test_volume_grows_and_shrinks_with_large_values(cache: Any, cache_dir: Path,
 
     cache.delete('big')
     assert cache.volume() <= grown - size
+    backend.settle()
     assert not backend.spill_files(cache_dir)
 
 

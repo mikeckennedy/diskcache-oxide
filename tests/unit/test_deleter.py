@@ -144,3 +144,43 @@ def test_a_wait_keeps_its_deadline_behind_a_deep_queue_on_a_stalled_volume(tmp_p
         assert took < 0.2 + 0.05 * 3, f'the wait took {took:.3f} s past a 0.2 s deadline'
         assert _core._wait_for_deletes(10)
         assert value_files(tmp_path / 'c') == []
+
+
+@pytest.mark.parametrize('method', ['fork', 'forkserver', 'spawn'])
+def test_a_multiprocessing_child_that_never_closes_its_cache_leaves_no_files(tmp_path: Path, method: str) -> None:
+    # A multiprocessing child ends with os._exit, which runs no atexit hook; the package waits for
+    # queued unlinks from threading's exit hooks, which the child's bootstrap runs first. Each unlink
+    # stalls 20 ms in the child, so its queue is still draining when its work returns.
+    script = """
+        import multiprocessing, sys
+        from pathlib import Path
+        from diskcache_oxide import Cache, _core
+
+        KEEP = []
+
+        def child(directory):
+            _core._set_io_delay_for_tests('remove', 0.02)
+            cache = Cache(directory)
+            KEEP.append(cache)  # Open to the end, as a worker's module-level cache is.
+            for i in range(20):
+                cache.delete(f'k{i}')
+
+        if __name__ == '__main__':
+            directory, method = sys.argv[1], sys.argv[2]
+            with Cache(directory) as cache:
+                for i in range(20):
+                    cache.set(f'k{i}', b'x' * 100_000)
+            multiprocessing.set_start_method(method)
+            process = multiprocessing.Process(target=child, args=(directory,))
+            process.start()
+            process.join(30)
+            assert process.exitcode == 0, process.exitcode
+            print(len(list(Path(directory).rglob('*.val'))))
+    """
+    script_file = tmp_path / 'child_exit.py'
+    script_file.write_text(textwrap.dedent(script))
+    done = subprocess.run(
+        [sys.executable, str(script_file), str(tmp_path / 'c'), method], capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == '0', f'the child left {done.stdout.strip()} value files'

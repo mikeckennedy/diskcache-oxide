@@ -30,6 +30,7 @@ import os
 import random
 import signal
 import sqlite3
+import struct
 import subprocess
 import sys
 import threading
@@ -102,6 +103,16 @@ AUTO_MIN_ROUNDS = 50
 # did 924 and 821, 38 and 34 an hour, with 18 in a store's slowest hour, at 99.89% and 99.63%, and the
 # 4-hour run of 2026-11-13 did 50 and 34 an hour. 15 an hour is under half of the slower store.
 AUTO_MIN_ROUNDS_PER_HOUR = 15
+
+
+# A lanes worker's calls in flight, as soak/worker.py publishes them (INFLIGHT_SLOT there): one
+# (start, budget) per calling thread in inflight/<id>.bin, `time.monotonic()` seconds, start 0.0 for
+# none. A call past its budget by OVERRUN_SAMPLE_AFTER gets its process sampled from here, since a
+# worker stuck in a fork's gate can't sample itself (plan 37, step 6); at most one per worker per
+# OVERRUN_SAMPLE_GAP.
+INFLIGHT_SLOT = struct.Struct('<dd')
+OVERRUN_SAMPLE_AFTER = 1.0
+OVERRUN_SAMPLE_GAP = 60.0
 
 
 @dataclass
@@ -664,6 +675,39 @@ class Soak:
             python=python,
             file=str(out.relative_to(self.dir)),
         )
+
+    def overrun_watch_main(self, stop: threading.Event) -> None:
+        """Samples a lanes worker while one of its calls is past its budget (OVERRUN_SAMPLE_AFTER), so an
+        overrun comes with stacks taken during it, not after."""
+        last: dict[int, float] = {}
+        while not stop.wait(0.1):
+            now = time.monotonic()
+            for w in list(self.workers.values()):
+                if w.role != 'lanes' or w.proc.poll() is not None or now - last.get(w.id, -1e9) < OVERRUN_SAMPLE_GAP:
+                    continue
+                try:
+                    raw = (self.dir / 'inflight' / f'{w.id}.bin').read_bytes()
+                except OSError:
+                    continue
+                late = [
+                    (start, budget)
+                    for start, budget in INFLIGHT_SLOT.iter_unpack(raw[: len(raw) - len(raw) % INFLIGHT_SLOT.size])
+                    if start > 0.0 and now - start > budget + OVERRUN_SAMPLE_AFTER
+                ]
+                if not late:
+                    continue
+                last[w.id] = now
+                self.event(
+                    'overrun-sampled',
+                    problem=False,
+                    worker=w.id,
+                    pid=w.proc.pid,
+                    calls=[{'running_s': round(now - start, 2), 'budget_s': budget} for start, budget in late],
+                )
+                # Off this thread: `sample` takes its seconds, and another worker may need one meanwhile.
+                threading.Thread(
+                    target=self.capture_stall, args=(f'worker-{w.id}-overrun', w.proc.pid, w.python), daemon=True
+                ).start()
 
     def check_progress(self) -> None:
         now = time.time()
@@ -1437,6 +1481,7 @@ class Soak:
         )
         self.start_workers()
         stop = threading.Event()
+        threading.Thread(target=self.overrun_watch_main, args=(stop,), daemon=True).start()
         signal.signal(signal.SIGINT, lambda *_: stop.set())
         signal.signal(signal.SIGTERM, lambda *_: stop.set())
         next_interval = time.time() + self.args.interval

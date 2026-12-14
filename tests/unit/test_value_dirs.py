@@ -7,12 +7,14 @@ import os
 import time
 from pathlib import Path
 
-from diskcache_oxide import Cache, FanoutCache
+from diskcache_oxide import Cache, FanoutCache, _core
 
 BIG = b'x' * 70_000
 
 
 def _backdate(directory: Path) -> None:
+    # Queued unlinks first: one landing after the backdate would make its folder young again (D-070).
+    _core._wait_for_deletes(5.0)
     then = time.time() - 60
     for path in directory.rglob('*'):
         if path.is_dir():

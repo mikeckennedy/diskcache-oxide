@@ -16,7 +16,8 @@
 //!   one if a store wants it ([`resume_after_fork`]), and so does the child, which also drops the
 //!   parent's claims and health.
 //! - Its handle lives in a slot locked only under the store registry, tagged with the process
-//!   generation, so a child never mistakes the parent's for its own.
+//!   generation and the pid ([`Started`]), so a child never mistakes the parent's for its own, even
+//!   after a fork no hook saw.
 //! - A spawn that fails (a container's thread limit) leaves maintenance off and is counted; the next
 //!   store to want it tries again. A panic in a turn is counted as that store's failure, one in a
 //!   whole pass is counted process-wide; either way the thread carries on.
@@ -49,10 +50,46 @@ const AFTER_A_PANIC: Duration = Duration::from_secs(1);
 /// (decision 16): another connection keeps the write lock.
 const STARVED_INTERVALS: u64 = 3;
 
-/// The thread's handle and the process generation it was started in. Locked only under the store
-/// registry, so a fork (which takes the gate exclusively) never finds it held.
-/// The thread returns its kernel task id when it ends (0 off Linux), for [`wait_until_reaped`].
-static THREAD: Mutex<Option<(u64, JoinHandle<u64>)>> = Mutex::new(None);
+/// The running thread, and the process it was started in. Locked only under the store registry, so
+/// a fork (which takes the gate exclusively) never finds it held.
+static THREAD: Mutex<Option<Started>> = Mutex::new(None);
+
+/// A library thread's handle (this one's, or the deleter's) and where it was started: the process
+/// generation and the pid. A fork with no hooks at all (a C-level `fork()`, which Python's at-fork
+/// hooks never see) leaves the generation as it was, so the pid is what tells a child that the handle
+/// is its parent's: that thread isn't in this process, and joining, detaching or unparking it would
+/// act on a thread that doesn't exist (a join crashed the child with `SIGTRAP` on macOS). Such a
+/// handle is forgotten ([`Started::forget_if_foreign`]) and the child starts a thread of its own. The
+/// thread returns its kernel task id when it ends (0 off Linux), for [`wait_until_reaped`].
+#[derive(Debug)]
+pub(crate) struct Started {
+    generation: u64,
+    pid: u32,
+    pub(crate) handle: JoinHandle<u64>,
+}
+
+impl Started {
+    /// A thread just started by this process.
+    pub(crate) fn here(handle: JoinHandle<u64>) -> Self {
+        Self { generation: gate::generation(), pid: std::process::id(), handle }
+    }
+
+    /// Started in this process, since its last hooked fork.
+    pub(crate) fn is_ours(&self) -> bool {
+        self.pid == std::process::id() && self.generation == gate::generation()
+    }
+
+    /// `None` for a handle from another process, which is leaked, never dropped: dropping a
+    /// `JoinHandle` detaches its thread, and this one's thread is the parent's.
+    pub(crate) fn forget_if_foreign(self) -> Option<Self> {
+        if self.pid == std::process::id() {
+            Some(self)
+        } else {
+            std::mem::forget(self.handle);
+            None
+        }
+    }
+}
 
 /// Forks in progress that stopped the thread. While it's above zero the thread stops at its next
 /// check and nothing starts a new one.
@@ -123,15 +160,16 @@ pub(crate) fn ensure_running(_registry: &Registry<'_>) {
         return;
     }
     let mut slot = THREAD.lock().unwrap_or_else(PoisonError::into_inner);
-    let generation = gate::generation();
-    if let Some((started_in, handle)) = &*slot
-        && *started_in == generation
+    if let Some(started) = &*slot
+        && started.is_ours()
     {
-        handle.thread().unpark();
+        started.handle.thread().unpark();
         return;
     }
+    // One from the parent of an unhooked fork is forgotten, never dropped.
+    drop(slot.take().and_then(Started::forget_if_foreign));
     if let Ok(handle) = std::thread::Builder::new().name(NAME.into()).spawn(run) {
-        *slot = Some((generation, handle));
+        *slot = Some(Started::here(handle));
     } else {
         SPAWN_FAILURES.fetch_add(1, Ordering::Relaxed);
         *slot = None;
@@ -147,14 +185,15 @@ pub(crate) fn stop_for_fork() {
     // Taken under a level, as the slot's rule says. Behind another thread's fork (two forks at once),
     // that fork's stop has it.
     let Some(gate) = GATE.try_enter_shared() else { return };
-    let taken = Store::with_registry(&gate, |_| THREAD.lock().unwrap_or_else(PoisonError::into_inner).take());
+    let taken = Store::with_registry(&gate, |_| THREAD.lock().unwrap_or_else(PoisonError::into_inner).take())
+        .and_then(Started::forget_if_foreign);
     drop(gate);
-    if let Some((started_in, handle)) = taken
-        && started_in == gate::generation()
+    if let Some(started) = taken
+        && started.is_ours()
     {
-        handle.thread().unpark();
+        started.handle.thread().unpark();
         // A thread that panicked gives no tid and isn't waited for; `pass` panics are caught anyway.
-        wait_until_reaped(handle.join().unwrap_or(0));
+        wait_until_reaped(started.handle.join().unwrap_or(0));
     }
 }
 

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from diskcache_oxide import Cache
+from diskcache_oxide import Cache, _core
 
 SPILL = 64 * 1024
 MiB = 1 << 20
@@ -115,6 +115,7 @@ def test_totals_match_the_table(tmp_path: Path, removal: str) -> None:
 
     totals, table = totals_and_table(tmp_path / 'c')
     assert totals == table, f'after {removal}: totals (count, size) {totals}, the table {table}'
+    _core._wait_for_deletes(5)  # removed files are the deleter thread's (plan 37)
     files = sum(p.stat().st_size for p in (tmp_path / 'c').rglob('*.val'))
     assert files == table[1], f'after {removal}: {files} bytes of value files, {table[1]} in the table'
     cache.close()

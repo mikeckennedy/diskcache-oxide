@@ -7,7 +7,8 @@
 //!
 //! **Write:** the value goes to `aa/<hex>.tmp` with no lock or connection held. Inside the write
 //! transaction the temp file is renamed to `.val` and the row is upserted pointing at it; the
-//! replaced version's file is unlinked only after the commit. Names are never reused. A sweep can
+//! replaced version's file is unlinked only after the commit (on a caller's thread, queued for the
+//! deleter thread: `crate::deleter`). Names are never reused. A sweep can
 //! remove `aa` between the write's `mkdir` and its `create_new`, so the write retries that step
 //! (see [`PendingFile::write`]); once the `.tmp` exists the directory isn't empty and can't go.
 //!

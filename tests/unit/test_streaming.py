@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from diskcache_oxide import Cache, FanoutCache, NullCache, Timeout, ValueReader
+from diskcache_oxide import Cache, FanoutCache, NullCache, Timeout, ValueReader, _core
 
 KIB = 1024
 MIB = 1024 * 1024
@@ -23,6 +23,8 @@ THRESHOLD = 64 * KIB
 
 
 def value_files(directory: Path) -> list[Path]:
+    # Queued unlinks first: a replaced or deleted value's file is the deleter thread's (plan 37, D-070).
+    _core._wait_for_deletes(5.0)
     return sorted(directory.rglob('*.val')) + sorted(directory.rglob('*.tmp'))
 
 

@@ -45,6 +45,7 @@ under. `NullCache`, the protocols and `Caches` are pure Python.
 """
 
 import atexit
+import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -81,9 +82,12 @@ from diskcache_oxide.recipes import Averager, BoundedSemaphore, Lock, RLock, bar
 if TYPE_CHECKING:
     from diskcache_oxide.djangocache import DjangoCache as DjangoCache
 
-# Value files a write replaced are unlinked by a background thread (plan 37); a clean exit gives it
-# up to a second to finish, so a process that ends normally leaves none behind.
-atexit.register(_core._wait_for_deletes, 1.0)
+# Value files a write replaced are unlinked by a background thread (plan 37, D-070); a clean exit
+# gives it up to a second to finish. Registered with `threading`'s exit hooks, not only `atexit`:
+# they run at interpreter exit and also when a `multiprocessing` child finishes, which then ends with
+# `os._exit` and never runs `atexit`, so a worker whose cache stays open leaves no files behind.
+# CPython-internal (`concurrent.futures` uses it too), so `atexit` is the fallback.
+getattr(threading, '_register_atexit', atexit.register)(_core._wait_for_deletes, 1.0)
 
 
 def __getattr__(name: str) -> Any:

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from diskcache_oxide import Cache, FanoutCache
+from diskcache_oxide import Cache, FanoutCache, _core
 
 BIG = 100_000  # spilled to a value file
 
@@ -83,6 +83,7 @@ def test_a_directory_can_be_removed_once_its_readers_and_the_cache_are_closed(tm
     assert reader.read() == data[1000:]
     reader.close()
     assert cache.check() == []
+    _core._wait_for_deletes(5.0)  # The delete's file is the deleter thread's (D-070).
     assert not list(directory.rglob('*.val')) and not list(directory.rglob('*.tmp'))
     cache.close()
     shutil.rmtree(directory)

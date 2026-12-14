@@ -344,7 +344,8 @@ struct Pinned {
 }
 
 /// A held transaction's value files, relative to the cache directory. The ones it replaced or
-/// deleted are unlinked once it commits; the ones it created, once it rolls back.
+/// deleted are unlinked once it commits; the ones it created, once it rolls back (both through
+/// [`Store::unlink`], so on a Python thread by the deleter).
 #[derive(Debug, Default)]
 struct HeldFiles {
     removed: Vec<String>,
@@ -1434,7 +1435,8 @@ impl Store {
     }
 
     /// [`Store::write`] for a write that replaces, deletes or creates value files: `write`
-    /// returns them in a [`Changed`]. Committed on its own, the replaced files are unlinked at once.
+    /// returns them in a [`Changed`]. Committed on its own, the replaced files are handed to
+    /// [`Store::unlink`] at once (the deleter thread's queue on a Python thread, `crate::deleter`).
     /// Inside a held transaction, nothing is final until it ends: they are recorded on it, while
     /// the operation still has its connection, and settled when it commits or rolls back.
     pub(crate) fn write_files<T>(

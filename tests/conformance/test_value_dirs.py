@@ -190,8 +190,8 @@ def test_a_rolled_back_transaction_leaves_no_value_file(
     with pytest.raises(ZeroDivisionError), cache.transact():
         cache.set('rolled-back', big(backend, 700))
         1 / 0  # noqa: B018
-    assert backend.spill_files(cache_dir) == set()
     backend.settle()
+    assert backend.spill_files(cache_dir) == set()
     backdate(cache_dir)
     cache.close()
     assert subdirectories(cache_dir) == []

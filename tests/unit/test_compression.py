@@ -48,6 +48,8 @@ assert len(TEXT) > 4 * THRESHOLD
 
 
 def value_files(directory: Path) -> list[Path]:
+    # Queued unlinks first: a replaced or deleted value's file is the deleter thread's (plan 37, D-070).
+    _core._wait_for_deletes(5.0)
     return sorted(directory.rglob('*.val'))
 
 
@@ -936,6 +938,7 @@ def test_a_damaged_frame_is_a_miss_and_deleted_under_the_miss_policy(
             assert cache.get('k', 'miss') == 'miss'
         assert any('could not decode' in record.getMessage() for record in caplog.records)
         assert 'k' not in cache
+        _core._wait_for_deletes(5)  # its file is the deleter's (plan 37)
         assert not file.exists()
         assert cache.get('a') == 'inline'
         assert cache.check() == []
@@ -982,6 +985,7 @@ def test_a_reader_that_finds_damage_part_way_raises_then_and_ever_after(tmp_path
             assert not reader.closed
             reader.close()
             assert ('k' in cache) is kept
+            _core._wait_for_deletes(5)  # removed files are the deleter thread's (plan 37)
             assert file.exists() is kept
             assert cache.get('a') == 'inline'
 

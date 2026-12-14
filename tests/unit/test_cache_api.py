@@ -241,6 +241,8 @@ _BIG = 70_000  # over the 64 KiB spill threshold
 
 
 def _value_files(directory: Path) -> set[Path]:
+    # Queued unlinks first: a replaced or deleted value's file is the deleter thread's (plan 37, D-070).
+    _core._wait_for_deletes(5.0)
     return set(directory.rglob('*.val'))
 
 

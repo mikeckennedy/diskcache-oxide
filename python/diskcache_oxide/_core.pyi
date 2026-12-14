@@ -723,9 +723,12 @@ class Cache:
             compress: The zstd level for this value's file, as for `set()`.
 
         Returns:
-            True if the value was stored, False if the key already held a live value. With
-            `durable=True`, also False if the write failed, so a claim fails closed. A `NullCache`
-            returns True, so use a non-durable handle for claims and locks.
+            True if the value was stored, False if the key already held a live value. A value of
+            64 KiB or more (not read from a source) is checked first without waiting, so on a live
+            key that's False at once, with no file written, even while another thread or process
+            holds the write lock (D-069). With `durable=True`, also False if the write failed, so a
+            claim fails closed. A `NullCache` returns True, so use a non-durable handle for claims
+            and locks.
 
         Raises:
             TypeError: The value can't be stored exactly without pickle, or `expire` is a `bool`.

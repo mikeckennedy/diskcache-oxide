@@ -79,6 +79,7 @@ A divergence is never a way to skip a failing test. The full record, including t
 | D-067 | When a source is read | Under the write lock inside `transact()`; `expire` counts from the call | Outside every lock; refused inside `transact()`; `expire` counts from the commit |
 | D-068 | A value file's contents | The value's own bytes | A zstd frame when a stream shrinks by a fifth (or any large value, by opt-in); its reader doesn't seek |
 | D-069 | A large `add` on a key that's there, behind another transaction | Waits for the write lock, then `Timeout` | `False` at once, no file written |
+| D-070 | A large value's old file after `delete` or an overwrite | Removed before the call returns | Removed a moment later by a thread of the library's own |
 
 ## Safety
 
@@ -197,6 +198,7 @@ With readers in other processes, a burst of writes makes SQLite's write-ahead lo
 - **D-067:** a source is read with nothing held, then committed in one step. So `expire` counts from the commit, a slow source holds up nobody, a `retry=True` call reads its source once, and `read=True` inside this thread's `transact()` raises `RuntimeError`: diskcache reads the source there with the write lock held for as long as it takes.
 - **D-068:** a value stored from a source is compressed with zstd in its file, at the cache's `compress` level (3 by default), unless its first MiB doesn't shrink by a fifth. Values passed whole compress only with `compress_all=True` or `compress=` on the call. Every read returns what was stored; a reader over a compressed value reads forwards only, and `volume()` counts bytes on disk. Releases before 0.6.10 raise `ForeignValueError` on a compressed value and leave it alone.
 - **D-069:** an `add` whose value is 64 KiB or more first checks, without waiting, whether the key is there. If it is, the `add` returns `False` at once and writes nothing, even while another thread or process holds a write transaction, where diskcache waits for the lock and raises `Timeout`. A smaller or streamed `add` still waits.
+- **D-070:** the file of a large value that was deleted or replaced is removed by a thread of the library's own just after the call returns, so the call never waits on the filesystem. The value is gone at once; only a directory listing can see the file for a moment. `close()`, `clear()`, `check()` and interpreter exit wait for queued removals.
 - **D-025:** `iter(cache)` and `iterkeys()` return a native iterator, not a generator. Two threads calling `next()` on the same one at once get `ValueError` at once, as with a shared generator.
 
 ### FanoutCache (D-032 to D-040)

@@ -18,17 +18,19 @@
 //!   thread checks the stop between files and puts back what it hadn't reached; the fork's end starts
 //!   it again in the parent. The child drops the queue (the parent unlinks those files) and forgets
 //!   every store's tickets. Its handle lives in a slot locked only under a shared gate level, tagged
-//!   with the process generation, so a child never inherits it held.
+//!   with the process generation and pid (`background::worker::Started`), so a child never inherits
+//!   it held and never joins its parent's thread. A child forked with no hooks at all (a C-level
+//!   `fork()`) gets the same reset on its first call here (`catch_up`), since no hook ran it.
 //! - **Bounded.** Past [`MAX_QUEUED`] queued paths, and when the thread can't be started, a caller
 //!   unlinks inline, released, as it did before this module.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use crate::background::worker::Started;
 use crate::gate::{self, GATE};
 use crate::stack::TakeAllStack;
 use crate::store::Store;
@@ -86,16 +88,19 @@ static QUEUED: AtomicUsize = AtomicUsize::new(0);
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
+/// The process whose queue and tickets these are: 0 until the first call. A different pid means a
+/// fork whose child-side reset never ran (no hooks), so the first call in it runs that reset.
+static OWNER: AtomicU32 = AtomicU32::new(0);
+
 #[cfg(test)]
 crate::sync::thread_local! {
     /// A test that turns the deleter on for its own thread only.
     static ENABLED_HERE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// The thread's handle and the process generation it was started in. Locked only under a shared
-/// gate level, so a fork (which takes the gate exclusively) never finds it held. The thread returns
-/// its kernel task id when it ends (0 off Linux), for the reap wait.
-static THREAD: Mutex<Option<(u64, JoinHandle<u64>)>> = Mutex::new(None);
+/// The running thread, and the process it was started in. Locked only under a shared gate level, so a
+/// fork (which takes the gate exclusively) never finds it held.
+static THREAD: Mutex<Option<Started>> = Mutex::new(None);
 
 /// Forks in progress that stopped the thread. While it's above zero the thread stops at its next
 /// file and nothing starts a new one.
@@ -136,6 +141,7 @@ pub(crate) fn unlink(paths: Vec<PathBuf>, deletes: &Arc<Deletes>) {
     if paths.is_empty() {
         return;
     }
+    catch_up();
     if gate::is_native() || !enabled() || QUEUED.load(Ordering::Relaxed).saturating_add(paths.len()) > MAX_QUEUED {
         let left = crate::fsio::batch(|| unlink_now(&paths, || false).0);
         deletes.left.fetch_add(left, Ordering::Relaxed);
@@ -155,6 +161,7 @@ pub(crate) fn unlink(paths: Vec<PathBuf>, deletes: &Arc<Deletes>) {
 /// respects: what can outlast it is one unlink in hand, the deleter's or its own.
 pub(crate) fn wait(deletes: &Arc<Deletes>, deadline: Instant) -> bool {
     debug_assert_eq!(GATE.own_depth(), 0, "a wait for deletes under a gate level could deadlock a fork");
+    catch_up();
     let past = || Instant::now() >= deadline;
     gate::run_blocking(|| {
         loop {
@@ -183,6 +190,7 @@ pub(crate) fn wait(deletes: &Arc<Deletes>, deadline: Instant) -> bool {
 /// meanwhile: for the private test hook and the package's `atexit`. Returns whether the queue
 /// emptied by `deadline`. Under a gate level it doesn't wait (see `wait`) and says so.
 pub fn wait_all(deadline: Instant) -> bool {
+    catch_up();
     if GATE.own_depth() > 0 {
         return QUEUED.load(Ordering::Acquire) == 0;
     }
@@ -265,22 +273,23 @@ fn wake() {
         return;
     }
     let Some(gate) = GATE.try_enter_shared() else { return };
-    let generation = gate::generation();
     let mut slot = THREAD.lock().unwrap_or_else(PoisonError::into_inner);
     // Again under the slot: a fork's stop that counted itself after the check above takes the slot
     // after this, so a thread started here would be one it never joins.
     if stopping() {
         return;
     }
-    if let Some((started_in, handle)) = &*slot
-        && *started_in == generation
-        && !handle.is_finished()
+    if let Some(started) = &*slot
+        && started.is_ours()
+        && !started.handle.is_finished()
     {
-        handle.thread().unpark();
+        started.handle.thread().unpark();
         return;
     }
+    // A finished thread's handle is dropped; one from the parent of an unhooked fork is forgotten.
+    drop(slot.take().and_then(Started::forget_if_foreign));
     if let Ok(handle) = std::thread::Builder::new().name(NAME.into()).spawn(run) {
-        *slot = Some((generation, handle));
+        *slot = Some(Started::here(handle));
         return;
     }
     SPAWN_FAILURES.fetch_add(1, Ordering::Relaxed);
@@ -333,13 +342,13 @@ pub(crate) fn stop_for_fork() {
     // Taken under a level, as the slot's rule says. Behind another thread's fork, that fork's stop
     // has it.
     let Some(gate) = GATE.try_enter_shared() else { return };
-    let taken = THREAD.lock().unwrap_or_else(PoisonError::into_inner).take();
+    let taken = THREAD.lock().unwrap_or_else(PoisonError::into_inner).take().and_then(Started::forget_if_foreign);
     drop(gate);
-    if let Some((started_in, handle)) = taken
-        && started_in == gate::generation()
+    if let Some(started) = taken
+        && started.is_ours()
     {
-        handle.thread().unpark();
-        crate::background::worker::wait_until_reaped(handle.join().unwrap_or(0));
+        started.handle.thread().unpark();
+        crate::background::worker::wait_until_reaped(started.handle.join().unwrap_or(0));
     }
 }
 
@@ -348,16 +357,8 @@ pub(crate) fn stop_for_fork() {
 /// hand, drops the queue and forgets every store's tickets.
 pub(crate) fn resume_after_fork(child: bool) {
     if child {
-        drop(JOBS.take_all());
-        QUEUED.store(0, Ordering::Release);
-        STOPPED_FOR_FORK.store(0, Ordering::Release);
-        if let Some(gate) = GATE.try_enter_shared() {
-            let stores = Store::all_in_registry(&gate);
-            for store in &stores {
-                store.deletes().forget();
-            }
-            drop(stores);
-        }
+        OWNER.store(std::process::id(), Ordering::Release);
+        reset_in_child();
         return;
     }
     if STOPPED_FOR_FORK.fetch_sub(1, Ordering::AcqRel) != 1 {
@@ -366,6 +367,32 @@ pub(crate) fn resume_after_fork(child: bool) {
     }
     if QUEUED.load(Ordering::Acquire) > 0 {
         wake();
+    }
+}
+
+/// The child's side of a fork: the queue and every ticket are the parent's (its jobs, and the ones its
+/// thread had in hand, aren't in this process), so they're dropped, and nothing waits for them.
+fn reset_in_child() {
+    drop(JOBS.take_all());
+    QUEUED.store(0, Ordering::Release);
+    STOPPED_FOR_FORK.store(0, Ordering::Release);
+    if let Some(gate) = GATE.try_enter_shared() {
+        let stores = Store::all_in_registry(&gate);
+        for store in &stores {
+            store.deletes().forget();
+        }
+        drop(stores);
+    }
+}
+
+/// Runs [`reset_in_child`] in a child no fork hook reached, on its first call here: without it, jobs
+/// the parent's thread had in hand at the fork would count as outstanding in the child forever, and
+/// every `close()`, `clear()` and `check()` there would wait out its deadline. One `getpid` a call.
+fn catch_up() {
+    let pid = std::process::id();
+    let owner = OWNER.load(Ordering::Acquire);
+    if owner != pid && OWNER.compare_exchange(owner, pid, Ordering::AcqRel, Ordering::Acquire).is_ok() && owner != 0 {
+        reset_in_child();
     }
 }
 

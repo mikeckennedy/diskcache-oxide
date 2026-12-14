@@ -74,9 +74,11 @@ import collections
 import faulthandler
 import json
 import logging
+import mmap
 import os
 import random
 import signal
+import struct
 import subprocess
 import sys
 import threading
@@ -165,6 +167,13 @@ STUCK_CALLER_LIMIT = 5.0
 # microseconds at a time; it locates an overrun, it never excuses one.
 SLOW_SAMPLE_AFTER = 1.5
 SLOW_SAMPLE_GAP = 600.0
+# The same calls, published for the orchestrator (plan 37, step 6): a worker stuck in a call can't run
+# its own sampler (its fork waits at the gate, and on a GIL build so does every Python thread), so each
+# lanes worker keeps one INFLIGHT_SLOT per calling thread in inflight/<id>.bin, written only when a call
+# starts and ends: (start, budget) in `time.monotonic()` seconds, which every process on the machine
+# shares, with start 0.0 for none. soak.py samples the process once a call passes budget + 1 s.
+INFLIGHT_SLOT = struct.Struct('<dd')
+INFLIGHT_SLOTS = 16
 # A durable handle logs one line per bucket per 60 s, and a line is emitted after a call that may have
 # waited, so two can land a little closer than that.
 LOG_MIN_GAP = 55.0
@@ -419,6 +428,10 @@ class Worker:
         self.beats: collections.Counter[str] = collections.Counter()
         self.fork_max_s = 0.0
         self.child_max_s = 0.0
+        # (start, took) of this process's recent forks, `time.monotonic()`, so an overrun can say
+        # which forks it overlapped (plan 37, step 6).
+        self.fork_log: collections.deque[tuple[float, float]] = collections.deque(maxlen=256)
+        self.forking_since: list[float] = []  # Forks in progress, by when they began.
         self.fork_wanted = False
         # The stream lane's reader while it sits open and idle, for a forked child to be refused.
         self.held_reader: Any = None
@@ -892,7 +905,12 @@ class Worker:
         # Read just before the fork, so now and then it counts a child that saw none.
         if self.held_reader is not None:
             self.count('stream_forks_held')
+        with self.lock:
+            self.forking_since.append(start)
         pid = os.fork()
+        if pid != 0:
+            with self.lock:
+                self.forking_since.remove(start)
         if pid == 0:
             code = 0
             signal.alarm(int(FORK_DEADLINE) * 3)  # If this parent is killed, nothing else ends a hung child.
@@ -927,6 +945,7 @@ class Worker:
         deadline = time.monotonic() + FORK_DEADLINE
         with self.lock:
             self.fork_max_s = max(self.fork_max_s, took)
+            self.fork_log.append((start, took))
         while time.monotonic() < deadline:
             done, status = os.waitpid(pid, os.WNOHANG)
             if done:
@@ -1219,6 +1238,12 @@ class LaneWorker(Worker):
         self.stuck_held.set('hooked', Hooked())
         self.calls_started = 0
         self.inflight: dict[int, tuple[str, float]] = {}  # thread -> the timed call it's in, and when it began
+        inflight = run_dir / 'inflight'
+        inflight.mkdir(exist_ok=True)
+        with open(inflight / f'{worker_id}.bin', 'w+b') as f:
+            f.truncate(INFLIGHT_SLOT.size * INFLIGHT_SLOTS)
+            self.published = mmap.mmap(f.fileno(), 0)
+        self.slots: dict[int, int] = {}  # thread -> its INFLIGHT_SLOT
         self.max_overrun = 0.0
         self.stuck_caller_max_s = 0.0
         self.durable_acked: dict[int, dict[str, int]] = {}
@@ -1247,20 +1272,30 @@ class LaneWorker(Worker):
         with self.lock:
             self.calls_started += 1
             self.ops += 1
-        start = time.monotonic()
         me = threading.get_ident()
+        with self.lock:
+            slot = self.slots.setdefault(me, len(self.slots) % INFLIGHT_SLOTS) * INFLIGHT_SLOT.size
+        start = time.monotonic()
         self.inflight[me] = (what, start)
+        INFLIGHT_SLOT.pack_into(self.published, slot, start, budget)
         try:
             return work()
         finally:
+            end = time.monotonic()
+            INFLIGHT_SLOT.pack_into(self.published, slot, 0.0, 0.0)
             self.inflight.pop(me, None)
-            over = time.monotonic() - start - budget
+            over = end - start - budget
             with self.lock:
                 self.max_overrun = max(self.max_overrun, over)
             if over > OVERRUN_ALLOWANCE:
                 self.count('budget_overruns')
+                with self.lock:
+                    forks = [f'{took:.2f}s' for at, took in self.fork_log if at < end and at + took > start]
+                    forks += [f'{end - at:.2f}s so far' for at in self.forking_since if at < end]
+                during = ', '.join(forks) or 'none'
                 self.problem(
-                    f'{what} took {over + budget:.2f}s against a budget of {budget}s (allowance {OVERRUN_ALLOWANCE}s)'
+                    f'{what} took {end - start:.2f}s against a budget of {budget}s (allowance {OVERRUN_ALLOWANCE}s); '
+                    f'forks in this process during it: {during}'
                 )
 
     def slow_call_main(self) -> None:
