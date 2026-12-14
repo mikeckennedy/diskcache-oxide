@@ -515,8 +515,19 @@ fn sqlite_answers_busy_with_equal_counts_while_another_connection_checkpoints() 
         probe.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap()
     };
     std::thread::scope(|s| {
-        let full =
-            s.spawn(move || checkpointer.query_row("PRAGMA wal_checkpoint(FULL)", [], |r| r.get::<_, i64>(0)).unwrap());
+        // SQLite takes the checkpoint lock without the busy handler, so a FULL that tries while one
+        // of the probe's PASSIVEs holds it answers busy at once: it tries again until it gets the
+        // lock and waits on the reader instead (a loaded machine lost that race in check.sh).
+        let full = s.spawn(move || {
+            let deadline = Instant::now() + T;
+            loop {
+                let busy = checkpointer.query_row("PRAGMA wal_checkpoint(FULL)", [], |r| r.get::<_, i64>(0)).unwrap();
+                if busy == 0 || Instant::now() >= deadline {
+                    return busy;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
         // The row this build's SQLite gives a PASSIVE that finds the lock taken: the premise of
         // `passive_copied_everything`, pinned here against the next SQLite upgrade.
         let deadline = Instant::now() + T;
