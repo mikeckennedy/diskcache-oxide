@@ -2,7 +2,8 @@
 //! so it's its own process and nothing initialized SQLite first; one test, so nothing else in this
 //! process runs before it. On Windows nothing is installed (plan 25): the status is `Native`, and
 //! the compile options still prove `.cargo/config.toml`'s flags reached the MSVC build.
-
+// Tests set up and inspect directories directly; the plan 37 bans are for the library.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 // Two raw SQLite calls, neither of which initializes SQLite; the grep test in `sqlite.rs` allows them
 // here by name.
 #![allow(unsafe_code)]

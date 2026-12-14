@@ -20,15 +20,18 @@
 //!
 //! **Names from the database** are checked before they become paths ([`value_path`]): a damaged row
 //! reads as a miss and unlinks nothing, instead of reaching outside the cache directory.
+// Plan 37: every filesystem call here goes through `crate::fsio` (clippy.toml lists the rest).
+#![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::ffi::OsString;
-use std::fs::{File, OpenOptions as FileOptions};
+use std::fs::File;
+use std::fs::Metadata;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::{Error, Result, compress, gate};
+use crate::{Error, Result, compress, fsio, gate};
 
 /// Values this size or larger are stored in a value file (the conformance adapter's
 /// `spill_threshold`).
@@ -67,6 +70,8 @@ pub struct PendingFile {
     tmp: PathBuf,
     val: PathBuf,
     frame: Option<Frame>,
+    /// When the temp file was made, so the commit knows whether its mtime is still fresh.
+    made: SystemTime,
 }
 
 /// What a value file that holds a zstd frame needs its row to say: the file's length on disk (the
@@ -126,18 +131,9 @@ impl PendingFile {
             tmp: parent.join(format!("{hex}.tmp")),
             val: parent.join(format!("{hex}.val")),
             frame: None,
+            made: SystemTime::now(),
         };
-        let mut outcome = Ok(());
-        {
-            let outcome_slot = std::sync::Mutex::new(&mut outcome);
-            gate::run_blocking(&|| {
-                if let Err(error) = create_in(&parent, &pending.tmp, data, false)
-                    && let Ok(mut slot) = outcome_slot.lock()
-                {
-                    **slot = Err(error);
-                }
-            });
-        }
+        let outcome = gate::run_blocking(|| create_in(&parent, &pending.tmp, data, false));
         outcome.map_err(|(path, source)| io_error(&path, source))?;
         Ok(pending)
     }
@@ -145,27 +141,28 @@ impl PendingFile {
     /// Renames the temp file into place. Called inside the write transaction (under the write
     /// lock); safe to call again if a retried attempt already did it. Same directory, which the
     /// temp file keeps non-empty, so a sweep can't take it. On Windows a sweep's `rmdir` attempt on
-    /// the directory makes the rename a sharing violation for a moment, so that's retried briefly,
-    /// with the interpreter released.
+    /// the directory makes the rename a sharing violation for a moment, so that's retried briefly.
+    /// Every call here runs with the interpreter released ([`fsio`]), and the usual commit makes
+    /// one: a file stalled in the kernel under the write lock holds the lock, but stops no other
+    /// thread (plan 37).
     pub fn commit_name(&self) -> Result<()> {
-        match crate::os_error::retry_sharing_violations_detached(|| std::fs::rename(&self.tmp, &self.val)) {
+        match fsio::rename(&self.tmp, &self.val) {
             Ok(()) => {
-                // A rename keeps the temp file's mtime, so refresh it: `check()` leaves alone a file
-                // no row names until it has been idle for `TMP_MIN_AGE`, and a write in flight for
-                // longer than that (a long timeout, a long transaction) must still count as fresh.
-                // Not under Miri, which can't emulate macOS's `fsetattrlist` (sanitizer lane A).
-                #[cfg(not(miri))]
-                if let Ok(file) = File::options().write(true).open(&self.val) {
-                    let _ = file.set_modified(SystemTime::now());
+                // A rename keeps the temp file's mtime, so an old one is refreshed: `check()` leaves
+                // alone a file no row names until it has been idle for `TMP_MIN_AGE`, and a write in
+                // flight for longer than that (a long timeout, a long transaction) must still count
+                // as fresh. A file made within `REFRESH_EVERY` is fresh already, and is left alone:
+                // one call under the lock instead of three (plan 37, decision 3).
+                // Wall-clock time, as the file's mtime is: `Instant` stops while a Mac sleeps.
+                if self.made.elapsed().unwrap_or(REFRESH_EVERY) >= REFRESH_EVERY {
+                    let _ = fsio::touch_path(&self.val);
                 }
                 Ok(())
             }
             // Already renamed by an earlier attempt whose commit didn't get through. Refreshed
             // again, since the wait for the write lock since then may have been a long one.
-            Err(e) if e.kind() == ErrorKind::NotFound && self.val.exists() => {
-                if let Ok(file) = File::options().write(true).open(&self.val) {
-                    touch(&file);
-                }
+            Err(e) if e.kind() == ErrorKind::NotFound && fsio::exists(&self.val) => {
+                let _ = fsio::touch_path(&self.val);
                 Ok(())
             }
             Err(e) => Err(io_error(&self.tmp, e)),
@@ -174,8 +171,8 @@ impl PendingFile {
 
     /// Removes both names after a write that didn't commit.
     pub fn discard(&self) {
-        let _ = std::fs::remove_file(&self.tmp);
-        let _ = std::fs::remove_file(&self.val);
+        // One release for both names.
+        let _ = fsio::remove_files(&[&self.tmp, &self.val]);
     }
 }
 
@@ -196,7 +193,7 @@ fn create_in(
         round += 1;
         #[cfg(test)]
         hooks::count_round();
-        match crate::open::owner_only_dir_builder().create(parent) {
+        match fsio::create_dir(parent) {
             Ok(()) => made = true,
             Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
             // Windows: `aa` is delete-pending (see `directory_vanished`); it goes when the handle
@@ -218,14 +215,14 @@ fn create_in(
             hooks::created(tmp);
         }
         match created {
-            Ok(_) if confirm && round < CREATE_ROUNDS && !tmp.exists() => pause_after_a_lost_round(),
+            Ok(_) if confirm && round < CREATE_ROUNDS && !fsio::exists(tmp) => pause_after_a_lost_round(),
             Ok(mut file) => break write_into(&mut file, tmp, data).map(|()| file).map_err(|e| (tmp.to_path_buf(), e)),
             Err(e) if directory_vanished(&e) && round < CREATE_ROUNDS => pause_after_a_lost_round(),
             Err(e) => break Err((tmp.to_path_buf(), e)),
         }
     };
     if outcome.is_err() && made {
-        let _ = std::fs::remove_dir(parent);
+        let _ = fsio::remove_dir(parent);
     }
     outcome
 }
@@ -261,12 +258,9 @@ impl Born {
     }
 }
 
-/// Sets `file`'s mtime to now. Not under Miri, which can't emulate macOS's `fsetattrlist`.
+/// Sets `file`'s mtime to now, with the interpreter released ([`fsio::touch`]).
 fn touch(file: &File) {
-    #[cfg(not(miri))]
-    let _ = file.set_modified(SystemTime::now());
-    #[cfg(miri)]
-    let _ = file;
+    fsio::touch(file);
 }
 
 /// Takes a value of unknown length in chunks. The first bytes stay in memory; a source that ends
@@ -296,6 +290,17 @@ pub struct StreamWriter {
     failed: bool,
 }
 
+/// A stream that never finished (its source raised, or a write failed) closes its file and discards
+/// it with the interpreter released, as every written file is closed (plan 37): a close of a file
+/// just written can stall like any metadata call.
+impl Drop for StreamWriter {
+    fn drop(&mut self) {
+        if let Some(spool) = self.spool.take() {
+            spool.abandon();
+        }
+    }
+}
+
 /// The temp file a stream is writing, and the frame if it is writing one.
 #[derive(Debug)]
 struct Spool {
@@ -305,6 +310,15 @@ struct Spool {
 }
 
 impl Spool {
+    /// Closes the file and discards it ([`StreamedFile`]'s drop), in one release.
+    fn abandon(self) {
+        let Self { streamed, file, .. } = self;
+        fsio::batch(|| {
+            fsio::close(file);
+            drop(streamed);
+        });
+    }
+
     /// Adds `chunk` to the file, and says how many bytes that put on disk.
     fn put(&mut self, chunk: &[u8]) -> std::io::Result<u64> {
         let Some(deflater) = &mut self.deflater else {
@@ -331,19 +345,6 @@ impl Spool {
         })?;
         Ok(written)
     }
-}
-
-/// Runs `work` once with the interpreter released ([`gate::run_blocking`]) and returns what it made.
-fn blocking<T: Send>(work: impl FnOnce() -> T + Send) -> Option<T> {
-    let slot = std::sync::Mutex::new((Some(work), None));
-    gate::run_blocking(&|| {
-        if let Ok(mut slot) = slot.lock()
-            && let Some(work) = slot.0.take()
-        {
-            slot.1 = Some(work());
-        }
-    });
-    slot.into_inner().ok().and_then(|(_, made)| made)
 }
 
 /// The start of a frame for `held` at `level`, with the compressor to carry it on, or `None` if
@@ -411,6 +412,7 @@ impl StreamedFile {
             tmp: std::mem::take(&mut self.pending.tmp),
             val: std::mem::take(&mut self.pending.val),
             frame: self.pending.frame,
+            made: self.pending.made,
         }
     }
 
@@ -420,12 +422,14 @@ impl StreamedFile {
     /// rename whose commit timed out, and must not age into a sweep's reach.
     pub(crate) fn begin_attempt(&self) -> Result<()> {
         self.born.check()?;
-        for path in [&self.pending.tmp, &self.pending.val] {
-            if let Ok(file) = File::options().write(true).open(path) {
-                touch(&file);
-                break;
+        // One release for both tries.
+        fsio::batch(|| {
+            for path in [&self.pending.tmp, &self.pending.val] {
+                if fsio::touch_path(path) {
+                    break;
+                }
             }
-        }
+        });
         Ok(())
     }
 
@@ -510,17 +514,19 @@ impl StreamWriter {
         }
         let Some(spool) = &mut self.spool else { return Ok(()) };
         if !chunk.is_empty() {
-            let written = blocking(|| spool.put(chunk))
-                .unwrap_or_else(|| Err(ErrorKind::Other.into()))
+            let written = gate::run_blocking(|| spool.put(chunk))
                 .map_err(|source| io_error(&spool.streamed.pending.tmp, source))?;
             spool.streamed.size = spool.streamed.size.saturating_add(written);
         }
         if self.refreshed.elapsed() >= self.refresh_every {
             self.refreshed = Instant::now();
-            touch(&spool.file);
             // A sweep that took the file anyway (a source silent for over an hour) must stop the
-            // stream here, not let it write on into an unlinked file.
-            if let Err(source) = std::fs::symlink_metadata(&spool.streamed.pending.tmp) {
+            // stream here, not let it write on into an unlinked file. One release for both calls.
+            let (file, tmp) = (&spool.file, &spool.streamed.pending.tmp);
+            if let Err(source) = fsio::batch(|| {
+                touch(file);
+                fsio::symlink_metadata(tmp)
+            }) {
                 return Err(io_error(&spool.streamed.pending.tmp, source));
             }
         }
@@ -539,11 +545,12 @@ impl StreamWriter {
             tmp: parent.join(format!("{hex}.tmp")),
             val: parent.join(format!("{hex}.val")),
             frame: None,
+            made: SystemTime::now(),
         };
         let held = std::mem::take(&mut self.held);
         let (level, whole) = (self.level, self.whole);
         let tmp = &pending.tmp;
-        let made = blocking(|| {
+        let made = gate::run_blocking(|| {
             let frame = match level {
                 Some(level) => start_frame(level, &held, whole).map_err(|source| (tmp.clone(), source))?,
                 None => None,
@@ -556,9 +563,8 @@ impl StreamWriter {
             }
         });
         let (file, deflater, size) = match made {
-            Some(Ok(made)) => made,
-            Some(Err((path, source))) => return Err(io_error(&path, source)),
-            None => return Err(io_error(&pending.tmp, ErrorKind::Other.into())),
+            Ok(made) => made,
+            Err((path, source)) => return Err(io_error(&path, source)),
         };
         let streamed = StreamedFile { pending, size: size as u64, born: self.born, armed: true.into() };
         self.spool = Some(Spool { streamed, file, deflater });
@@ -582,16 +588,20 @@ impl StreamWriter {
         let Some(mut spool) = self.spool.take() else {
             return Err(io_error(&self.directory, ErrorKind::Other.into()));
         };
-        // An error here drops `spool`, and its file with it.
-        let written = blocking(|| spool.end())
-            .unwrap_or_else(|| Err(ErrorKind::Other.into()))
-            .map_err(|source| io_error(&spool.streamed.pending.tmp, source))?;
+        let written = match gate::run_blocking(|| spool.end()) {
+            Ok(written) => written,
+            Err(source) => {
+                let error = io_error(&spool.streamed.pending.tmp, source);
+                spool.abandon();
+                return Err(error);
+            }
+        };
         let Spool { mut streamed, file, deflater } = spool;
         streamed.size = streamed.size.saturating_add(written);
         if deflater.is_some() {
             streamed.pending.frame = Some(Frame { size: streamed.size, length: self.taken });
         }
-        drop(file);
+        fsio::close(file);
         Ok(Streamed::File(streamed))
     }
 
@@ -633,14 +643,14 @@ fn directory_vanished(error: &std::io::Error) -> bool {
 /// Creates `path`, which must not exist. A failed create removes nothing, since whatever holds that
 /// name isn't this call's.
 fn create_new(path: &Path) -> std::io::Result<File> {
-    FileOptions::new().write(true).create_new(true).open(path)
+    fsio::create_new(path)
 }
 
 /// Writes `data` to the file just created at `path`. A write that fails partway removes the file:
 /// the caller gets no [`PendingFile`] to discard, and no row or total will ever count it.
 fn write_into(file: &mut File, path: &Path, data: &[u8]) -> std::io::Result<()> {
     file.write_all(data).inspect_err(|_| {
-        let _ = std::fs::remove_file(path);
+        let _ = fsio::remove_file(path);
     })
 }
 
@@ -685,7 +695,7 @@ pub fn sweep(directory: &Path, deadline: Instant, min_age: Duration, start: usiz
     if Instant::now() >= deadline {
         return;
     }
-    let Ok(entries) = std::fs::read_dir(directory) else { return };
+    let Ok(entries) = fsio::read_dir(directory) else { return };
     let mut names: Vec<OsString> = entries
         .filter_map(std::result::Result::ok)
         .map(|entry| entry.file_name())
@@ -708,7 +718,7 @@ pub fn sweep(directory: &Path, deadline: Instant, min_age: Duration, start: usiz
         // After the age check, so a young directory costs one `lstat`, and a quiet one holding only
         // a dead temp file goes in this pass (the unlink refreshes its mtime, but the decision is made).
         remove_dead_temp_files(&path, now);
-        let _ = std::fs::remove_dir(&path);
+        let _ = fsio::remove_dir(&path);
     }
 }
 
@@ -716,7 +726,7 @@ pub fn sweep(directory: &Path, deadline: Instant, min_age: Duration, start: usiz
 /// (plan 19). Nothing else: not a `.val`, not a young `.tmp`, not a link or a directory of that
 /// name, and a directory it can't read is left alone.
 fn remove_dead_temp_files(dir: &Path, now: SystemTime) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let Ok(entries) = fsio::read_dir(dir) else { return };
     let Some(prefix) = dir.file_name().and_then(|name| name.to_str()) else { return };
     for entry in entries.filter_map(std::result::Result::ok) {
         let name = entry.file_name();
@@ -726,23 +736,23 @@ fn remove_dead_temp_files(dir: &Path, now: SystemTime) {
             continue;
         }
         let path = dir.join(&name);
-        let dead = std::fs::symlink_metadata(&path)
+        let dead = fsio::symlink_metadata(&path)
             .ok()
-            .filter(std::fs::Metadata::is_file)
+            .filter(Metadata::is_file)
             .and_then(|meta| meta.modified().ok())
             .and_then(|modified| now.duration_since(modified).ok())
             .is_some_and(|age| age >= TMP_MIN_AGE);
         if dead {
-            let _ = std::fs::remove_file(&path);
+            let _ = fsio::remove_file(&path);
         }
     }
 }
 
 /// Whether `path` is a directory (not a link to one) last modified at least `min_age` before `now`.
 fn old_enough(path: &Path, now: SystemTime, min_age: Duration) -> bool {
-    std::fs::symlink_metadata(path)
+    fsio::symlink_metadata(path)
         .ok()
-        .filter(std::fs::Metadata::is_dir)
+        .filter(Metadata::is_dir)
         .and_then(|meta| meta.modified().ok())
         .and_then(|modified| now.duration_since(modified).ok())
         .is_some_and(|age| age >= min_age)
@@ -781,7 +791,7 @@ pub fn may_be_delete_pending(error: &Error) -> bool {
 /// backup tool, some scanners) makes the open a sharing violation for a moment, which is waited out
 /// with the interpreter released (plan 25, R-M7).
 fn open_value_file(path: &Path) -> std::io::Result<File> {
-    crate::os_error::retry_sharing_violations_detached(|| File::open(path))
+    fsio::open_read(path)
 }
 
 /// Opens a value file (for the locked fallback, which reads it after releasing the lock).
@@ -802,6 +812,9 @@ pub struct OpenedFile {
     path: PathBuf,
     size: i64,
     encoding: Encoding,
+    /// The file's length when it was opened. Value files are never written after their commit, so
+    /// this is its length for good: taken in the open's own release (plan 37, decision 2c).
+    on_disk: u64,
 }
 
 /// How a value file holds its value.
@@ -841,7 +854,12 @@ impl OpenedFile {
     /// Opens the value file a row names. `Ok(None)` if it's missing or `relative` isn't a name this
     /// module writes ([`value_path`]).
     pub fn open(directory: &Path, relative: &str, size: i64, encoding: Encoding) -> Result<Option<Self>> {
-        Ok(open(directory, relative)?.map(|(file, path)| Self { file, path, size, encoding }))
+        let Some(path) = value_path(directory, relative) else { return Ok(None) };
+        match fsio::open_read_len(&path) {
+            Ok((file, on_disk)) => Ok(Some(Self { file, path, size, encoding, on_disk })),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(io_error(&path, e)),
+        }
     }
 
     /// How the file holds its value.
@@ -859,13 +877,12 @@ impl OpenedFile {
         };
         let Some(size) = self.len()? else { return Ok(Whole::Short) };
         let Some(length) = length else { return Ok(Whole::Damaged) };
-        match blocking(|| compress::inflate_growing(&self.file, size, length)) {
-            Some(Ok(value)) => Ok(Whole::Bytes(value)),
-            Some(Err(error)) => self.inflated(error).map(|outcome| match outcome {
+        match gate::run_blocking(|| compress::inflate_growing(&self.file, size, length)) {
+            Ok(value) => Ok(Whole::Bytes(value)),
+            Err(error) => self.inflated(error).map(|outcome| match outcome {
                 Inflated::Short => Whole::Short,
                 Inflated::Filled | Inflated::Damaged => Whole::Damaged,
             }),
-            None => Err(io_error(&self.path, ErrorKind::Other.into())),
         }
     }
 
@@ -873,10 +890,9 @@ impl OpenedFile {
     /// after [`OpenedFile::len`] agreed with the row. With the interpreter released.
     pub fn inflate_into(&self, buf: &mut [u8]) -> Result<Inflated> {
         let size = u64::try_from(self.size).unwrap_or(0);
-        match blocking(|| compress::inflate_exact(&self.file, size, buf)) {
-            Some(Ok(())) => Ok(Inflated::Filled),
-            Some(Err(error)) => self.inflated(error),
-            None => Err(io_error(&self.path, ErrorKind::Other.into())),
+        match gate::run_blocking(|| compress::inflate_exact(&self.file, size, buf)) {
+            Ok(()) => Ok(Inflated::Filled),
+            Err(error) => self.inflated(error),
         }
     }
 
@@ -887,10 +903,9 @@ impl OpenedFile {
     pub fn check_frame(&self) -> Result<Inflated> {
         let Encoding::Zstd(Some(length)) = self.encoding else { return Ok(Inflated::Damaged) };
         let size = u64::try_from(self.size).unwrap_or(0);
-        match blocking(|| compress::inflate_check(&self.file, size, length)) {
-            Some(Ok(())) => Ok(Inflated::Filled),
-            Some(Err(error)) => self.inflated(error),
-            None => Err(io_error(&self.path, ErrorKind::Other.into())),
+        match gate::run_blocking(|| compress::inflate_check(&self.file, size, length)) {
+            Ok(()) => Ok(Inflated::Filled),
+            Err(error) => self.inflated(error),
         }
     }
 
@@ -902,16 +917,15 @@ impl OpenedFile {
     /// The next `buf.len()` bytes of the value, with the interpreter released. With `last`, `buf`
     /// ends the value, and this also checks that the frame ends there, checksum and all.
     pub fn inflate(&self, inflater: &mut compress::Inflater, buf: &mut [u8], last: bool) -> Result<Inflated> {
-        let made = blocking(|| {
+        let made = gate::run_blocking(|| {
             if inflater.read(&self.file, buf)? != buf.len() {
                 return Err(compress::InflateError::Damaged);
             }
             if last { inflater.end(&self.file) } else { Ok(()) }
         });
         match made {
-            Some(Ok(())) => Ok(Inflated::Filled),
-            Some(Err(error)) => self.inflated(error),
-            None => Err(io_error(&self.path, ErrorKind::Other.into())),
+            Ok(()) => Ok(Inflated::Filled),
+            Err(error) => self.inflated(error),
         }
     }
 
@@ -932,14 +946,13 @@ impl OpenedFile {
     /// pieces with [`OpenedFile::read_at`]: nothing may be allocated from the row's length until
     /// the file agrees with it.
     ///
-    /// One `fstat` on a descriptor that is already open, made without releasing the interpreter, as
-    /// the open before it was: a reader that then allocates its object and reads into it would
-    /// otherwise give the interpreter up twice a value, which costs a small value more than the
-    /// call does when threads are queued for it (6% at 64 KiB and 8 threads, plan 36 step 3).
+    /// No call of its own: the length was taken by the `fstat` in the open's release, so a reader
+    /// that then allocates its object and reads into it gives the interpreter up twice a value, for
+    /// the open and the read, not three times (plan 37, decision 2c; plan 36 step 3 measured one
+    /// more release at 6% on a 64 KiB `get` with 8 threads).
     pub fn len(&self) -> Result<Option<u64>> {
         let Ok(expected) = u64::try_from(self.size) else { return Ok(None) };
-        let len = self.file.metadata().map_err(|source| io_error(&self.path, source))?.len();
-        Ok((len == expected).then_some(len))
+        Ok((self.on_disk == expected).then_some(self.on_disk))
     }
 
     /// Reads into `buf` from `offset`, with the interpreter released, until `buf` is full or the
@@ -947,16 +960,7 @@ impl OpenedFile {
     /// is never used: a handle shared with a forked child or another thread can't be moved under
     /// this reader.
     pub fn read_at(&self, buf: &mut [u8], offset: u64) -> Result<usize> {
-        let mut outcome = Ok(0);
-        {
-            let slot = std::sync::Mutex::new((&mut outcome, buf));
-            gate::run_blocking(&|| {
-                if let Ok(mut slot) = slot.lock() {
-                    let (outcome, buf) = &mut *slot;
-                    **outcome = fill_at(&self.file, buf, offset);
-                }
-            });
-        }
+        let outcome = gate::run_blocking(|| fill_at(&self.file, buf, offset));
         outcome.map_err(|source| io_error(&self.path, source))
     }
 
@@ -977,11 +981,10 @@ impl OpenedFile {
 /// No memory for the value: the frame may be sound, so this is never reported as damage.
 pub fn inflate_bytes(frame: &[u8], length: Option<u64>) -> std::io::Result<Option<Vec<u8>>> {
     let Some(length) = length else { return Ok(None) };
-    match blocking(|| compress::inflate_bytes(frame, length)) {
-        Some(Ok(value)) => Ok(Some(value)),
-        Some(Err(compress::InflateError::Io(source))) => Err(source),
-        Some(Err(_)) => Ok(None),
-        None => Err(ErrorKind::Other.into()),
+    match gate::run_blocking(|| compress::inflate_bytes(frame, length)) {
+        Ok(value) => Ok(Some(value)),
+        Err(compress::InflateError::Io(source)) => Err(source),
+        Err(_) => Ok(None),
     }
 }
 
@@ -1011,15 +1014,7 @@ pub(crate) fn fill_at(file: &File, buf: &mut [u8], offset: u64) -> std::io::Resu
 /// Reads an open value file, checking its length against `size`.
 pub fn read_open(file: &File, path: &Path, size: i64) -> Result<Option<Vec<u8>>> {
     let Ok(expected) = u64::try_from(size) else { return Ok(None) };
-    let mut outcome = Ok(None);
-    {
-        let slot = std::sync::Mutex::new(&mut outcome);
-        gate::run_blocking(&|| {
-            if let Ok(mut slot) = slot.lock() {
-                **slot = read_checked(file, expected);
-            }
-        });
-    }
+    let outcome = gate::run_blocking(|| read_checked(file, expected));
     outcome.map_err(|source| io_error(path, source))
 }
 
@@ -1028,7 +1023,7 @@ pub fn read_open(file: &File, path: &Path, size: i64) -> Result<Option<Vec<u8>>>
 /// one byte past `expected`, which is enough to see the file is longer, even if it grew since the
 /// length check.
 fn read_checked(file: &File, expected: u64) -> std::io::Result<Option<Vec<u8>>> {
-    if file.metadata()?.len() != expected {
+    if fsio::metadata(file)?.len() != expected {
         return Ok(None);
     }
     let limit = expected.saturating_add(1);
@@ -1063,6 +1058,7 @@ fn random_hex() -> Result<String> {
 /// Test-only injection points in [`PendingFile::write_named`]'s create loop, per thread (the write
 /// runs on the caller's thread: core tests install no blocker).
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 pub(crate) mod hooks {
     use std::cell::Cell;
     use std::fs::File;
@@ -1130,6 +1126,7 @@ pub(crate) mod hooks {
 }
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod tests {
     use super::*;
     use crate::testutil::TempDir;
@@ -1150,7 +1147,7 @@ mod tests {
     }
 
     #[test]
-    fn a_file_cut_short_after_its_length_was_checked_reads_short() {
+    fn a_file_cut_short_after_it_was_opened_reads_short() {
         // What a reader that allocates from the checked length relies on: the read says how much it
         // got, so the caller treats the file as missing instead of returning zeros for the rest.
         let tmp = TempDir::new("spill-cut-short");
@@ -1163,7 +1160,9 @@ mod tests {
         std::fs::OpenOptions::new().write(true).open(&pending.val).unwrap().set_len(100).unwrap();
         let mut buf = vec![0u8; data.len()];
         assert_eq!(file.read_at(&mut buf, 0).unwrap(), 100);
-        assert_eq!(file.len().unwrap(), None);
+        // The length is the open's (plan 37, decision 2c): value files are never written after their
+        // commit, so only a hand like this one can cut one short, and the short read is what says so.
+        assert_eq!(file.len().unwrap(), Some(data.len() as u64));
         assert!(file.out_of_memory().is_out_of_memory());
     }
 
@@ -1202,7 +1201,7 @@ mod tests {
         // A sparse file that agrees with its row, past any address space. Not every filesystem
         // allows one, and there's nothing to check on those.
         let size = 1i64 << 54;
-        let file = FileOptions::new().write(true).open(&pending.val).unwrap();
+        let file = std::fs::OpenOptions::new().write(true).open(&pending.val).unwrap();
         if file.set_len(size.unsigned_abs()).is_err() {
             return;
         }

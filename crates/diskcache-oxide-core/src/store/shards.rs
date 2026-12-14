@@ -5,6 +5,9 @@
 //! releases the ones opened before it, and a close releases every shard under one gate level with
 //! one checkpoint budget, so neither waits N times the budget behind a stuck fork. The manifest is
 //! the caller's: it opens it (`fanout::open_manifest`) before any shard.
+// Opening runs inside the Python layer's `detach`, which plan 37 leaves as it is: the calls here are
+// already made with the interpreter released.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::borrow::Borrow;
 use std::sync::Arc;

@@ -6,6 +6,8 @@
 //! diskcache's pinned semantics: an entry is live while `expire_time IS NULL OR expire_time > now`.
 //!
 //! Values of `spill::THRESHOLD` bytes or more are stored in value files (see `spill`).
+// Plan 37: every filesystem call here goes through `crate::fsio` (clippy.toml lists the rest).
+#![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::time::{Duration, Instant};
 
@@ -1392,6 +1394,7 @@ fn number_from(mode: i64, int: Option<i64>, real: Option<f64>) -> Result<Number>
 }
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod tests {
     use std::path::Path;
     use std::sync::Arc;
@@ -3144,9 +3147,80 @@ mod tests {
         held.finish(true).unwrap();
         assert_eq!(get(&s, "k", NOW).map(|(v, _)| v), Some(b"v".to_vec()), "the panicked write's delete committed");
     }
+
+    /// Plan 37: every caller-thread path that touches a value file reaches the filesystem through
+    /// `fsio`, which releases the interpreter for it, one check per call site in the plan's table.
+    /// The grep test in `fsio` keeps new sites from going around it.
+    #[test]
+    fn every_value_file_path_goes_through_fsio() {
+        use crate::fsio::{Call, calls};
+
+        /// The calls of each kind `op` made on this thread.
+        fn made(op: impl FnOnce()) -> [usize; 7] {
+            let before = Call::ALL.map(calls);
+            op();
+            let after = Call::ALL.map(calls);
+            std::array::from_fn(|i| after[i] - before[i])
+        }
+        fn has(counts: [usize; 7], call: Call) -> bool {
+            counts[Call::ALL.iter().position(|c| *c == call).unwrap()] > 0
+        }
+
+        let tmp = TempDir::new("ops-fsio-sites");
+        let dir = tmp.path().to_path_buf();
+        // A fresh thread, so the per-thread counters see only this test.
+        std::thread::spawn(move || {
+            let s = store(&dir, Requested::default());
+            let big = vec![1; spill::THRESHOLD];
+
+            let set = made(|| set_big(&s, MODE_BYTES, 1));
+            assert!(has(set, Call::Create) && has(set, Call::Rename), "a spilled set: {set:?}");
+            let over = made(|| set_big(&s, MODE_BYTES, 2));
+            assert!(has(over, Call::Rename) && has(over, Call::Remove), "a spilled overwrite: {over:?}");
+            let read = made(|| assert!(get(&s, "k", NOW).is_some()));
+            assert!(has(read, Call::Open), "a spilled get: {read:?}");
+            let lost =
+                made(|| assert!(!s.add(T, "k", Value::Bytes { mode: MODE_BYTES, data: &big }, None, NOW).unwrap()));
+            assert!(has(lost, Call::Remove), "an add that finds its key discards its file: {lost:?}");
+            let popped = made(|| assert!(matches!(s.pop(T, "k", NOW, |_| false).unwrap(), Pop::Removed(_))));
+            assert!(has(popped, Call::Open) && has(popped, Call::Remove), "a spilled pop: {popped:?}");
+
+            set_big(&s, MODE_BYTES, 3);
+            let deleted = made(|| assert!(s.delete(T, "k", NOW).unwrap()));
+            assert!(has(deleted, Call::Remove), "a spilled delete: {deleted:?}");
+
+            s.set(T, "n", Value::Bytes { mode: MODE_BYTES, data: &big }, Some(1.0), NOW).unwrap();
+            let counted = made(|| {
+                s.incr(T, "n", Number::Int(1), Some(Number::Int(0)), NOW + 10.0).unwrap();
+            });
+            assert!(has(counted, Call::Remove), "an incr over an expired spilled row: {counted:?}");
+
+            let mut file = None;
+            let streamed = made(|| file = Some(streamed_file(&dir, spill::THRESHOLD, 4)));
+            assert!(has(streamed, Call::Create) && has(streamed, Call::Close), "a stream's file: {streamed:?}");
+            let file = file.unwrap();
+            let committed =
+                made(|| assert!(s.commit_streamed(T, "s", &file, MODE_BYTES, false, None, None, NOW).unwrap()));
+            assert!(has(committed, Call::Touch) && has(committed, Call::Rename), "a streamed commit: {committed:?}");
+            let second = streamed_file(&dir, spill::THRESHOLD, 5);
+            let refused = made(|| {
+                assert!(!s.commit_streamed(T, "s", &second, MODE_BYTES, true, None, None, NOW).unwrap());
+                drop(second);
+            });
+            assert!(has(refused, Call::Remove), "a streamed add that loses discards its file: {refused:?}");
+
+            let wal = made(|| {
+                s.wal_bytes();
+            });
+            assert!(has(wal, Call::Stat), "the WAL size check: {wal:?}");
+        })
+        .join()
+        .unwrap();
+    }
 }
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod reprepare_guard {
     use rusqlite::StatementStatus;
 

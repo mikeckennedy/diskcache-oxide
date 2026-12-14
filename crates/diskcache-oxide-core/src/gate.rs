@@ -50,11 +50,14 @@
 //!   parked forker is running Python, not SQLite, so its levels are quiescent. Those transactions
 //!   are poisoned in the child (see [`generation`] and [`crate::poison`]).
 //! - Blocking waits go through the [`Blocker`] installed with [`set_blocker`], so the Python layer
-//!   can release the interpreter while a thread waits. The fast path never calls it. The Python
-//!   layer's blocker trusts a per-thread "already detached" flag, set while its `detach` helper
-//!   runs long Rust-only work (`clear`, `expire`, `cull`, opening, `begin_hold`), and then waits
-//!   without re-attaching. Work run through that helper must therefore never attach the
-//!   interpreter (no Python callbacks), or its waits would run attached and break the rule above.
+//!   can release the interpreter while a thread waits. The fast path never calls it. So does every
+//!   value-file syscall on a caller's thread (`crate::fsio`, plan 37): a file call can stall in the
+//!   kernel for seconds when the volume is busy, and made attached it would stop every other thread
+//!   in the process for as long. Inside a [`released`] scope (the blocker's own, or the Python
+//!   layer's `detach` helper running long Rust-only work: `clear`, `expire`, `cull`, opening,
+//!   `begin_hold`, a large write) these run directly, with no second detach. Work run in such a
+//!   scope must therefore never attach the interpreter (no Python callbacks), or its waits would run
+//!   attached and break the rule above.
 //!
 //! # Across `fork()`
 //!
@@ -84,8 +87,8 @@ const WAITER_POLL: Duration = Duration::from_millis(1);
 
 /// Runs a blocking wait. The Python layer installs one that releases the interpreter around it. It
 /// must run the closure exactly once, on the calling thread: callers keep thread-local state (an
-/// open [`crate::lockwait::AttachedWindow`]) across it.
-pub type Blocker = fn(&(dyn Fn() + Sync));
+/// open [`crate::lockwait::AttachedWindow`]) across it, and [`run_blocking`] panics if it didn't.
+pub type Blocker = fn(&mut (dyn FnMut() + Send));
 
 static BLOCKER: OnceLock<Blocker> = OnceLock::new();
 
@@ -99,6 +102,41 @@ crate::sync::thread_local! {
     /// Set on a thread the interpreter has never seen (plan 28's maintenance thread): see
     /// [`mark_native_thread`].
     static NATIVE: Cell<bool> = const { Cell::new(false) };
+}
+
+crate::sync::thread_local! {
+    /// How many [`released`] scopes this thread is inside: work that runs with the interpreter
+    /// released, by [`run_blocking`] or by the Python layer's `detach`. Inside one, [`run_blocking`]
+    /// runs its work directly: going through the blocker again would attach only to detach again
+    /// (on a GIL build up to the 5 ms switch interval per call while other threads keep the
+    /// interpreter busy; plan 37).
+    static RELEASED: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Runs `work` counted as running with the interpreter released, so every [`run_blocking`] inside it
+/// runs its work directly. The Python layer's `detach` runs its work through this; so does
+/// [`run_blocking`] itself. Work run here must never attach the interpreter (no Python callbacks),
+/// or its waits would run attached and break the gate's rules.
+pub fn released<T>(work: impl FnOnce() -> T) -> T {
+    struct Leave;
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            RELEASED.with(|depth| {
+                debug_assert!(depth.get() > 0, "a released scope ended that never began");
+                depth.set(depth.get() - 1);
+            });
+        }
+    }
+    RELEASED.with(|depth| depth.set(depth.get() + 1));
+    let _leave = Leave;
+    work()
+}
+
+/// Whether the calling thread holds no interpreter right now: a thread the interpreter has never
+/// seen, or one inside a [`released`] scope. File I/O on a caller's thread happens only when this is
+/// true (plan 37, `crate::fsio`).
+pub fn is_released() -> bool {
+    NATIVE.with(Cell::get) || RELEASED.with(Cell::get) > 0
 }
 
 #[cfg(test)]
@@ -120,22 +158,38 @@ pub(crate) fn mark_native_thread() {
 }
 
 /// Runs `work` once, on the calling thread, through the installed [`Blocker`], so the interpreter is
-/// released while it runs. Usually called with no gate level held. A caller holding one may use it
-/// only for the bounded work the rules above allow (the spill-file read in `pop`, unlinking many value
-/// files, the forced WAL checkpoint). On a thread marked with `mark_native_thread` the work runs
-/// directly.
-pub fn run_blocking(wait: &(dyn Fn() + Sync)) {
-    if NATIVE.with(Cell::get) {
-        return wait();
+/// released while it runs, counted as a [`released`] scope, and returns what it made. Usually called
+/// with no gate level held. A caller holding one may use it only for the bounded work the rules
+/// above allow (value-file syscalls through `crate::fsio`, the forced WAL checkpoint). On a thread
+/// marked with `mark_native_thread`, or already inside a [`released`] scope, the work runs directly.
+///
+/// # Panics
+///
+/// If the installed blocker returns without running the work: that breaks the [`Blocker`] contract,
+/// and running the work here instead would run it attached.
+pub fn run_blocking<T: Send>(work: impl FnOnce() -> T + Send) -> T {
+    if is_released() {
+        return released(work);
     }
-    match BLOCKER.get() {
-        Some(blocker) => {
-            #[cfg(test)]
-            BLOCKER_CALLS.with(|calls| calls.set(calls.get() + 1));
-            blocker(wait);
+    let Some(blocker) = BLOCKER.get() else { return released(work) };
+    #[cfg(test)]
+    BLOCKER_CALLS.with(|calls| calls.set(calls.get() + 1));
+    let mut work = Some(work);
+    let mut made = None;
+    blocker(&mut || {
+        if let Some(work) = work.take() {
+            made = Some(released(work));
         }
-        None => wait(),
+    });
+    match made {
+        Some(made) => made,
+        None => blocker_skipped_its_work(),
     }
+}
+
+#[cold]
+fn blocker_skipped_its_work<T>() -> T {
+    panic!("the gate's blocker returned without running its work")
 }
 
 /// How many times this thread has run work through the installed blocker (tests only).
@@ -332,7 +386,7 @@ impl Gate {
                 self.fork_timeouts.fetch_add(1, Ordering::Relaxed);
                 return None;
             }
-            run_blocking(&|| self.wait_while_pending_until(deadline));
+            run_blocking(|| self.wait_while_pending_until(deadline));
             if let Some(guard) = self.try_enter_shared() {
                 return Some(guard);
             }
@@ -348,7 +402,7 @@ impl Gate {
             if let Some(guard) = self.try_enter_shared() {
                 return guard;
             }
-            run_blocking(&|| self.wait_while_pending());
+            run_blocking(|| self.wait_while_pending());
         }
     }
 
@@ -703,7 +757,7 @@ impl<'g> HeldShare<'g> {
             if let Some(guard) = gate.try_enter_shared() {
                 return guard;
             }
-            run_blocking(&|| {
+            run_blocking(|| {
                 while gate.pending.load(Ordering::SeqCst) && self.owner.levels.load(Ordering::SeqCst) & FLAGS != 0 {
                     thread::sleep(WAITER_POLL);
                 }
@@ -740,7 +794,7 @@ impl<'g> HeldShare<'g> {
                 gate.fork_timeouts.fetch_add(1, Ordering::Relaxed);
                 return None;
             }
-            run_blocking(&|| {
+            run_blocking(|| {
                 while gate.pending.load(Ordering::SeqCst) && self.owner.levels.load(Ordering::SeqCst) & FLAGS != 0 {
                     let left = deadline.saturating_duration_since(now());
                     if left.is_zero() {
@@ -917,6 +971,8 @@ pub fn end_fork_parent() {
 /// `resume_after_fork`, which may start the maintenance thread: its connections belong to the
 /// child and must not be counted.
 pub fn end_fork_child() {
+    // The forking thread forks attached, outside every released scope (plan 37).
+    debug_assert_eq!(RELEASED.with(Cell::get), 0, "forked inside a released scope");
     let pid = std::process::id();
     if CHILD_RESET_PID.swap(pid, Ordering::AcqRel) == pid {
         return;
@@ -959,19 +1015,19 @@ mod tests {
     /// installed blocker (the Python layer's attaches to the interpreter).
     #[test]
     fn a_native_thread_never_goes_through_the_blocker() {
-        fn pass_through(work: &(dyn Fn() + Sync)) {
+        fn pass_through(work: &mut (dyn FnMut() + Send)) {
             work();
         }
         let _ = set_blocker(pass_through);
         let counted = std::thread::spawn(|| {
-            run_blocking(&|| {});
+            run_blocking(|| {});
             blocker_calls()
         });
         assert_eq!(counted.join().unwrap(), 1, "an ordinary thread goes through it");
         let native = std::thread::spawn(|| {
             mark_native_thread();
             let ran = std::sync::atomic::AtomicBool::new(false);
-            run_blocking(&|| ran.store(true, Ordering::SeqCst));
+            run_blocking(|| ran.store(true, Ordering::SeqCst));
             (ran.load(Ordering::SeqCst), blocker_calls())
         });
         assert_eq!(native.join().unwrap(), (true, 0), "a native thread runs the work itself");

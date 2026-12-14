@@ -27,6 +27,7 @@ __all__ = [  # noqa: RUF022 (PyO3's order, checked by test_stubs.py)
     '_sqlite_memory',
     '_gate_stats',
     '_set_maintenance_floor',
+    '_set_io_delay_for_tests',
     '_fail_next_maintenance_turns',
     '_set_default_maintenance_interval',
     '_maintenance_totals',
@@ -119,6 +120,10 @@ def _gate_stats() -> dict[str, Any]:
 
 def _set_maintenance_floor(seconds: float) -> None:
     """Test hook: lets `maintenance_interval` go below a second, so tests can watch maintenance run."""
+
+def _set_io_delay_for_tests(call: str, seconds: float) -> None:
+    """Test hook: every value-file call of kind `call` (create, rename, open, stat, touch, remove, close) sleeps
+    `seconds` first, with the interpreter released."""
 
 def _fail_next_maintenance_turns(turns: int) -> None:
     """Test hook: the next `turns` background maintenance turns in this process fail."""

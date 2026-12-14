@@ -248,7 +248,7 @@ impl WriteLock {
             // blocker can't hand a token out of its `Fn`, so the next turn of the loop takes it.
             let is_starving = starving.is_some();
             let until = if is_starving { deadline } else { deadline.min(starve_at) };
-            gate::run_blocking(&|| {
+            gate::run_blocking(|| {
                 thread::sleep(POLL);
                 while (self.state() != 0 || (!is_starving && self.starving_now() != 0)) && now() < until {
                     thread::sleep(POLL);
@@ -387,7 +387,7 @@ impl Slots {
             if now() >= deadline {
                 return None;
             }
-            gate::run_blocking(&|| self.wait_for_room(cap, deadline));
+            gate::run_blocking(|| self.wait_for_room(cap, deadline));
             #[cfg(all(test, shuttle))]
             tests_support::phase(tests_support::Phase::Attached);
         }

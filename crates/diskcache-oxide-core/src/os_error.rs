@@ -107,7 +107,7 @@ pub(crate) fn retry_sharing_violations_detached<T: Send>(op: impl Fn() -> io::Re
     match op() {
         Err(e) if is_sharing_violation(&e) => {
             let outcome = std::sync::Mutex::new(Err(e));
-            crate::gate::run_blocking(&|| {
+            crate::gate::run_blocking(|| {
                 let result = retry_sharing_violations(&op);
                 *outcome.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = result;
             });

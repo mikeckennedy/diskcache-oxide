@@ -387,7 +387,7 @@ impl Store {
         if self.write_waiters() == 0 || gate::GATE.own_depth() > 0 {
             return false;
         }
-        gate::run_blocking(&|| {
+        gate::run_blocking(|| {
             std::thread::sleep(PAUSE);
             let start = Instant::now();
             while self.write_waiters() > 0 && start.elapsed() < MAX_YIELD {

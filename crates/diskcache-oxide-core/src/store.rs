@@ -27,6 +27,8 @@
 //! inserted, never in `Drop`. The registry mutex is only taken under the gate, so a child never
 //! inherits it locked. Across `fork()`, the `Store` is reset in place: its pool, write lock and
 //! slot counter all recognize the new [process generation](crate::gate::generation).
+// Plan 37: every filesystem call here goes through `crate::fsio` (clippy.toml lists the rest).
+#![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -475,9 +477,6 @@ struct Abandoned {
     hold: Option<HoldGuard<'static>>,
     share: Option<HeldShare<'static>>,
 }
-
-/// How many value files [`Store::unlink`] deletes before it releases the interpreter to do it.
-const UNLINK_DETACH_AT: usize = 8;
 
 /// How long releasing a handle (`close()`, `del`) waits behind a pending fork before it defers. A
 /// flat budget of its own: `min(timeout, 1 s)` would defer on ordinary forks with small timeouts, and
@@ -1145,7 +1144,7 @@ impl Store {
         }
         let deadline = lockwait::deadline_after(Instant::now(), spill::SWEEP_BUDGET);
         let start = spill::sweep_start();
-        gate::run_blocking(&|| spill::sweep(&self.directory, deadline, min_age, start));
+        gate::run_blocking(|| spill::sweep(&self.directory, deadline, min_age, start));
     }
 
     /// The release itself, on a level the caller holds. Returns whether it retired the store (this
@@ -1184,7 +1183,7 @@ impl Store {
                 self.deferred_releases.fetch_add(1, Ordering::SeqCst);
                 DEFERRED_OWNERS.push(Arc::clone(self));
             },
-            || gate::run_blocking(&drain_deferred_releases),
+            || gate::run_blocking(drain_deferred_releases),
         );
     }
 
@@ -1329,7 +1328,7 @@ impl Store {
             return;
         }
         let deadline = deadline.max(lockwait::deadline_after(Instant::now(), TURN_DRAIN_FLOOR));
-        gate::run_blocking(&|| {
+        gate::run_blocking(|| {
             while self.upkeep.turns_in_flight.in_use() != 0 && self.is_retired() && Instant::now() < deadline {
                 std::thread::sleep(TURN_DRAIN_POLL);
             }
@@ -1460,49 +1459,49 @@ impl Store {
     }
 
     /// Unlinks value files, by their path relative to the cache directory. One already gone is fine.
-    /// Many (the end of a held transaction, a `set` that culls) run with the interpreter released. A
-    /// few stay attached: each unlink takes microseconds, while on a GIL build getting the
-    /// interpreter back can wait out the switch interval behind busy threads (a one-file `delete`
-    /// measured 27 ms detached against 4 spinning threads).
+    /// Always with the interpreter released, in one release for the batch ([`crate::fsio`]): an unlink
+    /// can stall in the kernel for seconds on a busy volume, and made attached it stopped every
+    /// other thread in the process (plan 37). That replaced the old rule of a few files attached,
+    /// which saved a release per one-file `delete` (27 ms measured on a GIL build behind 4 spinning
+    /// threads); plan 37 step 4 measures what the release costs now.
     /// A name that isn't one `spill` writes (a damaged row) unlinks nothing ([`spill::value_path`]).
     ///
     /// Windows: another program holding a file for a moment (antivirus, the indexer, a backup) makes
-    /// its unlink a sharing violation. Those are tried again, together, within about 50 ms for the whole call, always with the
-    /// interpreter released (R-M7). A file still left, there or for any other reason, is counted
+    /// its unlink a sharing violation. Those are tried again, together, within about 50 ms for the
+    /// whole call (R-M7). A file still left, there or for any other reason, is counted
     /// ([`Store::left_files`]).
     pub(crate) fn unlink(&self, files: impl IntoIterator<Item = String>) {
         let paths: Vec<PathBuf> =
             files.into_iter().filter_map(|relative| spill::value_path(&self.directory, &relative)).collect();
-        let blocked = Mutex::new(Vec::new());
-        let work = || {
-            for path in &paths {
-                match std::fs::remove_file(path) {
-                    Err(e) if crate::os_error::is_sharing_violation(&e) => {
-                        blocked.lock().unwrap_or_else(PoisonError::into_inner).push(path);
-                    }
-                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => self.count_left_file(),
-                    _ => {}
+        if paths.is_empty() {
+            return;
+        }
+        let left = crate::fsio::batch(|| {
+            let mut blocked = Vec::new();
+            let mut left = 0usize;
+            let all: Vec<&Path> = paths.iter().map(PathBuf::as_path).collect();
+            for (path, e) in crate::fsio::remove_files(&all) {
+                if crate::os_error::is_sharing_violation(&e) {
+                    blocked.push(path);
+                } else if e.kind() != std::io::ErrorKind::NotFound {
+                    left += 1;
                 }
             }
-        };
-        if paths.len() < UNLINK_DETACH_AT {
-            work();
-        } else {
-            gate::run_blocking(&work);
-        }
-        let blocked = blocked.into_inner().unwrap_or_else(PoisonError::into_inner);
-        if !blocked.is_empty() {
             // One budget for the whole batch: a `clear()` over many held files waits about 50 ms, not
             // 50 ms for each.
-            gate::run_blocking(&|| {
+            if !blocked.is_empty() {
                 for (_, e) in
-                    crate::os_error::retry_sharing_violations_each(&blocked, |path| std::fs::remove_file(path))
+                    crate::os_error::retry_sharing_violations_each(&blocked, |path| crate::fsio::remove_file(path))
                 {
                     if e.kind() != std::io::ErrorKind::NotFound {
-                        self.count_left_file();
+                        left += 1;
                     }
                 }
-            });
+            }
+            left
+        });
+        for _ in 0..left {
+            self.count_left_file();
         }
     }
 
@@ -1612,8 +1611,8 @@ impl Store {
     }
 
     /// The `-wal` file's size in bytes (0 if it doesn't exist).
-    fn wal_bytes(&self) -> u64 {
-        std::fs::metadata(&self.wal_path).map_or(0, |m| m.len())
+    pub(crate) fn wal_bytes(&self) -> u64 {
+        crate::fsio::path_metadata(&self.wal_path).map_or(0, |m| m.len())
     }
 
     /// Checkpoints the WAL and truncates it to zero (D-024): retries busy rounds, waiting with the
@@ -1851,7 +1850,7 @@ impl Store {
         let mut timings = None;
         {
             let cell = std::sync::Mutex::new((lease.pooled_mut(), &mut timings));
-            gate::run_blocking(&|| {
+            gate::run_blocking(|| {
                 let Ok(mut guard) = cell.lock() else { return };
                 let (pooled, out) = &mut *guard;
                 let conn = pooled.conn();
@@ -2389,7 +2388,7 @@ impl HeldTransaction {
                     drop(slot);
                     drop(gate);
                     let left = deadline.saturating_duration_since(Instant::now());
-                    gate::run_blocking(&|| std::thread::sleep(LENT_POLL.min(left)));
+                    gate::run_blocking(|| std::thread::sleep(LENT_POLL.min(left)));
                 }
                 _ => {
                     self.store.set_pinned_active(false);
@@ -2461,7 +2460,7 @@ impl HeldTransaction {
         // First, and before anything that detaches (the drain below does): see the note at the
         // tail of `end`.
         drop(parked.share.take());
-        GATE.defer(|| DEFERRED_ENDS.push(parked), || gate::run_blocking(&drain_deferred_releases));
+        GATE.defer(|| DEFERRED_ENDS.push(parked), || gate::run_blocking(drain_deferred_releases));
     }
 
     /// Leaves the rollback to the operation the connection is lent to (see [`PinnedSlot::Lent`]),
@@ -2599,16 +2598,14 @@ fn file_id(path: &Path) -> std::io::Result<FileId> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        let metadata = std::fs::metadata(path)?;
+        let metadata = crate::fsio::path_metadata(path)?;
         Ok((metadata.dev(), metadata.ino()))
     }
     #[cfg(windows)]
     {
-        use std::os::windows::fs::OpenOptionsExt;
         // Opened as std's `metadata` opens it: no data access, so no sharing conflict with SQLite's
         // handles, and std shares delete, so this never blocks one.
-        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
-        let file = std::fs::OpenOptions::new().access_mode(0).custom_flags(FILE_FLAG_BACKUP_SEMANTICS).open(path)?;
+        let file = crate::fsio::open_for_identity(path)?;
         let info = winapi_util::file::information(&file)?;
         Ok((info.volume_serial_number(), info.file_index()))
     }
@@ -2662,7 +2659,7 @@ fn directory_check(canonical: &Path) -> Option<&Path> {
 /// absolute path first: some filesystems there can't canonicalize at all (some RAM disks, VM shared
 /// folders, network redirectors), and a store and its lookups must still agree on one spelling.
 fn canonical_directory(directory: &Path) -> PathBuf {
-    std::fs::canonicalize(directory)
+    crate::fsio::canonicalize(directory)
         .or_else(|e| if cfg!(windows) { std::path::absolute(directory) } else { Err(e) })
         .unwrap_or_else(|_| directory.to_path_buf())
 }
@@ -2759,15 +2756,19 @@ mod shards;
 pub use shards::split_size_limit;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod fork_timeout;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod shard_identity;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod open_race;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod tests {
     use super::*;
     use crate::rows::{NewRow, Stored};
@@ -2874,9 +2875,9 @@ mod tests {
         let _forks = crate::testutil::one_global_fork_at_a_time();
         let tmp = TempDir::new("store-turn-files");
         let store = Store::open(&options(tmp.path())).unwrap();
-        // Past UNLINK_DETACH_AT, so the unlink goes through `run_blocking`: on the maintenance
-        // thread, marked native, it must never reach the installed blocker (decision 2).
-        let paths = put_files(&store, tmp.path(), 0xab, UNLINK_DETACH_AT + 2);
+        // Every unlink goes through `run_blocking` (plan 37): on the maintenance thread, marked
+        // native, it must never reach the installed blocker (plan 28, decision 2).
+        let paths = put_files(&store, tmp.path(), 0xab, 10);
         let _ = gate::set_blocker(|work| work());
         std::thread::scope(|s| {
             s.spawn(|| {

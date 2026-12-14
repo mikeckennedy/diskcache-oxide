@@ -3,3 +3,52 @@ allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 # Proper names that appear in docs without backticks. ".." keeps clippy's defaults.
 doc-valid-idents = ["PyO3", ".."]
+
+# Plan 37: filesystem calls a caller thread could make attached. Allowed across both crates (lib.rs)
+# and denied in `spill`, `store` and `ops`, whose value-file calls go through `fsio`, which releases
+# the interpreter for each. Type-aware, so an alias, an import or a method call can't slip past.
+disallowed-types = [
+    { path = "std::fs::OpenOptions", reason = "open value files through crate::fsio (plan 37)" },
+    { path = "std::fs::DirBuilder", reason = "make value directories through crate::fsio (plan 37)" },
+]
+disallowed-methods = [
+    { path = "std::fs::File::open", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::create", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::create_new", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::options", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::metadata", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::set_len", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::set_modified", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::set_times", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::set_permissions", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::sync_all", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::File::sync_data", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::rename", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::remove_file", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::remove_dir", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::remove_dir_all", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::create_dir", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::create_dir_all", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::metadata", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::symlink_metadata", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::read_dir", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::canonicalize", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::exists", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::read", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::read_to_string", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::write", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::copy", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::hard_link", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::read_link", reason = "use crate::fsio (plan 37)" },
+    { path = "std::fs::set_permissions", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::exists", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::try_exists", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::metadata", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::symlink_metadata", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::read_dir", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::canonicalize", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::is_file", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::is_dir", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::is_symlink", reason = "use crate::fsio (plan 37)" },
+    { path = "std::path::Path::read_link", reason = "use crate::fsio (plan 37)" },
+]

@@ -451,8 +451,10 @@ lane_E() {
     # Left out by name: the two tests that bound a fresh process's peak RSS around a 96 MiB value.
     # ASan's allocator keeps freed memory in quarantine, so a streamed write that holds about 1 MiB at
     # a time grew the peak by 118 and 119 MiB (368dce0f plus the VmHWM probe). Both run natively.
+    # And test_file_io_stalls.py (plan 37), whose wall-clock bound on the main thread's longest pause
+    # the sanitizer's slowdown would break; it runs natively on all four Pythons.
     env "${run_env[@]}" "$venv/bin/pytest" -q -p no:cacheprovider -o timeout=600 tests/unit \
-        "${PEAK_RSS_TESTS[@]}" >"$unit" 2>&1 || rc=1
+        "${PEAK_RSS_TESTS[@]}" --ignore tests/unit/test_file_io_stalls.py >"$unit" 2>&1 || rc=1
     env "${run_env[@]}" "$venv/bin/pytest" -q -p no:cacheprovider -o timeout=600 --backend=oxide tests/conformance >"$conf" 2>&1 || rc=1
     # Again with background maintenance running every 10 ms in every cache (plan 28): the conformance
     # suite and the unit tests where it meets forks, threads and transactions.
@@ -616,9 +618,9 @@ ts = [threading.Thread(target=hammer, args=(v,)) for v in (1, 2)]
     # breaks: clear() inside a held transaction within 60 ms (65 ms seen), and cull() against 4 writer
     # threads within 4 s (about 0.25 s natively, 4.07 s seen); and the two peak-RSS tests, since TSan's
     # shadow memory is resident too (a get of a 96 MiB value grew the peak by 288 and 296 MiB). All run
-    # natively on 3.14t.
+    # natively on 3.14t. test_file_io_stalls.py (plan 37) is left out for its wall-clock bound, as in lane E.
     env "${run_env[@]}" "$venv/bin/pytest" -q -p no:cacheprovider -o timeout=600 tests/unit \
-        "${PEAK_RSS_TESTS[@]}" \
+        "${PEAK_RSS_TESTS[@]}" --ignore tests/unit/test_file_io_stalls.py \
         --deselect 'tests/unit/test_stack.py::test_scenario[the-deepest-row]' \
         --deselect 'tests/unit/test_stack.py::test_scenario[reads]' \
         --deselect 'tests/unit/test_stack.py::test_scenario[writes]' \

@@ -293,7 +293,7 @@ impl Store {
         let deadline = Instant::now() + spill::SWEEP_BUDGET;
         let start = spill::sweep_start();
         // On the maintenance thread, marked native, this runs the walk directly (decision 2).
-        gate::run_blocking(&|| spill::sweep(self.directory(), deadline, spill::SWEEP_MIN_AGE, start));
+        gate::run_blocking(|| spill::sweep(self.directory(), deadline, spill::SWEEP_MIN_AGE, start));
         Step::Done
     }
 }
