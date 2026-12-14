@@ -148,6 +148,10 @@ class Backend:
         with self.make_cache(directory) as cache:
             return int(cache.volume())
 
+    def settle(self) -> None:
+        """Waits for work the backend finishes after a call returns. diskcache has none; oxide unlinks
+        replaced value files on a thread of its own (plan 37), and an unlink refreshes its directory's mtime."""
+
     def supports(self, feature: str) -> bool:
         raise NotImplementedError
 
@@ -324,6 +328,9 @@ class OxideBackend(Backend):
         if clock is not None:
             kwargs['clock'] = clock
         return self._module.FanoutCache(str(directory), timeout=timeout, shards=shards, **kwargs)
+
+    def settle(self) -> None:
+        assert self._module._core._wait_for_deletes(5.0), 'queued unlinks still pending after 5 s'
 
     def supports(self, feature: str) -> bool:
         return feature in OXIDE_SUPPORTED_FEATURES

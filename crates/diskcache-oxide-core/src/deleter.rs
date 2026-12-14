@@ -4,14 +4,14 @@
 //! An unlink is microseconds of work, but on a caller's thread it must run with the interpreter
 //! released (a stalled volume held `unlink` for up to 2 s, `crate::fsio`), and on a GIL build winning
 //! the interpreter back afterwards costs a busy process one switch interval or several: a one-file
-//! `delete` measured 27 ms p50 against four spinning threads. So [`unlink`] on a caller's thread only
+//! `delete` measured 27 ms p50 against four spinning threads. So `unlink` on a caller's thread only
 //! pushes a job; this thread does the unlinks.
 //!
 //! - **On only under Python** ([`enable`], from the module's init). The core's own tests keep
 //!   synchronous unlinks; a test of this module turns it on for its own thread.
 //! - **Inline on NATIVE threads** (the maintenance thread, this one): they hold no interpreter.
 //! - **Tickets.** Each store's [`Deletes`] counts the jobs pushed for it and the jobs done, so a
-//!   caller that needs its store's files gone ([`wait`]) waits only for those, from before it asked,
+//!   caller that needs its store's files gone (`wait`) waits only for those, from before it asked,
 //!   and helps: it takes what is queued and unlinks it itself.
 //! - **Stopped for every fork**, as the maintenance thread is (Michael, 2026-11-13; see
 //!   `background::worker`): `CPython` warns on `os.fork()` in a process with more than one thread. The
@@ -39,7 +39,7 @@ const NAME: &str = "diskcache-oxide-deleter";
 /// volume that stalls every unlink, the worst case is the behaviour before this module.
 pub const MAX_QUEUED: usize = 10_000;
 
-/// A store's deletes: jobs pushed and done (the tickets a [`wait`] reads), and the files its unlinks
+/// A store's deletes: jobs pushed and done (the tickets a `wait` reads), and the files its unlinks
 /// couldn't remove.
 #[derive(Debug, Default)]
 pub struct Deletes {
@@ -181,7 +181,7 @@ pub(crate) fn wait(deletes: &Arc<Deletes>, deadline: Instant) -> bool {
 
 /// Waits, released, until nothing is queued for any store, unlinking what is queued itself
 /// meanwhile: for the private test hook and the package's `atexit`. Returns whether the queue
-/// emptied by `deadline`. Under a gate level it doesn't wait (see [`wait`]) and says so.
+/// emptied by `deadline`. Under a gate level it doesn't wait (see `wait`) and says so.
 pub fn wait_all(deadline: Instant) -> bool {
     if GATE.own_depth() > 0 {
         return QUEUED.load(Ordering::Acquire) == 0;

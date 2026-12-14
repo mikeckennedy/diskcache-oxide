@@ -1320,7 +1320,10 @@ impl HandleConfig {
     ) -> PyResult<bool> {
         let value = stored_or_packed(&encoded.payload, encoded.mode.as_u8(), compress, &handle.store)?;
         let now = self.now(py)?;
-        let stored = handle.run(self.timeout, |timeout| handle.store.set_tagged(timeout, key, value, expire, tag, now));
+        let timeout = self.timeout;
+        let stored = released_if(py, value.spills(), || {
+            handle.run(timeout, |timeout| handle.store.set_tagged(timeout, key, value, expire, tag, now))
+        });
         Ok(self.attempt(py, &handle.store, Op::Set, now, stored)?.unwrap_or(false))
     }
 
@@ -1339,7 +1342,20 @@ impl HandleConfig {
     ) -> PyResult<bool> {
         let value = stored_or_packed(&encoded.payload, encoded.mode.as_u8(), compress, &handle.store)?;
         let now = self.now(py)?;
-        let added = handle.run(self.timeout, |timeout| handle.store.add_tagged(timeout, key, value, expire, tag, now));
+        // A large `add` first asks, without waiting, whether the key is live (plan 37, decision 4): if
+        // it is, nothing is written, and the call pays for no file and no release. On this thread's
+        // own transaction it sees its uncommitted writes; behind a fork, a full pool or a lock, or on
+        // a closed handle, it learns nothing, counts no timeout, and the `add` goes on as before.
+        if value.spills()
+            && !handle.closed.load(Ordering::Acquire)
+            && handle.store.contains_now(self.timeout, key, now) == Some(true)
+        {
+            return Ok(self.attempt(py, &handle.store, Op::Add, now, Ok(false))?.unwrap_or(false));
+        }
+        let timeout = self.timeout;
+        let added = released_if(py, value.spills(), || {
+            handle.run(timeout, |timeout| handle.store.add_tagged(timeout, key, value, expire, tag, now))
+        });
         Ok(self.attempt(py, &handle.store, Op::Add, now, added)?.unwrap_or(false))
     }
 
@@ -1515,8 +1531,10 @@ impl HandleConfig {
         // By the cache's settings, as a `set` that names no `compress` goes.
         let value = stored_or_packed(&encoded.payload, encoded.mode.as_u8(), Compress::Stored, &handle.store)?;
         let now = self.now(py)?;
-        let pushed =
-            handle.run(self.timeout, |timeout| handle.store.push(timeout, range, side, value, expire, tag, now));
+        let timeout = self.timeout;
+        let pushed = released_if(py, value.spills(), || {
+            handle.run(timeout, |timeout| handle.store.push(timeout, range, side, value, expire, tag, now))
+        });
         match self.attempt(py, &handle.store, Op::Push, now, pushed)? {
             Some(key) => codec::key::decode_owned(py, &key),
             None => Ok(py.None()),
@@ -2995,6 +3013,14 @@ fn stored_value<'a>(payload: &'a Payload<'_>, mode: u8) -> PyResult<Value<'a>> {
             Value::Bytes { mode: i64::from(mode), data: payload.as_blob()?.unwrap_or_default() }
         }
     })
+}
+
+/// Runs a store call that writes a value file (`release`) with the interpreter released once, around
+/// the whole call, rather than once per filesystem call inside it, each of which would have to win
+/// the interpreter back afterwards: on a GIL build behind busy threads, up to a switch interval each,
+/// some of them under the write lock (plan 37, decision 1). The call itself never touches Python.
+pub(crate) fn released_if<T: Send>(py: Python<'_>, release: bool, work: impl FnOnce() -> T + Send) -> T {
+    if release { crate::detach(py, work) } else { work() }
 }
 
 /// [`stored_value`] for `set`, `add` and `push`: a value big enough for a value file (a `str`,

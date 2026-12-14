@@ -1,10 +1,14 @@
 """add, incr and decr, including the fixed-window counter pattern and its expiry edge cases."""
 
 import math
+import threading
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tests.conformance.backends import Backend
 from tests.conformance.conftest import FakeClock
 
 # ---------------------------------------------------------------------------
@@ -21,6 +25,40 @@ def test_add_present_returns_false_and_keeps_value(cache: Any) -> None:
     cache.set('k', 1)
     assert cache.add('k', 2) is False
     assert cache.get('k') == 1
+
+
+@pytest.mark.diverges(
+    backend='oxide',
+    ref='D-069',
+    reason='a large add on a live key answers False without waiting for the write lock',
+    raises=AssertionError,
+)
+def test_a_large_add_on_a_live_key_waits_behind_a_held_transaction(
+    make_cache: Callable[..., Any], cache_dir: Path, backend: Backend
+) -> None:
+    big = b'x' * (1 << 18)  # A value file on every backend.
+    cache = make_cache(cache_dir, timeout=0.2)
+    cache.set('k', big)
+    holding, done = threading.Event(), threading.Event()
+
+    def hold() -> None:
+        with backend.hold_write_transaction(cache):
+            holding.set()
+            done.wait(10)
+
+    holder = threading.Thread(target=hold)
+    holder.start()
+    try:
+        assert holding.wait(10)
+        try:
+            outcome: object = cache.add('k', big + b'y')
+        except backend.timeout_error:
+            outcome = 'timeout'
+    finally:
+        done.set()
+        holder.join()
+        cache.close()
+    assert outcome == 'timeout'
 
 
 def test_add_with_expire(cache: Any, fake_clock: FakeClock) -> None:

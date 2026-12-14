@@ -110,10 +110,33 @@ def test_a_stalled_remove_under_a_delete_holds_up_nobody(cache: diskcache_oxide.
     assert not list((tmp_path / 'cache').rglob('*.val'))
 
 
-def test_a_stalled_discard_under_an_add_that_finds_its_key_holds_up_nobody(cache: diskcache_oxide.Cache) -> None:
-    cache.set('k', BIG)
-    stalled('remove', lambda: cache.add('k', BIG))
-    assert cache.get('k') == BIG
+def test_a_stalled_discard_under_an_add_that_timed_out_holds_up_nobody(tmp_path: Path) -> None:
+    # An `add` that finds its key writes no file (plan 37, decision 4), so the discard is reached by one that wrote its
+    # file and then timed out behind another thread's transaction: Astra's second case.
+    with diskcache_oxide.Cache(str(tmp_path / 'cache'), timeout=0.05) as cache:
+        holding = threading.Event()
+        done = threading.Event()
+
+        def hold() -> None:
+            with cache.transact():
+                cache.set('held', 1)
+                holding.set()
+                done.wait(10)
+
+        holder = threading.Thread(target=hold)
+        holder.start()
+        holding.wait()
+
+        def add() -> None:
+            with pytest.raises(diskcache_oxide.Timeout):
+                cache.add('k', BIG)
+
+        try:
+            stalled('remove', add)
+        finally:
+            done.set()
+            holder.join()
+        assert not list((tmp_path / 'cache').rglob('*.tmp'))
 
 
 def test_a_stalled_open_under_a_get_holds_up_nobody(cache: diskcache_oxide.Cache) -> None:

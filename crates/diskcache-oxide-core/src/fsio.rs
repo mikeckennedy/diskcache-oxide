@@ -140,7 +140,7 @@ pub fn create_new(path: &Path) -> io::Result<File> {
 }
 
 /// Renames `from` to `to`. Windows: retried briefly past a sharing violation (a sweep's `rmdir`
-/// attempt on the directory), as [`crate::os_error::retry_sharing_violations`] does.
+/// attempt on the directory), as `os_error::retry_sharing_violations` does.
 pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     released(Call::Rename, || crate::os_error::retry_sharing_violations(|| std::fs::rename(from, to)))
 }

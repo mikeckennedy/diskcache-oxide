@@ -1377,17 +1377,8 @@ impl Store {
         if let Some(result) = self.on_pinned(|pinned| read(pinned.conn.conn())) {
             return result.map(|value| (value, None));
         }
-        // Fast path: one attempt with no busy wait, no deadline and no clock read. WAL readers almost
-        // never meet a lock; if this one does (or the pool is full), fall through to the full loop.
-        // That includes the lease: a new connection reads the schema when its settings are applied.
-        if GATE.own_depth() == 0
-            && let Some(_permit) = self.slots.try_acquire(self.max_connections.load(Ordering::Acquire))
-            && let Some(gate) = GATE.try_enter_shared()
-        {
-            match self.lease(&gate, timeout).and_then(|lease| read(lease.conn())) {
-                Err(Error::Timeout { .. }) => {}
-                done => return done.map(|value| (value, None)),
-            }
+        if let Some(done) = self.read_now(timeout, &mut read) {
+            return done.map(|value| (value, None));
         }
         let mut taken = None;
         let value = lockwait::retry(timeout, |deadline| {
@@ -1398,6 +1389,36 @@ impl Store {
             read(lease.conn())
         })?;
         Ok((value, taken))
+    }
+
+    /// A read that waits for nothing: on this thread's held transaction if it has one, else one
+    /// attempt on [`Store::read`]'s fast path. `None` when that can't answer at once (a pending fork,
+    /// a full pool, a lock, or a level this thread already holds), with no timeout counted anywhere:
+    /// for a caller that only wants to know whether it can skip work (plan 37, decision 4).
+    /// `timeout` is only for opening a new connection, as on the fast path.
+    pub(crate) fn try_read<T>(
+        &self,
+        timeout: Duration,
+        mut read: impl FnMut(&Connection) -> Result<T>,
+    ) -> Option<Result<T>> {
+        self.on_pinned(|pinned| read(pinned.conn.conn())).or_else(|| self.read_now(timeout, &mut read))
+    }
+
+    /// The fast path: one attempt with no busy wait, no deadline and no clock read. WAL readers
+    /// almost never meet a lock; if this one does (or the pool is full, or a fork is pending), `None`,
+    /// and [`Store::read`] goes on to its full loop. That includes the lease: a new connection reads
+    /// the schema when its settings are applied.
+    #[inline]
+    fn read_now<T>(&self, timeout: Duration, read: &mut impl FnMut(&Connection) -> Result<T>) -> Option<Result<T>> {
+        if GATE.own_depth() != 0 {
+            return None;
+        }
+        let _permit = self.slots.try_acquire(self.max_connections.load(Ordering::Acquire))?;
+        let gate = GATE.try_enter_shared()?;
+        match self.lease(&gate, timeout).and_then(|lease| read(lease.conn())) {
+            Err(Error::Timeout { .. }) => None,
+            done => Some(done),
+        }
     }
 
     /// Runs `write` inside one `BEGIN IMMEDIATE` transaction and commits it. Like [`Store::read`],
@@ -3635,6 +3656,42 @@ mod tests {
         fork_thread.join().unwrap();
         assert!(forked.load(Ordering::Acquire));
         assert_eq!(count(&store), 1, "committed");
+    }
+
+    #[test]
+    fn a_read_that_waits_for_nothing_answers_or_steps_aside_uncounted() {
+        let _forks = crate::testutil::one_global_fork_at_a_time();
+        let tmp = TempDir::new("store-try-read");
+        let store = Arc::new(Store::open(&options(tmp.path())).unwrap());
+        put(&store, "live", b"v");
+        assert_eq!(store.contains_now(T, "live", 0.0), Some(true));
+        assert_eq!(store.contains_now(T, "missing", 0.0), Some(false));
+        // Behind another thread's held transaction it reads the committed rows; on its own, it sees
+        // the transaction's uncommitted writes.
+        let held = store.begin_hold(T).unwrap();
+        assert!(store.delete(T, "live", 0.0).unwrap());
+        assert_eq!(store.contains_now(T, "live", 0.0), Some(false), "its own uncommitted delete");
+        let other = Arc::clone(&store);
+        let seen = std::thread::spawn(move || other.contains_now(T, "live", 0.0)).join().unwrap();
+        assert_eq!(seen, Some(true), "another thread reads the committed row");
+        held.finish(false).unwrap();
+        // Behind a pending fork: `None` at once, and no fork timeout counted.
+        let before = GATE.stats().fork_timeouts;
+        gate::begin_fork();
+        let other = Arc::clone(&store);
+        let (seen, took) = std::thread::spawn(move || {
+            let start = Instant::now();
+            (other.contains_now(T, "live", 0.0), start.elapsed())
+        })
+        .join()
+        .unwrap();
+        gate::end_fork_parent();
+        assert_eq!(seen, None);
+        if !cfg!(miri) {
+            assert!(took < Duration::from_millis(500), "waited {took:?} behind the fork");
+        }
+        assert_eq!(GATE.stats().fork_timeouts, before, "a read that asked to wait for nothing counted a timeout");
+        assert_eq!(store.contains_now(T, "live", 0.0), Some(true));
     }
 
     #[test]

@@ -38,6 +38,14 @@ pub enum Value<'a> {
 }
 
 impl Value<'_> {
+    /// Whether storing this value writes a value file: the one test [`Store::set`] and the rest use,
+    /// and the Python layer too, to release the interpreter once around a write that will make one
+    /// (plan 37), so the two can't disagree.
+    #[must_use]
+    pub fn spills(&self) -> bool {
+        matches!(self, Value::Bytes { data, .. } | Value::Packed { data, .. } if data.len() >= spill::THRESHOLD)
+    }
+
     fn mode(&self) -> i64 {
         match self {
             Value::Bytes { mode, .. } | Value::Packed { mode, .. } => *mode,
@@ -431,13 +439,15 @@ impl Store {
     /// Whether `key` is live at `now`.
     pub fn contains<'k>(&self, timeout: Duration, key: impl Into<Key<'k>>, now: f64) -> Result<bool> {
         let key = key.into();
-        self.read(timeout, |conn| {
-            conn.prepare_cached(
-                "SELECT 1 FROM cache WHERE key_type = ?1 AND key = ?2 AND (expire_time IS NULL OR expire_time > ?3)",
-            )
-            .and_then(|mut stmt| stmt.exists((key.key_type(), key, now)))
-            .map_err(|e| Error::from_sqlite(e, timeout))
-        })
+        self.read(timeout, |conn| live_in(conn, key, now, timeout))
+    }
+
+    /// [`Store::contains`] if it can answer without waiting for anything (`Store::try_read`: this
+    /// thread's held transaction, or one attempt on the fast path): `None` if it can't, or if the
+    /// read failed. A large `add` asks this before it writes a file.
+    pub fn contains_now<'k>(&self, timeout: Duration, key: impl Into<Key<'k>>, now: f64) -> Option<bool> {
+        let key = key.into();
+        self.try_read(timeout, |conn| live_in(conn, key, now, timeout)).and_then(Result::ok)
     }
 
     /// Stores `value` under `key`, untagged, then culls. Always returns `Ok(true)` on success, like
@@ -592,11 +602,12 @@ impl Store {
 
     /// Writes a value file for a large inline value, before any lock or connection is taken.
     fn spill_if_large(&self, value: Value<'_>) -> Result<Option<PendingFile>> {
+        if !value.spills() {
+            return Ok(None);
+        }
         match value {
-            Value::Bytes { data, .. } if data.len() >= spill::THRESHOLD => {
-                PendingFile::write(self.directory(), data).map(Some)
-            }
-            Value::Packed { mode, data, level } if data.len() >= spill::THRESHOLD => {
+            Value::Bytes { data, .. } => PendingFile::write(self.directory(), data).map(Some),
+            Value::Packed { mode, data, level } => {
                 // A mode that has no compressed form is stored as it is.
                 match schema::packed(mode) {
                     Some(_) => PendingFile::write_packed(self.directory(), data, level).map(Some),
@@ -820,6 +831,15 @@ impl Store {
 
 /// The stored row for `key` (live or not) as `incr` needs it, or `None` if there is none.
 const INCR_SQL: &str = "SELECT id, mode, value, expire_time FROM cache WHERE key_type = ?1 AND key = ?2";
+
+/// Whether `key` has a row live at `now`.
+fn live_in(conn: &Connection, key: Key<'_>, now: f64, timeout: Duration) -> Result<bool> {
+    conn.prepare_cached(
+        "SELECT 1 FROM cache WHERE key_type = ?1 AND key = ?2 AND (expire_time IS NULL OR expire_time > ?3)",
+    )
+    .and_then(|mut stmt| stmt.exists((key.key_type(), key, now)))
+    .map_err(|e| Error::from_sqlite(e, timeout))
+}
 
 fn incr_row(tx: &Connection, key: Key<'_>, timeout: Duration) -> Result<Option<IncrRow>> {
     tx.prepare_cached(INCR_SQL)

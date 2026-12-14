@@ -475,7 +475,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -1134,6 +1134,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>The value’s own bytes</td>
 <td>A zstd frame when a stream shrinks by a fifth (or any large value, by opt-in); its reader doesn’t seek</td>
 </tr>
+<tr class="even">
+<td>D-069</td>
+<td>A large <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> on a key that’s there, behind another transaction</td>
+<td>Waits for the write lock, then <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a></td>
+<td><code>False</code> at once, no file written</td>
+</tr>
 </tbody>
 </table>
 </section>
@@ -1258,6 +1264,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>D-066:</strong> <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a> and <code>get(key, read=True)</code> return a <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> for every <code>bytes</code> value, wherever it’s stored, and raise <code>TypeError</code> for any other type. diskcache returns a file handle only when the value happens to live in a file and the value itself otherwise (<a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/upstream/README.md">bug 20</a>), so the caller can’t know what it will get. A <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> is a stream, not a file: no <code>name</code>, no <code>fileno()</code>, and iterating it yields 1 MiB chunks. It keeps the version it opened, and is the one thing that holds a file open after <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a>.</li>
 <li><strong>D-067:</strong> a source is read with nothing held, then committed in one step. So <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> counts from the commit, a slow source holds up nobody, a <code>retry=True</code> call reads its source once, and <code>read=True</code> inside this thread’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> raises <code>RuntimeError</code>: diskcache reads the source there with the write lock held for as long as it takes.</li>
 <li><strong>D-068:</strong> a value stored from a source is compressed with zstd in its file, at the cache’s <a href="../reference/Cache.compress.html#diskcache_oxide.Cache.compress" class="gdls-link gdls-code">compress</a> level (3 by default), unless its first MiB doesn’t shrink by a fifth. Values passed whole compress only with <code>compress_all=True</code> or <code>compress=</code> on the call. Every read returns what was stored; a reader over a compressed value reads forwards only, and <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> counts bytes on disk. Releases before 0.6.10 raise <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> on a compressed value and leave it alone.</li>
+<li><strong>D-069:</strong> an <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> whose value is 64 KiB or more first checks, without waiting, whether the key is there. If it is, the <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> returns <code>False</code> at once and writes nothing, even while another thread or process holds a write transaction, where diskcache waits for the lock and raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. A smaller or streamed <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> still waits.</li>
 <li><strong>D-025:</strong> <code>iter(cache)</code> and <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> return a native iterator, not a generator. Two threads calling <code>next()</code> on the same one at once get <code>ValueError</code> at once, as with a shared generator.</li>
 </ul>
 <section id="fanoutcache-d-032-to-d-040" class="level2">

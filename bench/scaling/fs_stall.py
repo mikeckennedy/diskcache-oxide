@@ -13,8 +13,10 @@ the delays injected through `_core._set_io_delay_for_tests`:
 2. **add behind a held transaction.** A large `add` of a missing key: its create stalls, then it waits out its
    timeout behind another thread's `transact()`, then its discard stalls (3.36 s before plan 37).
 
-Each case prints the slowest of `--rounds` rounds. After plan 37 case 1 should be about one stall, and case 2 about
-one stall plus the timeout plus the discard (the discard is this call's own work, released, not another thread's).
+Each case prints the slowest of `--rounds` rounds, and case 1 also the same `set` with nothing beside it. A call pays
+for its own stalled calls (a fresh cache's first `set` makes two creates, its value directory and its file), and after
+plan 37 never for another thread's, so the two numbers match. Case 2 is its own creates, its timeout and its own
+discard.
 """
 
 from __future__ import annotations
@@ -35,6 +37,21 @@ def delays(stall: float, *calls: str) -> None:
 
     for call in ('create', 'rename', 'open', 'stat', 'touch', 'remove', 'close'):
         _core._set_io_delay_for_tests(call, stall if call in calls else 0.0)
+
+
+def set_alone(directory: Path, stall: float, timeout: float) -> float:
+    """Case 1's `set` with nothing beside it: what its own stalled calls cost (on a fresh cache, two creates: the
+    value directory and the file)."""
+    from diskcache_oxide import Cache
+
+    with Cache(str(directory), timeout=timeout) as cache:
+        delays(stall, 'create', 'remove')
+        try:
+            started = time.perf_counter()
+            cache.set('k', BIG)
+            return time.perf_counter() - started
+        finally:
+            delays(0.0)
 
 
 def set_beside_unlink(directory: Path, stall: float, timeout: float, fork: bool) -> float:
@@ -122,12 +139,13 @@ def main() -> None:
     gil = 'GIL' if sys._is_gil_enabled() else 'free-threaded'
     print(f'Python {sys.version.split()[0]} ({gil}), stall {args.stall} s, timeout {args.timeout} s')
     with tempfile.TemporaryDirectory() as tmp:
+        alone = max(set_alone(Path(tmp) / f'z{i}', args.stall, args.timeout) for i in range(args.rounds))
         one = max(
             set_beside_unlink(Path(tmp) / f'a{i}', args.stall, args.timeout, args.fork) for i in range(args.rounds)
         )
         two = max(add_behind_transaction(Path(tmp) / f'b{i}', args.stall, args.timeout) for i in range(args.rounds))
     fork = ', with a fork' if args.fork else ''
-    print(f'1. set beside an unlink{fork}: slowest {one:.3f} s (one stall is {args.stall} s)')
+    print(f'1. set beside an unlink{fork}: slowest {one:.3f} s; the same set alone {alone:.3f} s')
     print(f'2. add behind a held transaction: slowest {two:.3f} s')
 
 
