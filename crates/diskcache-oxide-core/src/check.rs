@@ -38,6 +38,10 @@ use crate::spill;
 use crate::store::Store;
 use crate::{Error, Result};
 
+/// How long `check` waits for a store's queued unlinks before it reports a file no row names (plan
+/// 37): the deleter's one unlink in hand, on a volume that stalls.
+const CHECK_DELETES_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
 /// Rows per page when walking the spilled rows.
 const PAGE: i64 = 512;
 
@@ -288,6 +292,8 @@ impl Store {
         let Ok(entries) = std::fs::read_dir(&directory) else { return Ok(()) };
         let mut names: Vec<_> = entries.filter_map(std::result::Result::ok).collect();
         names.sort_by_key(std::fs::DirEntry::file_name);
+        // One wait for the store's queued unlinks for the whole scan, however many candidates.
+        let deletes_by = std::time::Instant::now() + CHECK_DELETES_WAIT;
         for entry in names {
             let name = entry.file_name();
             let Some(name) = name.to_str() else { continue };
@@ -295,7 +301,7 @@ impl Store {
             let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
             if meta.is_dir() {
                 if spill::is_hex(name, 2) {
-                    self.check_value_dir(&path, name, fix, timeout, &old, found)?;
+                    self.check_value_dir(&path, name, fix, (timeout, deletes_by), &old, found)?;
                 }
                 // Anything else is someone else's: a FanoutCache's shards are their own stores.
                 continue;
@@ -313,7 +319,7 @@ impl Store {
         dir: &Path,
         dir_name: &str,
         fix: bool,
-        timeout: Duration,
+        (timeout, deletes_by): (Duration, std::time::Instant),
         old: &impl Fn(&Path) -> bool,
         found: &mut Vec<Finding>,
     ) -> Result<()> {
@@ -335,8 +341,10 @@ impl Store {
             if named.is_some() {
                 continue;
             }
-            // A delete's unlink follows its commit (and a batch's runs detached), so a file no row
-            // names may be one being removed right now: report only one still there afterwards.
+            // A delete's unlink follows its commit, on the deleter (plan 37), so a file no row names
+            // may be one queued for removal: let this store's queued unlinks finish, then report only
+            // one still there.
+            self.settle_deletes(deletes_by);
             if std::fs::symlink_metadata(&path).is_err() {
                 continue;
             }

@@ -83,14 +83,31 @@ def test_a_stalled_create_under_a_set_holds_up_nobody(cache: diskcache_oxide.Cac
     stalled('create', lambda: cache.set('k', BIG))
 
 
-def test_a_stalled_remove_under_an_overwrite_holds_up_nobody(cache: diskcache_oxide.Cache) -> None:
-    cache.set('k', BIG)
-    stalled('remove', lambda: cache.set('k', BIG + b'y'))
+def queued(work: Callable[[], object]) -> None:
+    """A call whose stalled unlink is the deleter's (plan 37): it returns before the stall, and waiting for the
+    deleter, which unlinks what's queued itself, released, holds up nobody either."""
+    _core._set_io_delay_for_tests('remove', STALL)
+    try:
+        took, gap = longest_gap_while(work)
+        assert took < LONGEST_GAP, f'the call waited {took:.3f} s for its own unlink'
+        assert gap < LONGEST_GAP, f'the main thread waited {gap:.3f} s'
+        waited, gap = longest_gap_while(lambda: _core._wait_for_deletes(10))
+        assert gap < LONGEST_GAP, f'the main thread waited {gap:.3f} s while the deleter was waited for'
+    finally:
+        _core._set_io_delay_for_tests('remove', 0)
 
 
-def test_a_stalled_remove_under_a_delete_holds_up_nobody(cache: diskcache_oxide.Cache) -> None:
+def test_a_stalled_remove_under_an_overwrite_holds_up_nobody(cache: diskcache_oxide.Cache, tmp_path: Path) -> None:
     cache.set('k', BIG)
-    stalled('remove', lambda: cache.delete('k'))
+    [old] = (tmp_path / 'cache').rglob('*.val')
+    queued(lambda: cache.set('k', BIG + b'y'))
+    assert not old.exists()
+
+
+def test_a_stalled_remove_under_a_delete_holds_up_nobody(cache: diskcache_oxide.Cache, tmp_path: Path) -> None:
+    cache.set('k', BIG)
+    queued(lambda: cache.delete('k'))
+    assert not list((tmp_path / 'cache').rglob('*.val'))
 
 
 def test_a_stalled_discard_under_an_add_that_finds_its_key_holds_up_nobody(cache: diskcache_oxide.Cache) -> None:

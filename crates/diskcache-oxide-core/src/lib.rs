@@ -13,6 +13,7 @@ pub mod background;
 pub mod check;
 pub mod cleanup;
 pub mod compress;
+pub mod deleter;
 mod error;
 pub mod fanout;
 pub mod fsio;

@@ -196,9 +196,10 @@ pub struct Store {
     deferred_releases: AtomicUsize,
     /// Background maintenance's state on this store (plan 28): the turns in flight and the claims.
     upkeep: crate::background::Upkeep,
-    /// Value files an unlink couldn't remove, even after retrying a Windows sharing violation (plan 25,
-    /// R-M7): each is left with no row, outside the totals, until `check(fix=True)`.
-    left_files: AtomicU64,
+    /// This store's unlinks: the deleter's tickets, and the value files an unlink couldn't remove,
+    /// even after retrying a Windows sharing violation (plan 25, R-M7), each left with no row, outside
+    /// the totals, until `check(fix=True)` (plan 37, `crate::deleter`).
+    deletes: Arc<crate::deleter::Deletes>,
     /// Cached copies of the persisted settings.
     limits: CachedLimits,
     /// A write transaction held across calls (`transact()`): its owner thread's operations run on
@@ -308,6 +309,10 @@ impl BackgroundTurn<'_> {
 #[derive(Debug)]
 #[must_use = "a retiring release waits for background turns, or says why it doesn't"]
 pub(crate) struct Retirement<'a>(Option<&'a Store>);
+
+/// The least a retiring release waits for the store's queued unlinks (plan 37), whatever is left of
+/// its budget: enough for the deleter's one unlink in hand on a healthy volume.
+pub(crate) const RELEASE_DELETES_FLOOR: Duration = Duration::from_millis(100);
 
 impl Retirement<'_> {
     /// Waits, with no gate level held, until `deadline` (but at least [`TURN_DRAIN_FLOOR`]) for
@@ -765,7 +770,7 @@ impl Store {
             handles: AtomicIsize::new(1),
             deferred_releases: AtomicUsize::new(0),
             upkeep: Self::new_upkeep(&gate, &stores, options.maintenance),
-            left_files: AtomicU64::new(0),
+            deletes: Arc::default(),
             limits: CachedLimits::new(limits),
             pinned: Mutex::new(PinnedSlot::Empty),
             pinned_active: AtomicBool::new(false),
@@ -1125,6 +1130,9 @@ impl Store {
                 let retirement = self.release_under(&gate);
                 drop(gate);
                 if retirement.wait_for_turns(deadline) {
+                    // The last handle: its files go before `close()` returns (plan 37), so a caller
+                    // that removes the directory next doesn't race the deleter.
+                    self.settle_deletes(deadline.max(Instant::now() + RELEASE_DELETES_FLOOR));
                     self.sweep_value_dirs(spill::SWEEP_MIN_AGE);
                 }
             }
@@ -1459,11 +1467,11 @@ impl Store {
     }
 
     /// Unlinks value files, by their path relative to the cache directory. One already gone is fine.
-    /// Always with the interpreter released, in one release for the batch ([`crate::fsio`]): an unlink
-    /// can stall in the kernel for seconds on a busy volume, and made attached it stopped every
-    /// other thread in the process (plan 37). That replaced the old rule of a few files attached,
-    /// which saved a release per one-file `delete` (27 ms measured on a GIL build behind 4 spinning
-    /// threads); plan 37 step 4 measures what the release costs now.
+    /// Under Python, a caller's thread only queues them for the deleter ([`crate::deleter`]) and
+    /// returns: an unlink can stall in the kernel for seconds on a busy volume, so it must run with
+    /// the interpreter released, and winning the interpreter back after even a fast one cost a GIL
+    /// build 27 ms behind 4 spinning threads (plan 37). The maintenance thread, and the core's own
+    /// tests, unlink inline. [`Store::wait_for_deletes`] waits for them.
     /// A name that isn't one `spill` writes (a damaged row) unlinks nothing ([`spill::value_path`]).
     ///
     /// Windows: another program holding a file for a moment (antivirus, the indexer, a backup) makes
@@ -1476,37 +1484,28 @@ impl Store {
         if paths.is_empty() {
             return;
         }
-        let left = crate::fsio::batch(|| {
-            let mut blocked = Vec::new();
-            let mut left = 0usize;
-            let all: Vec<&Path> = paths.iter().map(PathBuf::as_path).collect();
-            for (path, e) in crate::fsio::remove_files(&all) {
-                if crate::os_error::is_sharing_violation(&e) {
-                    blocked.push(path);
-                } else if e.kind() != std::io::ErrorKind::NotFound {
-                    left += 1;
-                }
-            }
-            // One budget for the whole batch: a `clear()` over many held files waits about 50 ms, not
-            // 50 ms for each.
-            if !blocked.is_empty() {
-                for (_, e) in
-                    crate::os_error::retry_sharing_violations_each(&blocked, |path| crate::fsio::remove_file(path))
-                {
-                    if e.kind() != std::io::ErrorKind::NotFound {
-                        left += 1;
-                    }
-                }
-            }
-            left
-        });
-        for _ in 0..left {
-            self.count_left_file();
-        }
+        crate::deleter::unlink(paths, &self.deletes);
     }
 
-    fn count_left_file(&self) {
-        self.left_files.fetch_add(1, Ordering::Relaxed);
+    /// This store's unlinks (plan 37): the deleter's tickets and the files left.
+    pub(crate) fn deletes(&self) -> &crate::deleter::Deletes {
+        &self.deletes
+    }
+
+    /// Waits until the files this store's earlier calls unlinked are gone (or tried), up to
+    /// `deadline`, with the interpreter released. Must be called holding no gate level. Returns
+    /// whether they all were. On a thread with nothing queued for this store it returns at once.
+    pub fn wait_for_deletes(&self, deadline: Instant) -> bool {
+        self.deletes.settled() || crate::deleter::wait(&self.deletes, deadline)
+    }
+
+    /// [`Store::wait_for_deletes`] for a call that waits only when it can: never under a gate level
+    /// (a held transaction's included, whose deletes go at its commit anyway), where a pending fork
+    /// would wait on this wait and the stopped deleter on the fork.
+    pub(crate) fn settle_deletes(&self, deadline: Instant) {
+        if GATE.own_depth() == 0 {
+            let _ = self.wait_for_deletes(deadline);
+        }
     }
 
     /// How many value files this store's unlinks couldn't remove: on Windows, another program still
@@ -1514,7 +1513,7 @@ impl Store {
     /// left with no row until `check(fix=True)`.
     #[must_use]
     pub fn left_files(&self) -> u64 {
-        self.left_files.load(Ordering::Relaxed)
+        self.deletes.left()
     }
 
     /// The write path outside a held transaction, after step 0 of `Store::write_files`.

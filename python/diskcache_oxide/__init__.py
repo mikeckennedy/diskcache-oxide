@@ -44,9 +44,11 @@ re-exports them, so `diskcache_oxide.Timeout` is the public name and the one exc
 under. `NullCache`, the protocols and `Caches` are pure Python.
 """
 
+import atexit
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
+from diskcache_oxide import _core
 from diskcache_oxide._constants import ENOVAL, UNKNOWN
 from diskcache_oxide._core import (
     BUNDLED_SQLITE_VERSION,
@@ -78,6 +80,10 @@ from diskcache_oxide.recipes import Averager, BoundedSemaphore, Lock, RLock, bar
 
 if TYPE_CHECKING:
     from diskcache_oxide.djangocache import DjangoCache as DjangoCache
+
+# Value files a write replaced are unlinked by a background thread (plan 37); a clean exit gives it
+# up to a second to finish, so a process that ends normally leaves none behind.
+atexit.register(_core._wait_for_deletes, 1.0)
 
 
 def __getattr__(name: str) -> Any:

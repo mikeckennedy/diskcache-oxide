@@ -289,6 +289,19 @@ fn _set_io_delay_for_tests(call: &str, seconds: f64) -> PyResult<()> {
     Ok(())
 }
 
+/// Waits up to `seconds` for every value file this process queued for removal to be removed (plan
+/// 37's deleter), with the interpreter released, and returns whether the queue emptied. For tests
+/// that list value directories right after a delete, and for the package's `atexit`. Not part of
+/// the public API.
+#[pyfunction]
+fn _wait_for_deletes(py: Python<'_>, seconds: f64) -> PyResult<bool> {
+    if !seconds.is_finite() || seconds < 0.0 {
+        return Err(pyo3::exceptions::PyValueError::new_err("seconds must be zero or a positive number"));
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds.min(3600.0));
+    Ok(detach(py, || diskcache_oxide_core::deleter::wait_all(deadline)))
+}
+
 /// Test hook: lets `maintenance_interval` go below a second, so tests can watch maintenance run. Not
 /// part of the public API.
 #[pyfunction]
@@ -367,6 +380,10 @@ fn install_fork_barrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
     if registered.is_err() {
         // Let a later init try again.
         FORK_HOOKS_REGISTERED.store(false, Ordering::Release);
+    } else {
+        // Value files a caller's write replaced go to the deleter thread from here on (plan 37):
+        // only once the hooks that stop it for a fork are in place (or there is no fork).
+        diskcache_oxide_core::deleter::enable();
     }
     registered
 }
@@ -526,6 +543,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_gate_stats, m)?)?;
     m.add_function(wrap_pyfunction!(_set_maintenance_floor, m)?)?;
     m.add_function(wrap_pyfunction!(_set_io_delay_for_tests, m)?)?;
+    m.add_function(wrap_pyfunction!(_wait_for_deletes, m)?)?;
     m.add_function(wrap_pyfunction!(_fail_next_maintenance_turns, m)?)?;
     m.add_function(wrap_pyfunction!(_set_default_maintenance_interval, m)?)?;
     m.add_function(wrap_pyfunction!(_maintenance_totals, m)?)?;

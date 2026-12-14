@@ -134,8 +134,11 @@ fn release_all<S: Borrow<Arc<Store>>>(stores: &[S], gate: Option<SharedGuard<'_>
         Some(gate) => {
             let retired: Vec<_> = stores.iter().map(|store| store.borrow().release_under(&gate)).collect();
             drop(gate);
-            for retirement in retired {
-                let _ = retirement.wait_for_turns(deadline);
+            for (store, retirement) in stores.iter().zip(retired) {
+                if retirement.wait_for_turns(deadline) {
+                    // As a plain store's last close does (plan 37), under the same deadline.
+                    store.borrow().settle_deletes(deadline.max(Instant::now() + super::RELEASE_DELETES_FLOOR));
+                }
             }
         }
         None => stores.iter().for_each(|store| store.borrow().defer_release()),

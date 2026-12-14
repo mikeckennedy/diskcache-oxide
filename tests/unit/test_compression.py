@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pytest
-from diskcache_oxide import Cache, CorruptValueError, FanoutCache, NullCache
+from diskcache_oxide import Cache, CorruptValueError, FanoutCache, NullCache, _core
 
 from .test_streaming import MEMORY_PROBE
 
@@ -437,6 +437,7 @@ def test_expire_tag_and_overwrite_work_as_for_any_value(tmp_path: Path) -> None:
         assert cache.get('k', expire_time=True, tag=True) == (TEXT, 1060.0, 'group')
         [first] = value_files(tmp_path)
         cache.set('k', io.BytesIO(TEXT[::-1]), read=True)
+        _core._wait_for_deletes(5)  # the replaced file is the deleter's (plan 37)
         assert not first.exists()
         assert cache.get('k') == TEXT[::-1]
         cache.set('tagged', TEXT, tag='group', compress=3)
@@ -920,6 +921,7 @@ def test_a_damaged_frame_raises_and_stays_under_the_default_policy(tmp_path: Pat
         with pytest.raises(CorruptValueError):
             cache.pop('k')
         assert 'k' not in cache
+        _core._wait_for_deletes(5)  # its file is the deleter's (plan 37)
         assert not file.exists()
 
 

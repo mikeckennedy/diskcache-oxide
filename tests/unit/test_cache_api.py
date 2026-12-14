@@ -20,6 +20,7 @@ from diskcache_oxide import (
     ShardedCacheLike,
     StreamingCacheLike,
     TransactionalCacheLike,
+    _core,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -321,6 +322,8 @@ def test_held_maintenance_unlinks_value_files_only_once_it_commits(tmp_path: Pat
                     raise RuntimeError('abort')
         except RuntimeError:
             assert not commit
+        # The commit's unlinks are the deleter's (plan 37).
+        _core._wait_for_deletes(5)
         after = _value_files(tmp_path / 'c')
         if commit:
             assert after < before and len(before) - len(after) == removed

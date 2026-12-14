@@ -164,7 +164,7 @@ pub(crate) fn stop_for_fork() {
 const REAP_WAIT: Duration = Duration::from_millis(50);
 
 /// This thread's kernel task id, from `/proc/thread-self` (`PID/task/TID`), or 0 off Linux.
-fn os_tid() -> u64 {
+pub(crate) fn os_tid() -> u64 {
     std::fs::read_link("/proc/thread-self").ok().and_then(|link| link.file_name()?.to_str()?.parse().ok()).unwrap_or(0)
 }
 
@@ -175,7 +175,7 @@ fn os_tid() -> u64 {
 /// about 0.2% of joins in the gate's Linux container (2026-11-14, a C loop of `pthread_create`,
 /// `pthread_join` and a read of the count), more often under `AddressSanitizer`'s slowdown. Off Linux,
 /// with no tid, it returns at once.
-fn wait_until_reaped(tid: u64) {
+pub(crate) fn wait_until_reaped(tid: u64) {
     if tid == 0 {
         return;
     }

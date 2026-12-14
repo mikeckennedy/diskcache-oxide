@@ -132,6 +132,11 @@ pub fn released<T>(work: impl FnOnce() -> T) -> T {
     work()
 }
 
+/// Whether the calling thread is one the interpreter has never seen ([`mark_native_thread`]).
+pub(crate) fn is_native() -> bool {
+    NATIVE.with(Cell::get)
+}
+
 /// Whether the calling thread holds no interpreter right now: a thread the interpreter has never
 /// seen, or one inside a [`released`] scope. File I/O on a caller's thread happens only when this is
 /// true (plan 37, `crate::fsio`).
@@ -943,6 +948,8 @@ pub fn begin_fork() {
     // so CPython counts no thread of ours and never warns about forking a multi-threaded process
     // (plan 28).
     crate::background::worker::stop_for_fork();
+    // And the deleter's, for the same reason (plan 37): it waits for the one unlink in progress.
+    crate::deleter::stop_for_fork();
     // Before the claim, which is what sets this thread's `forking` flag.
     FORKING_PID.store(std::process::id(), Ordering::Release);
     let guard = GATE.begin_fork();
@@ -958,6 +965,7 @@ pub fn end_fork_parent() {
         guard.end_parent();
     }
     crate::background::worker::resume_after_fork(false);
+    crate::deleter::resume_after_fork(false);
 }
 
 /// The after-fork hook in the child: bumps the process generation, poisons the databases a write
@@ -971,8 +979,6 @@ pub fn end_fork_parent() {
 /// `resume_after_fork`, which may start the maintenance thread: its connections belong to the
 /// child and must not be counted.
 pub fn end_fork_child() {
-    // The forking thread forks attached, outside every released scope (plan 37).
-    debug_assert_eq!(RELEASED.with(Cell::get), 0, "forked inside a released scope");
     let pid = std::process::id();
     if CHILD_RESET_PID.swap(pid, Ordering::AcqRel) == pid {
         return;
@@ -987,6 +993,9 @@ pub fn end_fork_child() {
         // drop the parent's other threads from the count, and any claim one of them held.
         None => GATE.reset_in_unclaimed_child(),
     }
+    // The deleter's reset first: it only clears state, and a maintenance turn the next line may start
+    // must not wait on the parent's tickets.
+    crate::deleter::resume_after_fork(true);
     crate::background::worker::resume_after_fork(true);
 }
 
