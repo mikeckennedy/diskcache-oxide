@@ -167,12 +167,15 @@ lane_A() {
 # allowed-races.txt (a data race whose two #0 frames form a listed pair, neither of them ours; our
 # frames below, as SQLite's callers, are on every stack). Then the canary, a deliberate race in
 # sqlite_mutex's tests that TSan must report, or the lane can't see our races at all. Then the
-# sqlite_mutex tests again in release, where the debug owner tracking is gone. Core tests don't fork
-# (fork_timeout runs a subprocess), so no fork rule here. `color=never`: TSan's report printer
+# sqlite_mutex tests again in release, where the debug owner tracking is gone. `die_after_fork=0`, as
+# lane E has: the fork test binaries (`deleter_fork.rs`, `unhooked_fork_threads.rs`, plan 37) start
+# threads in a child forked from a threaded parent on purpose, which TSan otherwise kills outright
+# ("starting new threads after multi-threaded fork is not supported"); a report from such a child is
+# judged like any other. `color=never`: TSan's report printer
 # otherwise calls isatty(2) on every report, which with stderr in a log sets errno to ENOTTY on the
 # reporting thread, between a syscall's failure and std's read of errno; the first run's one test
 # failure (ENOTTY for EEXIST from a mkdir) was that.
-TSAN_OPTIONS_LANE='halt_on_error=0 exitcode=0 color=never allocator_may_return_null=1 second_deadlock_stack=1'
+TSAN_OPTIONS_LANE='halt_on_error=0 exitcode=0 color=never die_after_fork=0 allocator_may_return_null=1 second_deadlock_stack=1'
 TSAN_RACES=scripts/sanitize/tsan_races.py
 TSAN_ALLOWED=scripts/sanitize/allowed-races.txt
 
