@@ -29,7 +29,7 @@ Threaded throughput, every thread sharing one [Cache](../reference/Cache.md#disk
 Two things stand out:
 
 - **On GIL builds, diskcache collapses as threads are added and oxide doesn't.** At 99:1, diskcache drops from about 433k to 19k operations per second going from 1 to 8 threads; oxide stays flat around 710-720k. diskcache's per-thread connections end up fighting over the GIL and SQLite's locks.
-- **On free-threaded builds, oxide is faster at every thread count, but it doesn't scale yet.** At 1,000:1 throughput peaks at about 1.3M operations per second at 4 threads, 1.6× one thread, and falls back to about 0.9M at 8. That's what the free-threaded work below is for.
+- **On free-threaded builds, oxide is faster at every thread count, but on a Mac it only scales so far.** At 1,000:1 throughput peaks at about 1.3M operations per second at 4 threads, 1.6× one thread, and falls back to about 0.9M at 8. Linux keeps climbing; [Free-threaded scaling](#free-threaded-scaling) has those numbers and the reason.
 
 Run them yourself with `python -m bench.gate`. Numbers vary by machine; the ratios are what the gate enforces.
 
@@ -64,13 +64,14 @@ Two oversubscribed cases measure slower than before the SQLite mutex spin and th
 - **A [FanoutCache](../reference/FanoutCache.md#diskcache_oxide.FanoutCache) at `max_connections=32` with 8 threads, on macOS only:** 5-12% slower. The same case on Linux is 41-56% faster.
 
 
-# Next: free-threaded scaling
+# Free-threaded scaling
 
-Profiling a cached [get](../reference/Cache.get.md#diskcache_oxide.Cache.get) shows that about 60% of its time is one system call: SQLite taking its shared-memory read lock on the `-shm` file, under a process-wide mutex. It's the biggest single cost on every read, and it's also what keeps free-threaded throughput from scaling. The free-threaded phase, next on the [roadmap](roadmap.md#next), goes after it, along with:
+How far threads scale depends on the operating system, because of one thing SQLite does: every read takes and releases a lock on the shared-memory (`-shm`) file. That pair of calls is about 40% of a cached read on an M5 Max.
 
-- a per-process lock-caching layer under SQLite, or longer-lived read snapshots;
-- thread-affine connections;
-- cheaper reference counting on shared [Cache](../reference/Cache.md#diskcache_oxide.Cache) objects in free-threaded builds;
-- making threads that share one handle scale. [`FanoutCache`](fanoutcache.md) is built: it removes the multi-process ceiling (a plain [Cache](../reference/Cache.md#diskcache_oxide.Cache) falls past two processes even when they only read: the operating system serializes this same lock when several processes take it on one file, measured in `bench/results/read-sentinel-2026-11-24.md`) and lifts this read ceiling part of the way (1.7x a plain [Cache](../reference/Cache.md#diskcache_oxide.Cache) at 8 threads on 3.14t with hot keys, about 10% on GIL builds), and the shared per-handle path is still being worked on.
+- **On Linux, threads scale.** On an 8-CPU x86-64 host (3.14t, 1,000 reads to 1 write), a plain [Cache](../reference/Cache.md#diskcache_oxide.Cache) goes from 195k operations per second at 1 thread to 523k at 4 and 596k at 8, and a [`FanoutCache`](fanoutcache.md) from 198k to 601k and 766k (`bench/results/linux/htz-2026-11-24/threads-htz-kernel-3.14t.md`).
+- **On macOS, they gain up to about 4 threads and then fall back.** macOS serializes a process's file locks, so past a few threads even threads that each have a cache of their own slow down.
+- **Nothing in the library's own Python layer holds threads back.** A [get](../reference/Cache.get.md#diskcache_oxide.Cache.get) through a shared [Cache](../reference/Cache.md#diskcache_oxide.Cache) was compared with pure-Python controls, and what's left is CPython's cost of sharing any object between threads.
+
+Across processes the same lock is the limit: on a Mac a plain [Cache](../reference/Cache.md#diskcache_oxide.Cache) falls past two processes even when they only read, and on Linux it keeps climbing and bends past 4 (`bench/results/read-sentinel-2026-11-24.md`). [FanoutCache](../reference/FanoutCache.md#diskcache_oxide.FanoutCache) is the answer there. Keeping a connection inside a read transaction would let reads skip the lock. A prototype worked, but it was too complicated for what it gains, so it isn't planned.
 
 Past that, the [network server](roadmap.md) can go further still: as the only owner of its files, it can use SQLite's exclusive locking mode, which keeps that lock in ordinary memory. In a 2026-10-28 measurement with Python's own `sqlite3` module, reads dropped from 1.18 µs to 0.69 µs (a different harness from the gate above, so compare the two figures with each other, not with the gate's 0.84 µs).
