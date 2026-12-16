@@ -1044,11 +1044,13 @@ fn io_error(path: &Path, source: std::io::Error) -> Error {
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
 
-/// 128 random bits as 32 lowercase hex characters, from the OS's random source (`getrandom(2)` or
-/// `/dev/urandom` on Unix, `BCryptGenRandom` on Windows, where there's no `/dev/urandom`).
+/// 128 random bits as 32 lowercase hex characters, from the OS's random source: `getrandom(2)` on
+/// Linux (`/dev/urandom` where the kernel lacks it or seccomp blocks it), `CCRandomGenerateBytes` on
+/// macOS, `ProcessPrng` on Windows. macOS's is a generator inside the process, which reseeds in a
+/// forked child, so parent and child never draw the same names (`test_streaming_hard.py`).
 fn random_hex() -> Result<String> {
     let mut bytes = [0u8; 16];
-    getrandom::getrandom(&mut bytes)
+    getrandom::fill(&mut bytes)
         .map_err(|e| Error::Io { path: PathBuf::from("<OS random source>"), source: std::io::Error::from(e) })?;
     Ok(bytes
         .iter()

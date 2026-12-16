@@ -180,6 +180,36 @@ def test_a_fork_inside_a_source_leaves_the_parent_its_stream_and_the_child_a_wor
 # The harness's setproctitle runs a thread on macOS; the library's own threads stop for a fork (test_maintenance.py).
 @pytest.mark.filterwarnings(r'ignore:This process .* is multi-threaded:DeprecationWarning')
 @posix
+def test_forked_children_never_repeat_a_value_file_name(tmp_path: Path) -> None:
+    # macOS's random source is a generator inside the process (getrandom 0.4.4), whose state a fork
+    # copies: without a reseed every child would name its files as its parent and siblings do. Each
+    # process writes to a directory of its own, since in a shared one the create would skip a taken name.
+    def write_files(role: str) -> None:
+        with Cache(tmp_path / role) as cache:
+            for i in range(5):
+                cache.set(i, b'x' * (2 * THRESHOLD))
+
+    write_files('before')  # The generator has run before the fork.
+    for child in range(20):
+        pid = os.fork()
+        if pid == 0:
+            code = 1
+            try:
+                write_files(f'child{child}')
+                code = 0
+            finally:
+                os._exit(code)
+        _, status = os.waitpid(pid, 0)
+        assert os.waitstatus_to_exitcode(status) == 0
+    write_files('after')
+    names = [file.name for file in value_files(tmp_path)]
+    assert len(names) == 22 * 5
+    assert len(set(names)) == len(names)
+
+
+# The harness's setproctitle runs a thread on macOS; the library's own threads stop for a fork (test_maintenance.py).
+@pytest.mark.filterwarnings(r'ignore:This process .* is multi-threaded:DeprecationWarning')
+@posix
 def test_a_compressed_reader_opened_before_a_fork_is_refused_in_the_child(tmp_path: Path) -> None:
     data = value_of('compressed')
     with Cache(tmp_path / 'c') as cache:

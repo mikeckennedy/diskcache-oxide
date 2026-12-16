@@ -82,7 +82,7 @@ fn text(len: usize) -> Vec<u8> {
 
 fn random(len: usize) -> Vec<u8> {
     let mut out = vec![0u8; len];
-    getrandom::getrandom(&mut out).unwrap();
+    getrandom::fill(&mut out).unwrap();
     out
 }
 

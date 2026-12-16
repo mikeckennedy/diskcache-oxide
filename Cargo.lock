@@ -88,7 +88,7 @@ dependencies = [
 name = "diskcache-oxide-core"
 version = "0.6.10"
 dependencies = [
- "getrandom 0.2.17",
+ "getrandom 0.4.4",
  "libc",
  "rusqlite",
  "shuttle",
