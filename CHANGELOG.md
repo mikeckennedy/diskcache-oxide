@@ -4,7 +4,9 @@ All notable changes to diskcache-oxide are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
-This will be 0.6.10. No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html).
+## [0.6.10] - 2026-12-16
+
+No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html). 0.5.9 was tagged but never published to PyPI; its changes (the faster memoized call and the corrected multi-process explanation) are listed here.
 
 ### Added
 
@@ -191,7 +193,8 @@ The first release: diskcache's `Cache` API on a Rust engine and SQLite storage, 
 
 Development before this release, including the `0.1.0.dev` builds (`0.1.0.dev1` was yanked from PyPI), is in the git history. A `0.1.0` and a `0.1.1` were built and verified but never published: new tests found two bugs just before the first upload and a third (a size-limited cache evicting entries it had room for) just before the second, each fixed first, so `0.1.2` is the first release on PyPI. `0.1.1` ran in production at Talk Python in the meantime. The `0.0.1` on PyPI is a name placeholder with no code.
 
-[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.5.8...HEAD
+[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.10...HEAD
+[0.6.10]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.5.8...v0.6.10
 [0.5.8]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.7...v0.5.8
 [0.4.7]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.3.5...v0.4.6

@@ -3,11 +3,11 @@
 This changelog is generated automatically from [GitHub Releases](https://github.com/mikeckennedy/diskcache-oxide/releases).
 
 
-# v0.6.10 (unreleased)
+# v0.6.10
 
-[GitHub](https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md)
+*2026-12-16* · [GitHub](https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.10)
 
-This will be 0.6.10. No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises [ForeignValueError](reference/ForeignValueError.html#diskcache_oxide.ForeignValueError) for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html).
+No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises [ForeignValueError](reference/ForeignValueError.html#diskcache_oxide.ForeignValueError) for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html). 0.5.9 was tagged but never published to PyPI; its changes (the faster memoized call and the corrected multi-process explanation) are listed here.
 
 
 ### Added
