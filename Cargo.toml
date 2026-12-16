@@ -16,7 +16,9 @@ publish = false
 diskcache-oxide-core = { path = "crates/diskcache-oxide-core" }
 # The type registry's lock-free snapshot (plan 16): readers never take a lock, so a forked child can't inherit one held.
 arc-swap = "1.9.3"
-base64 = "0.22.1"
+# The JSON codec's nested `bytes`, on-disk format. No default features: 0.23's `simd-unsafe` adds engines of
+# unsafe SIMD code that the codec doesn't use (plan 38, decision 4).
+base64 = { version = "0.23.1", default-features = false, features = ["std"] }
 # Value-file names (spill.rs): the OS's random source on every platform, so no /dev/urandom path.
 getrandom = { version = "0.4.4", features = ["std"] }
 libc = "0.2.191"
