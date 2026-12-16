@@ -37,6 +37,7 @@ installs Great Docs into it), e.g.::
 from __future__ import annotations
 
 import ast
+import inspect
 import json
 import re
 import shutil
@@ -579,6 +580,44 @@ def _install_stub_twins() -> None:
     print(f'  llms-full.txt reads docstrings from _core.pyi for: {", ".join(swapped)}')
 
 
+def _name_django_timeout_default() -> None:
+    """Show Django's ``DEFAULT_TIMEOUT`` by name in the signatures ``llms-full.txt`` prints.
+
+    ``DjangoCache``'s ``timeout`` parameters default to Django's own sentinel, a bare ``object()``
+    the backend must compare by identity (Django passes that exact object), so the library can't
+    swap in one with a better repr. Printed as is it reads ``<object object at 0x...>``, an address
+    that changes on every build. This gives each method whose default *is* that object a
+    ``__signature__`` with a stand-in whose repr is ``DEFAULT_TIMEOUT``, as the source spells it.
+    Matched by identity, so no other ``object()`` default is relabeled. Only this process sees it.
+    """
+    try:
+        from diskcache_oxide.djangocache import DjangoCache
+        from django.core.cache.backends.base import DEFAULT_TIMEOUT
+    except ImportError:
+        print('  llms-full.txt: Django not installed, DjangoCache signatures left as they are')
+        return
+
+    class Named:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def __repr__(self) -> str:
+            return self.name
+
+    named = Named('DEFAULT_TIMEOUT')
+    renamed = []
+    for attr, func in vars(DjangoCache).items():
+        if not inspect.isfunction(func):
+            continue
+        sig = inspect.signature(func)
+        if not any(p.default is DEFAULT_TIMEOUT for p in sig.parameters.values()):
+            continue
+        params = [p.replace(default=named) if p.default is DEFAULT_TIMEOUT else p for p in sig.parameters.values()]
+        func.__signature__ = sig.replace(parameters=params)  # type: ignore[attr-defined]
+        renamed.append(attr)
+    print(f'  llms-full.txt names DEFAULT_TIMEOUT in DjangoCache: {", ".join(sorted(renamed))}')
+
+
 def is_overload_decorator(d: ast.expr) -> bool:
     return (isinstance(d, ast.Name) and d.id == 'overload') or (isinstance(d, ast.Attribute) and d.attr == 'overload')
 
@@ -789,6 +828,7 @@ def main() -> int:
 
     GriffeLoader.__init__ = _safe_init
     _install_stub_twins()
+    _name_django_timeout_default()
 
     # The version badge and the Changelog page come from this checkout, not from GitHub Releases.
     from great_docs.core import GreatDocs
