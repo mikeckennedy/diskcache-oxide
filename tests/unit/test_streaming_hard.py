@@ -134,6 +134,8 @@ def test_a_writer_killed_at_any_point_leaves_the_old_value_or_the_new(tmp_path: 
 # -- forks ----------------------------------------------------------------------------------------
 
 
+# The harness's setproctitle runs a thread on macOS; the library's own threads stop for a fork (test_maintenance.py).
+@pytest.mark.filterwarnings(r'ignore:This process .* is multi-threaded:DeprecationWarning')
 @posix
 @pytest.mark.parametrize('kind', KINDS)
 def test_a_fork_inside_a_source_leaves_the_parent_its_stream_and_the_child_a_working_cache(
@@ -175,6 +177,8 @@ def test_a_fork_inside_a_source_leaves_the_parent_its_stream_and_the_child_a_wor
         assert cache.check() == []
 
 
+# The harness's setproctitle runs a thread on macOS; the library's own threads stop for a fork (test_maintenance.py).
+@pytest.mark.filterwarnings(r'ignore:This process .* is multi-threaded:DeprecationWarning')
 @posix
 def test_a_compressed_reader_opened_before_a_fork_is_refused_in_the_child(tmp_path: Path) -> None:
     data = value_of('compressed')

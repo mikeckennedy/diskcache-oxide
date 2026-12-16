@@ -319,6 +319,8 @@ def test_threads_sharing_a_reader_each_get_their_own_pieces(tmp_path: Path) -> N
     assert set(pieces) == expected
 
 
+# The harness's setproctitle runs a thread on macOS; the library's own threads stop for a fork (test_maintenance.py).
+@pytest.mark.filterwarnings(r'ignore:This process .* is multi-threaded:DeprecationWarning')
 @pytest.mark.skipif(not hasattr(os, 'fork'), reason='needs fork()')
 def test_a_reader_opened_before_a_fork_is_refused_in_the_child(tmp_path: Path) -> None:
     data = os.urandom(2 * THRESHOLD)
