@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="A walk through examples/webapp: a FastAPI app on diskcache-oxide’s own API, with a durable registry for cache-aside fragments and memoized loads, plain caches for sessions and a work queue, tagged invalidation, rate limits, a job one worker claims, and Docker.">
 
-<title>The FastAPI example – diskcache-oxide | diskcache-oxide</title>
+<title>The FastAPI example | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -84,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -437,33 +440,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/example-apps/fastapi.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/example-apps/fastapi.html">
+<link rel="alternate" type="text/markdown" href="fastapi.md">
 
 
-  <link rel="alternate" type="text/markdown" href="fastapi.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/example-apps/fastapi.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="The FastAPI example – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="A walk through examples/webapp: a FastAPI app on diskcache-oxide’s own API, with a durable registry for cache-aside fragments and memoized loads, plain caches for sessions and a work queue, tagged invalidation, rate limits, a job one worker claims, and Docker.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/example-apps/fastapi.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="The FastAPI example – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="A walk through examples/webapp: a FastAPI app on diskcache-oxide’s own API, with a durable registry for cache-aside fragments and memoized loads, plain caches for sessions and a work queue, tagged invalidation, rate limits, a job one worker claims, and Docker.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="The FastAPI example | diskcache-oxide">
+<meta property="og:description" content="A walk through examples/webapp: a FastAPI app on diskcache-oxide’s own API, with a durable registry for cache-aside fragments and memoized loads, plain caches for sessions and a work queue, tagged invalidation, rate limits, a job one worker claims, and Docker.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="The FastAPI example | diskcache-oxide">
+<meta name="twitter:description" content="A walk through examples/webapp: a FastAPI app on diskcache-oxide’s own API, with a durable registry for cache-aside fragments and memoized loads, plain caches for sessions and a work queue, tagged invalidation, rate limits, a job one worker claims, and Docker.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -509,15 +513,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -624,7 +627,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <section id="the-files" class="level1">
 <h1>The files</h1>
 <ul>
-<li><code>app/caching.py</code>: every cache the app opens, and <code>memoized</code>, a <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> that follows the registry.</li>
+<li><code>app/caching.py</code>: every cache the app opens, and <code>memoized</code>, a <code>memoize</code> that follows the registry.</li>
 <li><code>app/main.py</code>: the app, built by <code>create_app()</code>: cache-aside fragments, invalidation, sessions, rate limits, the hourly claim, the error pages, the dashboard and the health check.</li>
 <li><code>app/jobs.py</code> and <code>app/worker.py</code>: the work queue and the background worker that drains it.</li>
 <li><code>app/cache_types.py</code>: the one type the app stores, registered so it never needs pickle.</li>
@@ -647,7 +650,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> AppCaches(registry, state(<span class="st">'sessions'</span>), state(<span class="st">'coordination'</span>), state(<span class="st">'jobs'</span>))</span></code></pre></div>
 <p>Rendered fragments (<code>pages</code>), the slow loader’s results (<code>data</code>) and the search rate limit’s counters (<code>rate_limits</code>) can all be rebuilt, so they’re in a <a href="../user-guide/caches.html"><code>Caches</code></a> registry with <code>durable=True</code>. An outage there, a lock that stays busy past <code>timeout=1.0</code> or a full disk, is a miss and a slower page, logged, never an error page. The 1 second timeout keeps a busy lock from holding a request for the default 60 seconds.</p>
-<p>Sessions, the job claim and lock, and the work queue are state, so they’re plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>s under <code>state/</code>, opened directly rather than through the registry. Not durable, so a write that fails raises; never evicted for size, so nothing is dropped to make room. The comment in the code says why they skip the registry: a registry hands out a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> when a cache can’t open, and on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> always wins and <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push()</a> stores nothing, which is fine for a page cache and wrong for a job claim or a queue. <a href="../recipes/web-workers.html#the-recommended-setup">Sharing a cache across web workers</a> is the recipe this follows.</p>
+<p>Sessions, the job claim and lock, and the work queue are state, so they’re plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>s under <code>state/</code>, opened directly rather than through the registry. Not durable, so a write that fails raises; never evicted for size, so nothing is dropped to make room. The comment in the code says why they skip the registry: a registry hands out a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> when a cache can’t open, and on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> <code>add()</code> always wins and <code>push()</code> stores nothing, which is fine for a page cache and wrong for a job claim or a queue. <a href="../recipes/web-workers.html#the-recommended-setup">Sharing a cache across web workers</a> is the recipe this follows.</p>
 <p><code>gunicorn.conf.py</code> loads <code>app.main:create_app()</code>, a factory, so each worker builds its own app and opens its own caches.</p>
 </section>
 <section id="cache-aside-for-fragments" class="level1">
@@ -664,7 +667,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="memoized-loads" class="level1">
 <h1>Memoized loads</h1>
-<p>The slow loads go through <code>memoized</code>, a wrapper around the cache’s <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>:</p>
+<p>The slow loads go through <code>memoized</code>, a wrapper around the cache’s <code>memoize</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>load_all <span class="op">=</span> memoized(registry, <span class="st">'data'</span>, expire<span class="op">=</span>FRAGMENT_TTL)(_load_all)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>load_episode <span class="op">=</span> memoized(registry, <span class="st">'data'</span>, expire<span class="op">=</span>FRAGMENT_TTL)(_load_episode)</span></code></pre></div>
 <p>Like <code>fragment</code>, <code>memoized</code> looks the cache up on every call, so it follows the registry’s switches (<a href="../user-guide/caches.html#memoize-on-a-registered-cache">memoize on a registered cache</a>). It also records each call as a hit or a miss for the request strip.</p>
@@ -686,7 +689,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        data.delete(data.memoize(expire<span class="op">=</span>FRAGMENT_TTL)(_load_all).__cache_key__())</span>
 <span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> Timeout, <span class="pp">OSError</span>:</span>
 <span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        log.warning(<span class="st">'could not invalidate episode </span><span class="sc">%s</span><span class="st">; its cached pages expire within </span><span class="sc">%s</span><span class="st"> s'</span>, number, FRAGMENT_TTL)</span></code></pre></div>
-<p><code>evict(tag)</code> removes every fragment with that tag (<a href="../recipes/invalidating-groups.html">invalidating groups</a>), and <a href="../reference/Memoized.html#diskcache_oxide.Memoized.__cache_key__" class="gdls-link gdls-code">__cache_key__</a> gives the memoized results’ keys so they can be deleted too. <a href="../reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="gdls-link gdls-code">evict</a> raises even on a durable cache, so the call is wrapped: if invalidation fails, the stale fragments still expire within ten minutes. The editor itself always reads the store, never the cache.</p>
+<p><code>evict(tag)</code> removes every fragment with that tag (<a href="../recipes/invalidating-groups.html">invalidating groups</a>), and <a href="../reference/Memoized.html#diskcache_oxide.Memoized.__cache_key__" class="gdls-link gdls-code">__cache_key__</a> gives the memoized results’ keys so they can be deleted too. <code>evict</code> raises even on a durable cache, so the call is wrapped: if invalidation fails, the stale fragments still expire within ten minutes. The editor itself always reads the store, never the cache.</p>
 </section>
 <section id="sessions" class="level1">
 <h1>Sessions</h1>
@@ -705,7 +708,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    cache.add(key, <span class="dv">0</span>, expire<span class="op">=</span>settings.rate_window <span class="op">*</span> <span class="dv">2</span>)</span>
 <span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    count <span class="op">=</span> cache.incr(key)</span>
 <span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> count <span class="op">&lt;=</span> limit, <span class="bu">max</span>(limit <span class="op">-</span> <span class="bu">int</span>(count), <span class="dv">0</span>)</span></code></pre></div>
-<p>A counter per client per minute, shared by every worker because <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> and <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> are atomic across processes (<a href="../recipes/rate-limiting.html">rate limiting</a>). Which cache holds the counters decides what an outage does. Search counts in the durable <code>rate_limits</code> cache, where a failed write is answered as success, so the limit fails open: a little extra searching during an outage is fine. Sign-in counts in the <code>coordination</code> state cache, where a failed write raises and the request gets a 503, so the limit fails closed and a password guesser never gets an unlimited window. <code>forwarded_allow_ips</code> in <code>gunicorn.conf.py</code> makes <code>request.client.host</code> the real client behind a proxy.</p>
+<p>A counter per client per minute, shared by every worker because <code>add</code> and <code>incr</code> are atomic across processes (<a href="../recipes/rate-limiting.html">rate limiting</a>). Which cache holds the counters decides what an outage does. Search counts in the durable <code>rate_limits</code> cache, where a failed write is answered as success, so the limit fails open: a little extra searching during an outage is fine. Sign-in counts in the <code>coordination</code> state cache, where a failed write raises and the request gets a 503, so the limit fails closed and a password guesser never gets an unlimited window. <code>forwarded_allow_ips</code> in <code>gunicorn.conf.py</code> makes <code>request.client.host</code> the real client behind a proxy.</p>
 </section>
 <section id="a-job-claimed-by-exactly-one-worker" class="level1">
 <h1>A job claimed by exactly one worker</h1>
@@ -713,11 +716,11 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <div class="sourceCode" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>won <span class="op">=</span> caches.coordination.add(</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f'claim:sitemap:</span><span class="sc">{</span>period<span class="sc">}</span><span class="ss">'</span>, {<span class="st">'pid'</span>: os.getpid(), <span class="st">'at'</span>: time.time()}, expire<span class="op">=</span>settings.claim_period <span class="op">*</span> <span class="dv">2</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p><a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> stores the claim only if no one has, so exactly one worker wins the period. If the winner can’t queue the job, it deletes the claim, so a later request queues it this period instead of nobody. A request uses a claim, which skips, rather than a lock, which waits.</p>
+<p><code>add</code> stores the claim only if no one has, so exactly one worker wins the period. If the winner can’t queue the job, it deletes the claim, so a later request queues it this period instead of nobody. A request uses a claim, which skips, rather than a lock, which waits.</p>
 </section>
 <section id="the-work-queue-and-the-worker" class="level1">
 <h1>The work queue and the worker</h1>
-<p><code>app/jobs.py</code> builds the queue from <a href="../recipes/work-queues.html">work queues</a> on the <code>jobs</code> state cache. <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push</a> adds a job; <code>take</code> pulls one and records it as running in the same transaction, so no crash can fall between the two:</p>
+<p><code>app/jobs.py</code> builds the queue from <a href="../recipes/work-queues.html">work queues</a> on the <code>jobs</code> state cache. <code>push</code> adds a job; <code>take</code> pulls one and records it as running in the same transaction, so no crash can fall between the two:</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> take(jobs: Cache, worker: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[<span class="bu">dict</span>]:</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> jobs.peek(prefix<span class="op">=</span>QUEUE) <span class="op">==</span> (<span class="va">None</span>, <span class="va">None</span>):</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
@@ -1187,28 +1190,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

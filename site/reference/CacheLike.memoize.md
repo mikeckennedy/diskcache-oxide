@@ -1,10 +1,10 @@
-## CacheLike.memoize()
+# CacheLike.memoize()
 
-
-A decorator caching a function's results in this cache (diskcache's [memoize](Cache.memoize.md#diskcache_oxide.Cache.memoize)).
-
+A decorator caching a function's results in this cache (diskcache's `memoize`).
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L202-L210)
 
 ``` python
 CacheLike.memoize(

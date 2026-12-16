@@ -1,10 +1,10 @@
-## FanoutCache.get()
+# FanoutCache.get()
 
-
-As [Cache.get](Cache.get.md#diskcache_oxide.Cache.get), on the key's shard.
-
+As [Cache.get](../reference/diskcache_oxide.Cache.get.md), on the key's shard.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1612-L1623)
 
 ``` python
 FanoutCache.get(
@@ -14,6 +14,6 @@ FanoutCache.get(
     read=False,
     expire_time=False,
     tag=False,
-    retry=False
+    retry=False,
 )
 ```

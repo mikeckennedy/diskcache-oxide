@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="What’s in the cache directory, the on-disk format, how memory and disk stay bounded, eviction policies, tags, and the write-ahead log and checkpoint().">
 
-<title>Storage and WAL – diskcache-oxide | diskcache-oxide</title>
+<title>Storage and WAL | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/storage-and-wal.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/storage-and-wal.html">
+<link rel="alternate" type="text/markdown" href="storage-and-wal.md">
 
 
-  <link rel="alternate" type="text/markdown" href="storage-and-wal.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/storage-and-wal.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Storage and WAL – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="What’s in the cache directory, the on-disk format, how memory and disk stay bounded, eviction policies, tags, and the write-ahead log and checkpoint().">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/storage-and-wal.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Storage and WAL – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="What’s in the cache directory, the on-disk format, how memory and disk stay bounded, eviction policies, tags, and the write-ahead log and checkpoint().">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Storage and WAL | diskcache-oxide">
+<meta property="og:description" content="What’s in the cache directory, the on-disk format, how memory and disk stay bounded, eviction policies, tags, and the write-ahead log and checkpoint().">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Storage and WAL | diskcache-oxide">
+<meta name="twitter:description" content="What’s in the cache directory, the on-disk format, how memory and disk stay bounded, eviction policies, tags, and the write-ahead log and checkpoint().">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -747,7 +750,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>A <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> directory holds a small manifest file, <code>diskcache-oxide-fanout</code>, and one numbered folder per shard (<code>000</code>, <code>001</code>, …), each laid out like the directory above.</p>
 <p>After an upgrade across a format change you may also find <code>diskcache-oxide-format-3/</code> (named for the format, not the release): the new release’s cache, laid out the same way, beside the old one. See below.</p>
 <p>The database file carries a format version (<code>PRAGMA user_version</code>), and a build never reads the entries of a database in another format or changes its contents: it reads only the format. During 0.x, a release that changes the format bumps the minor version and says so first in its changelog entry. Caches aren’t migrated: when a release meets a cache in another format, it opens a new one in the subdirectory <code>diskcache-oxide-format-N</code>, N being its own format, logs a warning, and leaves the old one exactly as it was. Once that subdirectory exists, every later open uses it. A <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> moves as a whole, never one shard.</p>
-<p>0.2.3 and later write format 3, which added tags and the eviction policy. A cache made by 0.1.2 is format 2, so 0.3.5 opens <code>diskcache-oxide-format-3</code> beside it (0.2.3 itself raises <a href="../reference/FormatMismatchError.html#diskcache_oxide.FormatMismatchError" class="gdls-link gdls-code">FormatMismatchError</a> instead). <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a> removes the old database and its value files once no 0.1.2 worker is left; it removes only what diskcache-oxide wrote, in an older format. See <a href="../recipes/upgrading.html">Upgrading across a format change</a>.</p>
+<p>0.2.3 and later write format 3, which added tags and the eviction policy. A cache made by 0.1.2 is format 2, so 0.3.5 opens <code>diskcache-oxide-format-3</code> beside it (0.2.3 itself raises <a href="../reference/FormatMismatchError.html#diskcache_oxide.FormatMismatchError" class="gdls-link gdls-code">FormatMismatchError</a> instead). <code>remove_old_formats()</code> removes the old database and its value files once no 0.1.2 worker is left; it removes only what diskcache-oxide wrote, in an older format. See <a href="../recipes/upgrading.html">Upgrading across a format change</a>.</p>
 </section>
 <section id="small-values-inline-large-values-in-files" class="level1">
 <h1>Small values inline, large values in files</h1>
@@ -755,32 +758,32 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>Under 64 KiB</strong> (after encoding), a value is stored in its database row. Reading it is one indexed lookup.</li>
 <li><strong>64 KiB or more</strong>, it’s written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file. A value stored from a source (<code>set(..., read=True)</code>) is compressed there with zstd when it shrinks, and any large value is with <code>compress_all=True</code>; see <a href="../user-guide/large-values.html">Large values</a>.</li>
 </ul>
-<p>Writing a large value never holds the database lock while the bytes go to disk: the value goes to a temporary file first, then inside a short transaction the file is renamed into place and the row updated. The old file is removed after the commit, by a thread of the library’s own rather than by the call that replaced it, so a <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> or an overwrite never waits on the filesystem (D-070): a directory listing can show the old file for a moment, and <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a>, <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> and interpreter exit wait for any still queued. File names are never reused.</p>
-<p>Large values live one folder deep, in up to 256 folders named by the first two characters of the file’s name (D-042). Deleting a value removes only its file. When the process closes its last handle on the cache, it sweeps those folders: a temp file that no writer has touched for an hour, left by a process killed mid-write, is removed, and a folder left empty goes too, skipping any touched in the last 30 seconds so a busy folder isn’t removed and re-created, all within 100 ms; a close that runs out of time leaves the rest to a later one. <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> runs the same sweep and removes the folders it emptied at once, once the files it queued are gone (it waits up to 100 ms for them; a folder still holding one is left for a later sweep). <a href="#background-maintenance">Background maintenance</a> runs the same sweep hourly, so a process that never closes its caches still has it done. So a cache never has more than 256 value folders, and none sits empty for long. A <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s shards skip the sweep at close and get the hourly one; each keeps at most 256 folders.</p>
-<p>A reader racing an overwrite always gets a whole value, old or new. If a value’s file really is gone (deleted by hand, or cut short by a crash, since value files aren’t fsynced), <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> returns the default and the orphaned row is cleaned up, so <code>in</code> and <code>len</code> don’t keep reporting an entry that can’t be read.</p>
+<p>Writing a large value never holds the database lock while the bytes go to disk: the value goes to a temporary file first, then inside a short transaction the file is renamed into place and the row updated. The old file is removed after the commit, by a thread of the library’s own rather than by the call that replaced it, so a <code>delete</code> or an overwrite never waits on the filesystem (D-070): a directory listing can show the old file for a moment, and <code>close()</code>, <code>clear()</code>, <code>check()</code> and interpreter exit wait for any still queued. File names are never reused.</p>
+<p>Large values live one folder deep, in up to 256 folders named by the first two characters of the file’s name (D-042). Deleting a value removes only its file. When the process closes its last handle on the cache, it sweeps those folders: a temp file that no writer has touched for an hour, left by a process killed mid-write, is removed, and a folder left empty goes too, skipping any touched in the last 30 seconds so a busy folder isn’t removed and re-created, all within 100 ms; a close that runs out of time leaves the rest to a later one. <code>clear()</code> runs the same sweep and removes the folders it emptied at once, once the files it queued are gone (it waits up to 100 ms for them; a folder still holding one is left for a later sweep). <a href="#background-maintenance">Background maintenance</a> runs the same sweep hourly, so a process that never closes its caches still has it done. So a cache never has more than 256 value folders, and none sits empty for long. A <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s shards skip the sweep at close and get the hourly one; each keeps at most 256 folders.</p>
+<p>A reader racing an overwrite always gets a whole value, old or new. If a value’s file really is gone (deleted by hand, or cut short by a crash, since value files aren’t fsynced), <code>get</code> returns the default and the orphaned row is cleaned up, so <code>in</code> and <code>len</code> don’t keep reporting an entry that can’t be read.</p>
 </section>
 <section id="size-limit-and-eviction" class="level1">
 <h1>Size limit and eviction</h1>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>cache <span class="op">=</span> Cache(<span class="st">'/var/cache/my-app'</span>, size_limit<span class="op">=</span><span class="dv">500</span> <span class="op">*</span> <span class="dv">1024</span> <span class="op">*</span> <span class="dv">1024</span>, cull_limit<span class="op">=</span><span class="dv">10</span>)</span></code></pre></div>
 <ul>
-<li><a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> is the cache’s disk budget in bytes: the database plus value files. The default is 1 GiB and the minimum is 1 MiB.</li>
-<li>When a <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> finds the cache over its limit, it evicts up to <a href="../reference/Cache.cull_limit.html#diskcache_oxide.Cache.cull_limit" class="gdls-link gdls-code">cull_limit</a> of the least recently stored entries (default 10). <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> evicts down to the limit on demand.</li>
-<li><a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> reports the current size.</li>
+<li><code>size_limit</code> is the cache’s disk budget in bytes: the database plus value files. The default is 1 GiB and the minimum is 1 MiB.</li>
+<li>When a <code>set()</code> finds the cache over its limit, it evicts up to <code>cull_limit</code> of the least recently stored entries (default 10). <code>cull()</code> evicts down to the limit on demand.</li>
+<li><code>volume()</code> reports the current size.</li>
 </ul>
-<p>Least-recently-stored eviction means a <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> never has to write anything, which keeps reads fast and lets any number of processes read in parallel. LRU and LFU aren’t supported, because they make every <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> a write: <code>'least-recently-used'</code> and <code>'least-frequently-used'</code> raise <code>ValueError</code> (D-022, and see the <a href="../user-guide/roadmap.html">roadmap</a>). The hit and miss counts from <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a> follow the same rule. They’re kept in memory, per process, and never written to the database.</p>
+<p>Least-recently-stored eviction means a <code>get</code> never has to write anything, which keeps reads fast and lets any number of processes read in parallel. LRU and LFU aren’t supported, because they make every <code>get</code> a write: <code>'least-recently-used'</code> and <code>'least-frequently-used'</code> raise <code>ValueError</code> (D-022, and see the <a href="../user-guide/roadmap.html">roadmap</a>). The hit and miss counts from <code>stats()</code> follow the same rule. They’re kept in memory, per process, and never written to the database.</p>
 <section id="eviction_policynone" class="level2">
 <h2 class="anchored" data-anchor-id="eviction_policynone"><code>eviction_policy='none'</code></h2>
 <p>Some entries mustn’t disappear just because the cache got full: a lock, a job claim, the items in a work queue. For a cache that holds those, turn eviction off:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>locks <span class="op">=</span> Cache(<span class="st">'/var/lib/my-app/state/coordination'</span>, eviction_policy<span class="op">=</span><span class="st">'none'</span>)</span></code></pre></div>
-<p>Under <code>'none'</code>, no write and no <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> evicts for size. Expired entries are still removed: each write sweeps up to <a href="../reference/Cache.cull_limit.html#diskcache_oxide.Cache.cull_limit" class="gdls-link gdls-code">cull_limit</a> of them, and background maintenance removes the rest, as an explicit <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> does (<a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> returns how many it removed). The cache can grow past <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>, so give the entries an <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> and keep them apart from your general-purpose cache, which should go on evicting.</p>
-<p>The policy and both limits are stored in the cache, so every process shares them. Each write reads the policy afresh, so a change made from one process applies to every other at its next write, and a handle opened with <code>eviction_policy=None</code> (the default) keeps whatever is stored. <a href="../reference/Cache.reset.html#diskcache_oxide.Cache.reset" class="gdls-link gdls-code">reset()</a> reads or changes one of them without reopening:</p>
+<p>Under <code>'none'</code>, no write and no <code>cull()</code> evicts for size. Expired entries are still removed: each write sweeps up to <code>cull_limit</code> of them, and background maintenance removes the rest, as an explicit <code>expire()</code> or <code>cull()</code> does (<code>cull()</code> returns how many it removed). The cache can grow past <code>size_limit</code>, so give the entries an <code>expire</code> and keep them apart from your general-purpose cache, which should go on evicting.</p>
+<p>The policy and both limits are stored in the cache, so every process shares them. Each write reads the policy afresh, so a change made from one process applies to every other at its next write, and a handle opened with <code>eviction_policy=None</code> (the default) keeps whatever is stored. <code>reset()</code> reads or changes one of them without reopening:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>cache.reset(<span class="st">'eviction_policy'</span>)            <span class="co"># 'least-recently-stored'</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>cache.reset(<span class="st">'size_limit'</span>, <span class="dv">2</span> <span class="op">*</span> <span class="dv">2</span><span class="op">**</span><span class="dv">30</span>)      <span class="co"># stored, and returned</span></span></code></pre></div>
 </section>
 </section>
 <section id="tags" class="level1">
 <h1>Tags</h1>
-<p>A tag from <code>set(..., tag=...)</code> is stored in the entry’s own row. A partial index covers only the rows that have one, so untagged entries cost nothing extra, and <code>evict(tag)</code> finds a tag’s entries through the index instead of scanning the cache. Like <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, it works in chunks and removes the entries that had the tag when it started, leaving ones written while it runs.</p>
+<p>A tag from <code>set(..., tag=...)</code> is stored in the entry’s own row. A partial index covers only the rows that have one, so untagged entries cost nothing extra, and <code>evict(tag)</code> finds a tag’s entries through the index instead of scanning the cache. Like <code>clear()</code>, it works in chunks and removes the entries that had the tag when it started, leaving ones written while it runs.</p>
 </section>
 <section id="memory-max_connections-and-sqlite_cache_size" class="level1">
 <h1>Memory: <code>max_connections</code> and <code>sqlite_cache_size</code></h1>
@@ -794,7 +797,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="the-write-ahead-log" class="level1">
 <h1>The write-ahead log</h1>
-<p>SQLite’s write-ahead log (WAL) is a ledger of recent changes kept beside the database, and it’s what lets readers and a writer work at the same time: the writer appends to the ledger while readers keep reading the book. Every so often SQLite folds the ledger back into the book and starts over. The catch in a multi-process app is that it can only start over when it finds a moment with no readers, and with readers in other processes that moment may never come. A burst of writes (a big fill, or a <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>) grows the log to fit the burst, and then it stays that size. diskcache-oxide’s soak tests saw logs over 1 GiB next to databases of a few MiB.</p>
+<p>SQLite’s write-ahead log (WAL) is a ledger of recent changes kept beside the database, and it’s what lets readers and a writer work at the same time: the writer appends to the ledger while readers keep reading the book. Every so often SQLite folds the ledger back into the book and starts over. The catch in a multi-process app is that it can only start over when it finds a moment with no readers, and with readers in other processes that moment may never come. A burst of writes (a big fill, or a <code>clear()</code>) grows the log to fit the burst, and then it stays that size. diskcache-oxide’s soak tests saw logs over 1 GiB next to databases of a few MiB.</p>
 <p>diskcache-oxide handles this in layers, from free and always on to explicit.</p>
 <section id="always-on-wal_size_limit" class="level2">
 <h2 class="anchored" data-anchor-id="always-on-wal_size_limit">Always on: <code>wal_size_limit</code></h2>
@@ -802,23 +805,23 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>This tells SQLite to trim the log back to half the limit (32 MiB by default) whenever it resets, and scales how often SQLite checkpoints automatically. These are connection settings, so they never pause anything. At normal load they keep the log at a few MiB.</p>
 </section>
 <section id="on-demand-checkpoint" class="level2">
-<h2 class="anchored" data-anchor-id="on-demand-checkpoint">On demand: <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a></h2>
+<h2 class="anchored" data-anchor-id="on-demand-checkpoint">On demand: <code>checkpoint()</code></h2>
 <div class="sourceCode" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>cache.checkpoint()   <span class="co"># True if the log was reset and truncated</span></span></code></pre></div>
-<p><a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> copies the log into the database and truncates it to zero. It waits briefly for in-flight reads, retrying up to the cache’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, and returns <code>False</code> instead of raising if other processes keep the database busy. Call it when a short pause suits your app: at shutdown, in a maintenance job, or after a large <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>.</p>
+<p><code>checkpoint()</code> copies the log into the database and truncates it to zero. It waits briefly for in-flight reads, retrying up to the cache’s <code>timeout</code>, and returns <code>False</code> instead of raising if other processes keep the database busy. Call it when a short pause suits your app: at shutdown, in a maintenance job, or after a large <code>clear()</code>.</p>
 </section>
 <section id="at-close" class="level2">
 <h2 class="anchored" data-anchor-id="at-close">At close</h2>
-<p><a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> runs the same checkpoint when this is the process’s last handle on the cache and the log is over half the limit, waiting at most a second. A small log, the usual case, costs nothing extra. Pass <code>close(checkpoint=False)</code> to skip it.</p>
+<p><code>close()</code> runs the same checkpoint when this is the process’s last handle on the cache and the log is over half the limit, waiting at most a second. A small log, the usual case, costs nothing extra. Pass <code>close(checkpoint=False)</code> to skip it.</p>
 </section>
 <section id="opt-in-automatic-checkpoints" class="level2">
 <h2 class="anchored" data-anchor-id="opt-in-automatic-checkpoints">Opt-in: automatic checkpoints</h2>
 <div class="sourceCode" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>cache <span class="op">=</span> Cache(<span class="st">'/var/cache/my-app'</span>, wal_checkpoint<span class="op">=</span><span class="st">'auto'</span>)</span></code></pre></div>
-<p>With <code>'auto'</code>, writes check the log (at most every 250 ms or 64 writes) and checkpoint it when it’s over the limit, with the interpreter released. Readers in other processes can get in the way for a moment, so it tries the final truncation up to 8 times, a couple of milliseconds each, before backing off for a second. It never fails a write. It isn’t the default because on a saturated disk the write that triggers the checkpoint can still pause for a long time, and no write should pay for housekeeping unless you asked for it. Background maintenance (below) checkpoints a log past half the limit on its own turn, so <code>'auto'</code> is only for logs that grow faster than that. Writes queue behind a checkpoint for tens of milliseconds, so a <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> under about 35 ms can time out behind one.</p>
+<p>With <code>'auto'</code>, writes check the log (at most every 250 ms or 64 writes) and checkpoint it when it’s over the limit, with the interpreter released. Readers in other processes can get in the way for a moment, so it tries the final truncation up to 8 times, a couple of milliseconds each, before backing off for a second. It never fails a write. It isn’t the default because on a saturated disk the write that triggers the checkpoint can still pause for a long time, and no write should pay for housekeeping unless you asked for it. Background maintenance (below) checkpoints a log past half the limit on its own turn, so <code>'auto'</code> is only for logs that grow faster than that. Writes queue behind a checkpoint for tens of milliseconds, so a <code>timeout</code> under about 35 ms can time out behind one.</p>
 </section>
 <section id="the-limit-is-a-target-not-a-bound" class="level2">
 <h2 class="anchored" data-anchor-id="the-limit-is-a-target-not-a-bound">The limit is a target, not a bound</h2>
 <p><code>wal_size_limit</code> says where the log should stay, not where it’s guaranteed to stay. Sustained writes from several processes near flat out can take it to tens of times the limit: we measured 6 GiB on free-threaded 3.15 and 21 GiB on 3.14 in 10 minutes, against a 64 MiB limit. It’s much smaller below flat out, for example 250 MiB at about 2,600 writes per second across 3 writers in <code>auto</code>.</p>
-<p>In the default <code>manual</code> mode, with busy readers in other processes, the log grows until something checkpoints: background maintenance does, every <code>maintenance_interval</code>, when its readers let it. If your app writes faster than that, use <code>wal_checkpoint='auto'</code>. A script should call <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> or <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> after a large fill.</p>
+<p>In the default <code>manual</code> mode, with busy readers in other processes, the log grows until something checkpoints: background maintenance does, every <code>maintenance_interval</code>, when its readers let it. If your app writes faster than that, use <code>wal_checkpoint='auto'</code>. A script should call <code>checkpoint()</code> or <code>close()</code> after a large fill.</p>
 </section>
 </section>
 <section id="background-maintenance" class="level1">
@@ -836,7 +839,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <tr class="odd">
 <td>Expiry and trimming</td>
 <td>every <code>maintenance_interval</code></td>
-<td>Removes expired entries and their value files, then, if the cache is over <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>, evicts the least recently stored, <a href="../reference/Cache.cull_limit.html#diskcache_oxide.Cache.cull_limit" class="gdls-link gdls-code">cull_limit</a> at a time, until it’s under. Never evicts under <code>eviction_policy='none'</code> or with <code>cull_limit=0</code> (diskcache’s “I cull myself”).</td>
+<td>Removes expired entries and their value files, then, if the cache is over <code>size_limit</code>, evicts the least recently stored, <code>cull_limit</code> at a time, until it’s under. Never evicts under <code>eviction_policy='none'</code> or with <code>cull_limit=0</code> (diskcache’s “I cull myself”).</td>
 </tr>
 <tr class="even">
 <td>The write-ahead log</td>
@@ -855,22 +858,22 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>Taking turns.</strong> The caches in a process are spread across the interval: four caches on a 5-minute interval get their turns about 75 seconds apart. The processes sharing a cache take turns through two rows in its <code>settings</code> table, so eight workers don’t all sweep the same cache; the shortest interval among them sets the pace.</li>
 <li><strong>Never in a request’s way.</strong> It never waits for a lock: if a request in this process holds the write lock, or one is waiting for it, the turn steps aside and comes back a second later. It writes in chunks of about 130 µs for 100 small rows, so a request in the same process waits at most one chunk; a writer in another process can wait for a few chunks, never past the turn’s 50 ms.</li>
 <li><strong>A cache with nothing to do</strong> is only read, except for one write an hour to coordinate the folder sweep. A cache that must never be written by this process (a read-only replica, a backup) should pass <code>maintenance_interval=0</code>: maintenance is off for a cache in a process only when every handle opened on it there asked for 0; an earlier handle that asked for an interval keeps it on until every handle on the cache has closed.</li>
-<li><strong>Forks and close.</strong> The thread stops before every <code>os.fork()</code> and starts again after it, in the parent and in the child, so Python never warns about forking a multi-threaded process. A process that forks without Python’s at-fork hooks (a C-level <code>fork()</code>) gets no stop; pass <code>maintenance_interval=0</code> there. The last <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> on a cache waits for a turn in progress on it, at least 50 ms and otherwise within its own deadline (D-018).</li>
+<li><strong>Forks and close.</strong> The thread stops before every <code>os.fork()</code> and starts again after it, in the parent and in the child, so Python never warns about forking a multi-threaded process. A process that forks without Python’s at-fork hooks (a C-level <code>fork()</code>) gets no stop; pass <code>maintenance_interval=0</code> there. The last <code>close()</code> on a cache waits for a turn in progress on it, at least 50 ms and otherwise within its own deadline (D-018).</li>
 <li><strong><code>clock=</code>.</strong> The thread only knows the real time, so a cache opened with <code>clock=</code> gets no background maintenance in this process until every handle on the directory has closed, and asking for an interval with it raises <code>ValueError</code>.</li>
-<li><strong>Reporting.</strong> <a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a> returns the interval, turns, entries removed, failures and the last error. A failure is logged once per streak of failures, as a WARNING on the <code>diskcache_oxide</code> logger, by the next single-key call on the cache. A turn that keeps finding the write lock held for 3 intervals counts as a failure too.</li>
+<li><strong>Reporting.</strong> <code>maintenance_stats()</code> returns the interval, turns, entries removed, failures and the last error. A failure is logged once per streak of failures, as a WARNING on the <code>diskcache_oxide</code> logger, by the next single-key call on the cache. A turn that keeps finding the write lock held for 3 intervals counts as a failure too.</li>
 </ul>
-<p>Since maintenance may get there first, an explicit <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> can return less than it would have, and <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> and the log’s size change without a call.</p>
+<p>Since maintenance may get there first, an explicit <code>expire()</code> or <code>cull()</code> can return less than it would have, and <code>volume()</code> and the log’s size change without a call.</p>
 </section>
 <section id="maintenance-calls" class="level1">
 <h1>Maintenance calls</h1>
 <p>For when you want it done now. All of these work in chunks, release the database between chunks so other writers get in, and are safe to call while other processes use the cache:</p>
 <ul>
-<li><a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> removes every expired entry and its value file.</li>
-<li><a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> removes every entry that existed when it started, and keeps writes that land while it runs.</li>
-<li><a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> removes expired entries, then evicts down to <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> (nothing under <code>eviction_policy='none'</code>).</li>
+<li><code>expire()</code> removes every expired entry and its value file.</li>
+<li><code>clear()</code> removes every entry that existed when it started, and keeps writes that land while it runs.</li>
+<li><code>cull()</code> removes expired entries, then evicts down to <code>size_limit</code> (nothing under <code>eviction_policy='none'</code>).</li>
 <li><code>evict(tag)</code> removes every entry that had the tag when it started.</li>
 </ul>
-<p><a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> compares the database with the value files and returns what doesn’t match, as a list of <code>warnings.WarningMessage</code>: SQLite’s integrity check, entries whose value file is missing or the wrong size, files older than an hour that no entry names, and stored totals that don’t add up. It runs in short steps, apart from SQLite’s integrity check. <code>check(fix=True)</code> also repairs what it found: it removes the broken entries and the unknown files in value folders, sweeps empty value folders, corrects the totals, then runs <code>VACUUM</code>. <code>VACUUM</code> rewrites the whole database, needs room for a temporary copy of it in <code>SQLITE_TMPDIR</code>, <code>TMPDIR</code> or <code>/tmp</code>, and makes writers and forks wait while it runs, so run <code>fix=True</code> in a maintenance window, not from a request.</p>
+<p><code>check()</code> compares the database with the value files and returns what doesn’t match, as a list of <code>warnings.WarningMessage</code>: SQLite’s integrity check, entries whose value file is missing or the wrong size, files older than an hour that no entry names, and stored totals that don’t add up. It runs in short steps, apart from SQLite’s integrity check. <code>check(fix=True)</code> also repairs what it found: it removes the broken entries and the unknown files in value folders, sweeps empty value folders, corrects the totals, then runs <code>VACUUM</code>. <code>VACUUM</code> rewrites the whole database, needs room for a temporary copy of it in <code>SQLITE_TMPDIR</code>, <code>TMPDIR</code> or <code>/tmp</code>, and makes writers and forks wait while it runs, so run <code>fix=True</code> in a maintenance window, not from a request.</p>
 
 
 </section>
@@ -1305,28 +1308,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

@@ -2,11 +2,9 @@
 
 The newsletter goes out at 9:00. At 9:00:01, four hundred readers land on the front page, and the cached copy expired at 8:59:58. Every worker misses at the same instant, every one of them starts rendering the same page, and the database spends its morning answering one question four hundred times. The [caching recipe](caching-expensive-calls.md#thundering-herds) calls this a thundering herd. For most values it's harmless. When the value is slow to build (a front page that takes 400 ms, a report that queries a warehouse), there are two ways to make sure readers never see the gap, and only one worker does the work.
 
-
-# Stale-while-revalidate
+## Stale-while-revalidate
 
 Store the value with its own freshness deadline inside, and give the entry a longer hard expiry. A reader that finds the entry fresh returns it. One that finds it stale returns it anyway, and the first of them to win a claim starts a refresh in the background. Readers never wait, and the herd is one worker.
-
 
 ``` python
 import tempfile
@@ -67,23 +65,20 @@ print(f'{len(results)} readers got the stale page from t={results[0]:.0f}, {len(
 print(f"the next reader gets the fresh page from t={front_page()['rendered_at']:.0f}")
 ```
 
-
     8 readers got the stale page from t=1000000, 2 renders in total
     the next reader gets the fresh page from t=1000061
 
-
 The three numbers to choose:
 
-- **`fresh_for`** is how old a value may get before a refresh starts. It plays the role [expire](../reference/Cache.expire.md#diskcache_oxide.Cache.expire) plays in a plain cache.
+- **`fresh_for`** is how old a value may get before a refresh starts. It plays the role `expire` plays in a plain cache.
 - **`grace`** is how much longer the stale value stays available. If no refresh lands within it (the refresher crashed, the source was down), the entry expires and the next reader computes inline, herd and all. Make it generous: minutes, not seconds.
-- **The claim's [expire](../reference/Cache.expire.md#diskcache_oxide.Cache.expire)** (30 s here) bounds how long a crashed refresher blocks the next one. Make it longer than a refresh ever takes.
+- **The claim's `expire`** (30 s here) bounds how long a crashed refresher blocks the next one. Make it longer than a refresh ever takes.
 
-In an asyncio app, start the refresh with `asyncio.create_task(asyncio.to_thread(refresh, ...))` instead of a thread pool; see [Using the cache from asyncio](asyncio.md). With `durable=True`, a failed [add()](../reference/Cache.add.md#diskcache_oxide.Cache.add) returns `False`, so nobody refreshes until the cache is healthy again, which is the right outcome.
+In an asyncio app, start the refresh with `asyncio.create_task(asyncio.to_thread(refresh, ...))` instead of a thread pool; see [Using the cache from asyncio](asyncio.md). With `durable=True`, a failed `add()` returns `False`, so nobody refreshes until the cache is healthy again, which is the right outcome.
 
+## Refreshing ahead from a job
 
-# Refreshing ahead from a job
-
-When the hot keys are known in advance (the front page, the top ten episodes, the pricing table), it's simpler to never let them go stale: a scheduled job, [claimed by one worker](run-once.md), recomputes them every few minutes and stores each with an [expire](../reference/Cache.expire.md#diskcache_oxide.Cache.expire) of at least twice the interval.
+When the hot keys are known in advance (the front page, the top ten episodes, the pricing table), it's simpler to never let them go stale: a scheduled job, [claimed by one worker](run-once.md), recomputes them every few minutes and stores each with an `expire` of at least twice the interval.
 
 ``` python
 HOT_PAGES = ['front', 'episodes', 'pricing']
@@ -95,9 +90,8 @@ def refresh_hot_pages() -> None:                      # runs every 5 minutes, on
         cache.set(f'page:{name}', render_page(name), expire=15 * 60)
 ```
 
-Readers do a plain [get()](../reference/Cache.get.md#diskcache_oxide.Cache.get) and never miss; a missed run or two costs nothing because the entries outlive several intervals. The cost is that the job renders pages nobody may be asking for, which is fine for a handful of keys and wrong for a long tail. Stale-while-revalidate handles the tail, since it only refreshes what's being read.
+Readers do a plain `get()` and never miss; a missed run or two costs nothing because the entries outlive several intervals. The cost is that the job renders pages nobody may be asking for, which is fine for a handful of keys and wrong for a long tail. Stale-while-revalidate handles the tail, since it only refreshes what's being read.
 
+## Or use `memoize_stampede`
 
-# Or use [memoize_stampede](../reference/memoize_stampede.md#diskcache_oxide.memoize_stampede)
-
-When the value comes from a function whose arguments are key types, [`memoize_stampede`](caching-expensive-calls.md#thundering-herds) does most of this for you: as a result nears its expiry, one caller recomputes it in a background thread while every caller keeps getting the cached one. Unlike the recipe above, it refreshes only before the entry expires and never serves a value past its expiry, so if no call arrives during the refresh window (a page read once an hour with a five-minute [expire](../reference/Cache.expire.md#diskcache_oxide.Cache.expire)), the next call is a real miss and computes inline. The recipe above keeps serving the stale value for the whole `grace` period, which suits values that are read rarely but are slow to build.
+When the value comes from a function whose arguments are key types, [`memoize_stampede`](caching-expensive-calls.md#thundering-herds) does most of this for you: as a result nears its expiry, one caller recomputes it in a background thread while every caller keeps getting the cached one. Unlike the recipe above, it refreshes only before the entry expires and never serves a value past its expiry, so if no call arrives during the refresh window (a page read once an hour with a five-minute `expire`), the next call is a real miss and computes inline. The recipe above keeps serving the stale value for the whole `grace` period, which suits values that are read rarely but are slow to build.

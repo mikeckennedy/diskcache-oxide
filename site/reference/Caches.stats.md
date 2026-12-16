@@ -1,18 +1,14 @@
-## Caches.stats()
+# Caches.stats()
 
-
-Count and volume for every registered cache, opening each one. Never raises for a cache
-
+Count and volume for every registered cache, opening each one. Never raises for a cache that can't be read: its `error` says why.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/caches.py#L539-L559)
 
 ``` python
 Caches.stats()
 ```
-
-
-that can't be read: its `error` says why.
-
 
 ## Examples
 

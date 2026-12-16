@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="Threads, worker processes, pre-forking servers and free-threaded Python sharing one cache, and the fork barrier that keeps a child from inheriting half a transaction.">
 
-<title>Concurrency and forks – diskcache-oxide | diskcache-oxide</title>
+<title>Concurrency and forks | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/concurrency-and-forks.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/concurrency-and-forks.html">
+<link rel="alternate" type="text/markdown" href="concurrency-and-forks.md">
 
 
-  <link rel="alternate" type="text/markdown" href="concurrency-and-forks.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/concurrency-and-forks.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Concurrency and forks – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="Threads, worker processes, pre-forking servers and free-threaded Python sharing one cache, and the fork barrier that keeps a child from inheriting half a transaction.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/concurrency-and-forks.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Concurrency and forks – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="Threads, worker processes, pre-forking servers and free-threaded Python sharing one cache, and the fork barrier that keeps a child from inheriting half a transaction.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Concurrency and forks | diskcache-oxide">
+<meta property="og:description" content="Threads, worker processes, pre-forking servers and free-threaded Python sharing one cache, and the fork barrier that keeps a child from inheriting half a transaction.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Concurrency and forks | diskcache-oxide">
+<meta name="twitter:description" content="Threads, worker processes, pre-forking servers and free-threaded Python sharing one cache, and the fork barrier that keeps a child from inheriting half a transaction.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -729,21 +732,21 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </header>
 
 
-<p>A production Python web app is a crowd. Several worker processes, often several threads in each, a pre-forking server that creates and recycles those workers while they’re busy, and a cron job or an admin script opening the same cache on the side. More and more, it’s also free-threaded Python, where the threads really do run at the same time. diskcache-oxide is designed for all of that at once, and its test suite runs each of these cases on every change, because this is where cache bugs hide: not in <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> and <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, but in what happens when two of them collide.</p>
+<p>A production Python web app is a crowd. Several worker processes, often several threads in each, a pre-forking server that creates and recycles those workers while they’re busy, and a cron job or an admin script opening the same cache on the side. More and more, it’s also free-threaded Python, where the threads really do run at the same time. diskcache-oxide is designed for all of that at once, and its test suite runs each of these cases on every change, because this is where cache bugs hide: not in <code>get</code> and <code>set</code>, but in what happens when two of them collide.</p>
 <section id="threads" class="level1">
 <h1>Threads</h1>
 <p>One <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> can be shared by any number of threads. There’s nothing to lock and no per-thread setup.</p>
 <ul>
 <li><strong>Free-threaded ready.</strong> The extension declares <code>gil_used = false</code> and never relies on the GIL for correctness. Its shared state is guarded by Rust’s own locks and atomics. Every change is tested on 3.14, 3.14t, 3.15 and 3.15t.</li>
-<li><strong>Waits don’t hold up Python.</strong> Anything that can wait, such as a busy write lock, a chunk of <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, or any call on a value file (creating, writing, renaming, opening, reading or removing one, which macOS can stall for a second or more when the disk is busy), releases the interpreter while it waits, so other Python threads keep running on GIL builds too, and on free-threaded builds a garbage collection or a fork in another thread isn’t held up. A large <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> or <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push</a> releases it once for the whole write.</li>
-<li><strong>Threads queue fairly.</strong> Writers in one process queue on an in-process lock for each database file instead of all retrying against SQLite’s busy handler, and long maintenance calls like <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> and <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> step aside between chunks so a waiting write gets in.</li>
+<li><strong>Waits don’t hold up Python.</strong> Anything that can wait, such as a busy write lock, a chunk of <code>clear()</code>, or any call on a value file (creating, writing, renaming, opening, reading or removing one, which macOS can stall for a second or more when the disk is busy), releases the interpreter while it waits, so other Python threads keep running on GIL builds too, and on free-threaded builds a garbage collection or a fork in another thread isn’t held up. A large <code>set</code>, <code>add</code> or <code>push</code> releases it once for the whole write.</li>
+<li><strong>Threads queue fairly.</strong> Writers in one process queue on an in-process lock for each database file instead of all retrying against SQLite’s busy handler, and long maintenance calls like <code>clear()</code> and <code>expire()</code> step aside between chunks so a waiting write gets in.</li>
 </ul>
 <section id="a-bounded-connection-pool" class="level2">
 <h2 class="anchored" data-anchor-id="a-bounded-connection-pool">A bounded connection pool</h2>
 <p>diskcache opens a SQLite connection for every thread that touches the cache and keeps it. With 64 threads that’s 131 open files in the cache directory, and a server with enough threads runs out of file descriptors.</p>
 <p>diskcache-oxide shares a pool of connections per database file across every handle in the process:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>cache <span class="op">=</span> Cache(<span class="st">'/var/cache/my-app'</span>, max_connections<span class="op">=</span><span class="dv">8</span>)   <span class="co"># the default</span></span></code></pre></div>
-<p>The pool never holds more than <code>max_connections</code> connections, so at most <code>2 × max_connections + 1</code> files are open in the cache directory, however many threads you run. A thread that finds every connection busy waits for one, up to the cache’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>. When the last handle on a directory closes, every connection closes with it, whichever threads used them.</p>
+<p>The pool never holds more than <code>max_connections</code> connections, so at most <code>2 × max_connections + 1</code> files are open in the cache directory, however many threads you run. A thread that finds every connection busy waits for one, up to the cache’s <code>timeout</code>. When the last handle on a directory closes, every connection closes with it, whichever threads used them.</p>
 </section>
 </section>
 <section id="processes" class="level1">
@@ -751,8 +754,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>Any number of processes can open the same directory, each with its own <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. That’s the normal deployment: every gunicorn or uvicorn worker opens the cache at startup. A <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> or <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> also pickles, so you can pass one to a <code>multiprocessing</code> or <code>ProcessPoolExecutor</code> worker: the copy reopens the same directory with the options the handle was opened with.</p>
 <ul>
 <li><strong>WAL mode, always.</strong> SQLite runs in write-ahead-log mode, so readers never block writers and writers never block readers. One writer at a time commits to each database file. diskcache-oxide checks that WAL mode is really on when it opens a cache, and fails loudly if SQLite declined it (some FUSE mounts do). That check can’t detect a network filesystem: on NFS, SMB, EFS or Azure Files SQLite usually accepts WAL and its locks then don’t hold, so keep caches on a local disk.</li>
-<li><strong>Atomic across processes.</strong> <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a>, <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr()</a>, <a href="../reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="gdls-link gdls-code">decr()</a> and every other write is a single transaction. Two processes can’t both win an <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a>, and two <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr()</a> calls never lose an update. <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> is a read and then a transaction that deletes exactly the version it read, so two processes can’t both get the same value.</li>
-<li><strong>Maintenance that doesn’t destroy work.</strong> Every write gets a new sequence number. <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> and <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> note the latest number when they start and only touch older rows, so writes from other processes that land while they run are kept.</li>
+<li><strong>Atomic across processes.</strong> <code>add()</code>, <code>incr()</code>, <code>decr()</code> and every other write is a single transaction. Two processes can’t both win an <code>add()</code>, and two <code>incr()</code> calls never lose an update. <code>pop()</code> is a read and then a transaction that deletes exactly the version it read, so two processes can’t both get the same value.</li>
+<li><strong>Maintenance that doesn’t destroy work.</strong> Every write gets a new sequence number. <code>clear()</code> and <code>expire()</code> note the latest number when they start and only touch older rows, so writes from other processes that land while they run are kept.</li>
 <li><strong>Large values are always whole.</strong> A process reading a large value while another overwrites it gets the old value or the new one, never a miss. (diskcache’s standalone reproduction of that race sees about 40 misses in every 325,000 reads.)</li>
 <li><strong>One database file, shared by every process.</strong> Every writer to a directory queues on its write lock, and every read takes a lock in its shared-memory file that the processes contend for, so a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> stops scaling at a couple of processes, even when they only read. A <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> spreads both over its shards and keeps scaling (4.2x a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> at 8 processes on a 99:1 read/write mix), for about 10 MiB more memory per process.</li>
 <li><strong>Opening and reading don’t write.</strong> Opening a cache with unchanged settings and reading from it never takes the write lock or touches the database file, so a read-mostly worker costs the writers nothing. <a href="../user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a> does write, when it has work and once an hour per cache to coordinate with other processes (D-061); <code>maintenance_interval=0</code> keeps a process write-free.</li>
@@ -773,20 +776,20 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>The only connections a child can still inherit are the ones the forking thread itself was using: a transaction it holds, or an operation it forked from inside, such as from a callback. One more case: when two threads call <code>os.fork()</code> at the same moment and the second is inside its own transaction, the first fork doesn’t wait for it (it would wait forever), so the first thread’s child inherits the second thread’s connection. The child leaves those file descriptors open by design, and treats that cache as unusable (see below). Another library’s before-fork hook that reads or writes a cache is fine: the connection it used is closed when it’s given back, not kept for the child to inherit.</p>
 <section id="the-maintenance-thread" class="level2">
 <h2 class="anchored" data-anchor-id="the-maintenance-thread">The maintenance thread</h2>
-<p><a href="../user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a> runs on one thread per process, a native thread that never takes the GIL. The barrier stops it and joins it before anything else, so a fork waits for the chunk, checkpoint or folder sweep in progress: a chunk takes about 130 µs, a WAL copy has taken up to 1.4 seconds under load, and the hourly folder sweep is bounded at 100 ms. After the fork the thread starts again, in the parent and in the child, if a cache open there still wants maintenance. In the child, <a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a> starts from zero (turns, removed, failures and <code>last_error</code>), while <code>interval</code> keeps its value. Stopping the thread is what keeps Python from warning about forking a multi-threaded process. A fork that bypasses Python’s at-fork hooks (a C-level <code>fork()</code> in an extension or a server’s master process) gets no stop, and a child forked mid-turn could inherit a lock the thread held: pass <code>maintenance_interval=0</code> in a process that forks that way (D-061).</p>
+<p><a href="../user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a> runs on one thread per process, a native thread that never takes the GIL. The barrier stops it and joins it before anything else, so a fork waits for the chunk, checkpoint or folder sweep in progress: a chunk takes about 130 µs, a WAL copy has taken up to 1.4 seconds under load, and the hourly folder sweep is bounded at 100 ms. After the fork the thread starts again, in the parent and in the child, if a cache open there still wants maintenance. In the child, <code>maintenance_stats()</code> starts from zero (turns, removed, failures and <code>last_error</code>), while <code>interval</code> keeps its value. Stopping the thread is what keeps Python from warning about forking a multi-threaded process. A fork that bypasses Python’s at-fork hooks (a C-level <code>fork()</code> in an extension or a server’s master process) gets no stop, and a child forked mid-turn could inherit a lock the thread held: pass <code>maintenance_interval=0</code> in a process that forks that way (D-061).</p>
 </section>
 <section id="the-deleter-thread" class="level2">
 <h2 class="anchored" data-anchor-id="the-deleter-thread">The deleter thread</h2>
-<p>A large value’s old file, after a <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a>, an overwrite, a <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop</a> or an eviction, is removed by a second native thread of the library’s own, one per process, so the call that replaced it returns without waiting on the filesystem (D-070). It’s stopped and joined before every fork exactly as the maintenance thread is, after the maintenance thread, so a fork waits for at most the one file it’s removing, and Python never warns. Afterwards the parent’s thread starts again if anything is queued; the child drops the parent’s queue (those files are the parent’s to remove) and starts its own thread when it first needs one. A child forked without Python’s hooks also starts its own, and never touches its parent’s.</p>
-<p>The last <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> on a cache waits for a maintenance turn in progress on it, at least 50 ms and otherwise within its own deadline, so the directory is safe to delete or move when it returns (D-018). A turn inside a long WAL checkpoint can outlast that wait, leaving its one connection open briefly.</p>
+<p>A large value’s old file, after a <code>delete</code>, an overwrite, a <code>pop</code> or an eviction, is removed by a second native thread of the library’s own, one per process, so the call that replaced it returns without waiting on the filesystem (D-070). It’s stopped and joined before every fork exactly as the maintenance thread is, after the maintenance thread, so a fork waits for at most the one file it’s removing, and Python never warns. Afterwards the parent’s thread starts again if anything is queued; the child drops the parent’s queue (those files are the parent’s to remove) and starts its own thread when it first needs one. A child forked without Python’s hooks also starts its own, and never touches its parent’s.</p>
+<p>The last <code>close()</code> on a cache waits for a maintenance turn in progress on it, at least 50 ms and otherwise within its own deadline, so the directory is safe to delete or move when it returns (D-018). A turn inside a long WAL checkpoint can outlast that wait, leaving its one connection open briefly.</p>
 </section>
 <section id="how-long-a-call-waits-for-a-fork" class="level2">
 <h2 class="anchored" data-anchor-id="how-long-a-call-waits-for-a-fork">How long a call waits for a fork</h2>
-<p>A fork counts against <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>. A cache call behind a pending fork waits for it through the call’s own <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> and then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, so <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> has to exceed the work in flight, plus the fork, plus the interpreter hand-off. A fork takes about a millisecond in a quiet small process, but tens to hundreds of milliseconds beside busy threads on a GIL build (the forking thread has to get the interpreter back), longer in a large process, and it waits for work in flight such as a forced checkpoint. A <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> under that sees <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> during ordinary forks, and a loop on <code>timeout=0</code> adds to the problem by being one of those busy threads.</p>
-<p>A fork waits for every <a href="../user-guide/transactions.html">transaction</a> another thread holds, with no timeout of its own, so a long transaction delays every fork in the process. Code that holds a transaction or runs inside a pickle hook (or a registered type’s <code>decode</code> function, which runs in the same place), and waits for another thread’s cache call, can keep a fork from finishing: the fork waits for that code, and the other thread waits for the fork. That other thread’s call now raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, and the fork finishes once your code lets go. Until it does, <code>os.fork()</code> doesn’t return, a second <code>os.fork()</code> queues behind it, and every thread with no transaction or hook of its own gets <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> on every <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> in the process, after using up its whole <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> (60 seconds by default). Other processes aren’t affected. If the code never reacts (a hook that retries forever, or one blocked on something that isn’t a cache call), the fork stays stuck. A hook stuck in C code that holds the GIL stops everything, as it would without a cache.</p>
-<p>Two calls don’t raise. <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> returns <code>False</code> when a fork keeps it from running. <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> takes at most about 2 seconds behind a stuck fork, 1 for the checkpoint and 1 for the release, and <code>del</code> about 1, whatever <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> is. An ordinary fork ends well inside that, so <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> waits it out as usual. If the fork outlasts it, <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> returns anyway and the connections close when the fork ends.</p>
-<p>Before-fork hooks run in reverse registration order, and <code>logging</code> and <code>concurrent.futures</code> each take a lock in theirs and keep it until the fork is over. <code>diskcache_oxide</code> makes sure its own hook runs before those two, so they stay usable while a fork waits for your code: a pickle hook or a <code>decode</code> function can still log or submit work. Two things it can’t fix. Another library’s hook that takes a lock and is registered after <code>diskcache_oxide</code> stays held while a fork is stuck. And a thread that calls the cache while holding <code>logging</code>’s module lock can hold up a fork until that call’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>.</p>
-<p>With <a href="../user-guide/getting-started.html#a-cache-that-cant-take-a-request-down"><code>durable=True</code></a>, a <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> behind a fork is a miss or <code>False</code> rather than an exception on a single-key call, so a <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> shorter than this makes ordinary forks into misses. A pickle hook or a registered type’s <code>decode</code> that re-raises the <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> it got from another thread’s call lets go of its level under any policy, which clears the stuck fork. What <code>durable=True</code> adds is that the request doesn’t fail: that <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> is a miss, with the row kept.</p>
+<p>A fork counts against <code>timeout</code>. A cache call behind a pending fork waits for it through the call’s own <code>timeout</code> and then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, so <code>timeout</code> has to exceed the work in flight, plus the fork, plus the interpreter hand-off. A fork takes about a millisecond in a quiet small process, but tens to hundreds of milliseconds beside busy threads on a GIL build (the forking thread has to get the interpreter back), longer in a large process, and it waits for work in flight such as a forced checkpoint. A <code>timeout</code> under that sees <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> during ordinary forks, and a loop on <code>timeout=0</code> adds to the problem by being one of those busy threads.</p>
+<p>A fork waits for every <a href="../user-guide/transactions.html">transaction</a> another thread holds, with no timeout of its own, so a long transaction delays every fork in the process. Code that holds a transaction or runs inside a pickle hook (or a registered type’s <code>decode</code> function, which runs in the same place), and waits for another thread’s cache call, can keep a fork from finishing: the fork waits for that code, and the other thread waits for the fork. That other thread’s call now raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, and the fork finishes once your code lets go. Until it does, <code>os.fork()</code> doesn’t return, a second <code>os.fork()</code> queues behind it, and every thread with no transaction or hook of its own gets <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> on every <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> in the process, after using up its whole <code>timeout</code> (60 seconds by default). Other processes aren’t affected. If the code never reacts (a hook that retries forever, or one blocked on something that isn’t a cache call), the fork stays stuck. A hook stuck in C code that holds the GIL stops everything, as it would without a cache.</p>
+<p>Two calls don’t raise. <code>checkpoint()</code> returns <code>False</code> when a fork keeps it from running. <code>close()</code> takes at most about 2 seconds behind a stuck fork, 1 for the checkpoint and 1 for the release, and <code>del</code> about 1, whatever <code>timeout</code> is. An ordinary fork ends well inside that, so <code>close()</code> waits it out as usual. If the fork outlasts it, <code>close()</code> returns anyway and the connections close when the fork ends.</p>
+<p>Before-fork hooks run in reverse registration order, and <code>logging</code> and <code>concurrent.futures</code> each take a lock in theirs and keep it until the fork is over. <code>diskcache_oxide</code> makes sure its own hook runs before those two, so they stay usable while a fork waits for your code: a pickle hook or a <code>decode</code> function can still log or submit work. Two things it can’t fix. Another library’s hook that takes a lock and is registered after <code>diskcache_oxide</code> stays held while a fork is stuck. And a thread that calls the cache while holding <code>logging</code>’s module lock can hold up a fork until that call’s <code>timeout</code>.</p>
+<p>With <a href="../user-guide/getting-started.html#a-cache-that-cant-take-a-request-down"><code>durable=True</code></a>, a <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> behind a fork is a miss or <code>False</code> rather than an exception on a single-key call, so a <code>timeout</code> shorter than this makes ordinary forks into misses. A pickle hook or a registered type’s <code>decode</code> that re-raises the <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> it got from another thread’s call lets go of its level under any policy, which clears the stuck fork. What <code>durable=True</code> adds is that the request doesn’t fail: that <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> is a miss, with the row kept.</p>
 </section>
 <section id="forking-from-inside-your-own-transaction" class="level2">
 <h2 class="anchored" data-anchor-id="forking-from-inside-your-own-transaction">Forking from inside your own transaction</h2>
@@ -794,9 +797,9 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>It can’t safely open a new connection either. This is the lock record from above: SQLite’s record for the file, inherited with the open connection, says the process already holds its locks, so a new connection takes none from the kernel. The child would run unlocked. Once the parent closed its cache, the child’s reads would go stale and its writes would return <code>True</code> and be lost.</p>
 <p>So in that child the cache is off limits. Every call on it raises <a href="../reference/ForkedInsideTransactionError.html#diskcache_oxide.ForkedInsideTransactionError" class="gdls-link gdls-code">ForkedInsideTransactionError</a> (a <code>RuntimeError</code>) at once, reads included, through the inherited handle or a new one, for as long as the process lives:</p>
 <pre class="text"><code>diskcache_oxide.ForkedInsideTransactionError: this cache can't be used in this process: it was forked while a connection to it was open (inside a transaction, or from a hook running inside a cache call); fork outside the transaction, or start the process with spawn or forkserver</code></pre>
-<p>Leaving the inherited <code>with</code> block raises <code>RuntimeError</code> too, and nothing commits. The parent’s block carries on and commits as usual, and the parent gets a <code>RuntimeWarning</code> for forking inside it. The child logs one warning on the <code>diskcache_oxide</code> logger naming the directories it can’t use. <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> still works there, so cleanup code runs, and every other cache is unaffected. A <code>durable=True</code> handle raises as well: this never passes, and a worker quietly running without its cache for good is worse than an error. A clear error at the call site beats a mysterious 60-second hang in a fresh worker, and beats a write that silently vanishes.</p>
-<p>The same holds for a fork from code that runs inside a cache call: a pickle hook, or a registered type’s <code>decode</code>, that calls <code>os.fork()</code> or starts a <code>multiprocessing</code> worker with the fork start method. When that call’s connection is open at the fork, its child can’t use that cache. That’s the case for a <code>decode</code> of a value kept in the database itself, and for anything inside a transaction; a hook that runs before the call takes a connection, or after it gave it back (encoding for <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, decoding a large value stored in a file), leaves the child a working cache. Don’t rely on which one you have: don’t fork there.</p>
-<p>On a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> only the shard involved is refused. Keys on the other shards work in the child, and a call that covers every shard (<code>len</code>, <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check</a>, iteration) raises before it touches any.</p>
+<p>Leaving the inherited <code>with</code> block raises <code>RuntimeError</code> too, and nothing commits. The parent’s block carries on and commits as usual, and the parent gets a <code>RuntimeWarning</code> for forking inside it. The child logs one warning on the <code>diskcache_oxide</code> logger naming the directories it can’t use. <code>close()</code> still works there, so cleanup code runs, and every other cache is unaffected. A <code>durable=True</code> handle raises as well: this never passes, and a worker quietly running without its cache for good is worse than an error. A clear error at the call site beats a mysterious 60-second hang in a fresh worker, and beats a write that silently vanishes.</p>
+<p>The same holds for a fork from code that runs inside a cache call: a pickle hook, or a registered type’s <code>decode</code>, that calls <code>os.fork()</code> or starts a <code>multiprocessing</code> worker with the fork start method. When that call’s connection is open at the fork, its child can’t use that cache. That’s the case for a <code>decode</code> of a value kept in the database itself, and for anything inside a transaction; a hook that runs before the call takes a connection, or after it gave it back (encoding for <code>set</code>, decoding a large value stored in a file), leaves the child a working cache. Don’t rely on which one you have: don’t fork there.</p>
+<p>On a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> only the shard involved is refused. Keys on the other shards work in the child, and a call that covers every shard (<code>len</code>, <code>clear</code>, <code>check</code>, iteration) raises before it touches any.</p>
 <p>The fix is the same in every case: fork before the block or after it, never inside, or start workers with <code>spawn</code> or <code>forkserver</code>.</p>
 </section>
 </section>
@@ -1237,28 +1240,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

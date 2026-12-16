@@ -1,11 +1,14 @@
-## FanoutCache.\_\_contains\_\_()
+# FanoutCache.\_\_contains\_\_()
 
-
-`key in cache`, as on [Cache](Cache.md#diskcache_oxide.Cache).
-
+`key in cache`, as on [Cache](../reference/Cache.md#diskcache_oxide.Cache).
 
 Usage
 
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2048-L2049)
+
 ``` python
-FanoutCache.__contains__(key)
+FanoutCache.__contains__(
+    key,
+    /,
+)
 ```

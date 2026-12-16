@@ -1,7 +1,5 @@
-## CacheLike.directory
+# CacheLike.directory
 
-
-The cache directory (None for a [NullCache](NullCache.md#diskcache_oxide.NullCache) created without one).
-
+The cache directory (None for a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) created without one).
 
 `CacheLike.directory: Optional[str]`

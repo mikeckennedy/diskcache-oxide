@@ -1,10 +1,10 @@
-## DjangoCache.incr()
-
+# DjangoCache.incr()
 
 Add `delta` atomically, across threads and processes, keeping the entry's expiry.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L379-L390)
 
 ``` python
 DjangoCache.incr(
@@ -14,9 +14,7 @@ DjangoCache.incr(
 )
 ```
 
-
 ## Raises
-
 
 `ValueError`  
 The key is missing or expired.

@@ -124,7 +124,7 @@ def test_a_retried_fanout_clear_adds_up_every_shard_and_every_round(tmp_path: Pa
         with locked_for(db, HOLD):
             with pytest.raises(Timeout) as raised:
                 cache.clear()
-            first = raised.value.removed  # ty: ignore[unresolved-attribute]
+            first = raised.value.removed  # ty: ignore[missing-attribute]
             assert first < 80
             assert cache.clear(retry=True) == 80 - first
         assert len(cache) == 0

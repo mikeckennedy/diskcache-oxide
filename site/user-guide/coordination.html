@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="Locks, re-entrant locks, semaphores, rate limits and running averages that hold across every thread and process sharing a cache directory.">
 
-<title>Coordination: locks, semaphores and throttles – diskcache-oxide | diskcache-oxide</title>
+<title>Coordination: locks, semaphores and throttles | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/coordination.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/coordination.html">
+<link rel="alternate" type="text/markdown" href="coordination.md">
 
 
-  <link rel="alternate" type="text/markdown" href="coordination.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/coordination.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Coordination: locks, semaphores and throttles – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="Locks, re-entrant locks, semaphores, rate limits and running averages that hold across every thread and process sharing a cache directory.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/coordination.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Coordination: locks, semaphores and throttles – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="Locks, re-entrant locks, semaphores, rate limits and running averages that hold across every thread and process sharing a cache directory.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Coordination: locks, semaphores and throttles | diskcache-oxide">
+<meta property="og:description" content="Locks, re-entrant locks, semaphores, rate limits and running averages that hold across every thread and process sharing a cache directory.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Coordination: locks, semaphores and throttles | diskcache-oxide">
+<meta name="twitter:description" content="Locks, re-entrant locks, semaphores, rate limits and running averages that hold across every thread and process sharing a cache directory.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -723,19 +726,19 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </header>
 
 
-<p>A cache directory is shared by every process on the machine that opens it, and <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a>, <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr()</a> and <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> are atomic across all of them. That makes it a place to coordinate work as well as cache it: one worker at a time on a job, at most a few at once on a slow API, a rate limit every worker respects. diskcache-oxide ships diskcache’s coordination recipes for that, under the same names.</p>
+<p>A cache directory is shared by every process on the machine that opens it, and <code>add()</code>, <code>incr()</code> and <code>transact()</code> are atomic across all of them. That makes it a place to coordinate work as well as cache it: one worker at a time on a job, at most a few at once on a slow API, a rate limit every worker respects. diskcache-oxide ships diskcache’s coordination recipes for that, under the same names.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> Cache, Lock, RLock, BoundedSemaphore, Averager, throttle, barrier</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>locks <span class="op">=</span> Cache(<span class="st">'/var/lib/my-app/state/coordination'</span>, timeout<span class="op">=</span><span class="fl">3.0</span>, eviction_policy<span class="op">=</span><span class="st">'none'</span>)</span></code></pre></div>
 <p>Coordination is state, not cache: open it as a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> of its own, not durable and not through a registry, with eviction off so a live lock is never evicted for size. Keep it out of your caches’ directories: a directory is a cache or a parent of caches, never both, because maintenance treats a cache’s two-hex-character subdirectories as its own value folders. <a href="../user-guide/caches.html#state-isnt-cache">State isn’t cache</a> explains each choice, and the <a href="../recipes/web-workers.html#the-recommended-setup">recommended setup</a> shows where it fits.</p>
-<p>Two common jobs don’t need a lock at all. When only one worker should run a job and the others should skip it, an <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> claim is simpler: see <a href="../recipes/run-once.html">Running a job once across workers</a>. To hand work items to whichever worker is free, use a queue: see <a href="../recipes/work-queues.html">Work queues</a>.</p>
+<p>Two common jobs don’t need a lock at all. When only one worker should run a job and the others should skip it, an <code>add()</code> claim is simpler: see <a href="../recipes/run-once.html">Running a job once across workers</a>. To hand work items to whichever worker is free, use a queue: see <a href="../recipes/work-queues.html">Work queues</a>.</p>
 <section id="lock" class="level1">
 <h1>Lock</h1>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>lock <span class="op">=</span> Lock(locks, <span class="st">'report:nightly'</span>, expire<span class="op">=</span><span class="dv">600</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> lock:</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    build_the_report()</span></code></pre></div>
-<p>One holder at a time, in any thread of any process. <a href="../reference/Lock.html#diskcache_oxide.Lock.acquire" class="gdls-link gdls-code">acquire()</a> waits, polling every millisecond, until it gets the lock; <a href="../reference/Lock.html#diskcache_oxide.Lock.release" class="gdls-link gdls-code">release()</a> gives it back; <a href="../reference/Lock.html#diskcache_oxide.Lock.locked" class="gdls-link gdls-code">locked()</a> says whether anyone holds it. It isn’t reentrant: the holder taking it again waits for itself. Give it an <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a>, so a holder that crashes without releasing doesn’t keep the lock forever.</p>
+<p>One holder at a time, in any thread of any process. <code>acquire()</code> waits, polling every millisecond, until it gets the lock; <code>release()</code> gives it back; <a href="../reference/Lock.html#diskcache_oxide.Lock.locked" class="gdls-link gdls-code">locked()</a> says whether anyone holds it. It isn’t reentrant: the holder taking it again waits for itself. Give it an <code>expire</code>, so a holder that crashes without releasing doesn’t keep the lock forever.</p>
 <p><a href="../reference/RLock.html#diskcache_oxide.RLock" class="gdls-link gdls-code">RLock</a> is the reentrant one: the thread holding it may take it again, and must release it as many times. Its owner is the process and thread, with a per-process nonce, so another thread, another process, a forked child, or a container on the same volume that happens to have the same pid can never release or re-enter it. Releasing a lock you don’t hold raises <code>AssertionError</code>.</p>
 </section>
 <section id="boundedsemaphore" class="level1">
@@ -768,14 +771,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="memoize_stampede" class="level1">
 <h1>memoize_stampede</h1>
-<p><code>memoize_stampede(cache, expire)</code> is <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> with stampede protection: a result close to expiring is recomputed early, in a background thread, by one caller, while everyone else keeps getting the cached value. It’s a cache, not a lock, so it works on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and a <code>durable=True</code> cache as <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> does. See <a href="../recipes/caching-expensive-calls.html#thundering-herds">Caching expensive calls</a>.</p>
+<p><code>memoize_stampede(cache, expire)</code> is <code>memoize</code> with stampede protection: a result close to expiring is recomputed early, in a background thread, by one caller, while everyone else keeps getting the cached value. It’s a cache, not a lock, so it works on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and a <code>durable=True</code> cache as <code>memoize</code> does. See <a href="../recipes/caching-expensive-calls.html#thundering-herds">Caching expensive calls</a>.</p>
 </section>
 <section id="things-to-know" class="level1">
 <h1>Things to know</h1>
 <ul>
-<li><strong>Use a cache of its own for coordination, with <code>eviction_policy='none'</code>.</strong> Lock and semaphore keys are cache entries: least-recently-stored culling removes the oldest first, and a lock held a long time is old, so a full cache can evict a held lock. Under <code>'none'</code> nothing is ever evicted for size, only expired entries are removed, so give every lock an <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a>. <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> releases every lock in the cache, so keep other data out of it: <code>Cache('/var/lib/my-app/state/coordination', eviction_policy='none')</code>.</li>
-<li><strong>Not on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> or a <code>durable=True</code> cache.</strong> The recipes refuse them with <code>TypeError</code>: with caching off every caller would hold the lock at once, and a durable cache could drop the <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> that releases one, leaving it held forever.</li>
-<li><strong>Not while waiting inside your own transaction.</strong> A recipe that would have to wait inside a <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> block on its own cache raises <code>RuntimeError</code>: waiting there holds the cache’s write lock, so no other process could ever release the lock you’re waiting for. Inside a transaction on a different cache, a contended recipe raises <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a> at once rather than waiting (<a href="../user-guide/divergences.html">D-030</a>).</li>
+<li><strong>Use a cache of its own for coordination, with <code>eviction_policy='none'</code>.</strong> Lock and semaphore keys are cache entries: least-recently-stored culling removes the oldest first, and a lock held a long time is old, so a full cache can evict a held lock. Under <code>'none'</code> nothing is ever evicted for size, only expired entries are removed, so give every lock an <code>expire</code>. <code>clear()</code> releases every lock in the cache, so keep other data out of it: <code>Cache('/var/lib/my-app/state/coordination', eviction_policy='none')</code>.</li>
+<li><strong>Not on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> or a <code>durable=True</code> cache.</strong> The recipes refuse them with <code>TypeError</code>: with caching off every caller would hold the lock at once, and a durable cache could drop the <code>delete</code> that releases one, leaving it held forever.</li>
+<li><strong>Not while waiting inside your own transaction.</strong> A recipe that would have to wait inside a <code>transact()</code> block on its own cache raises <code>RuntimeError</code>: waiting there holds the cache’s write lock, so no other process could ever release the lock you’re waiting for. Inside a transaction on a different cache, a contended recipe raises <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a> at once rather than waiting (<a href="../user-guide/divergences.html">D-030</a>).</li>
 <li><strong>On a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a></strong> each recipe locks only its key’s shard.</li>
 <li><code>tag=</code> tags every entry a recipe writes, so <code>evict(tag)</code> releases them all at once. <a href="../reference/barrier.html#diskcache_oxide.barrier" class="gdls-link gdls-code">barrier</a> passes it to the lock factory only when it isn’t <code>None</code>.</li>
 </ul>
@@ -1213,28 +1216,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

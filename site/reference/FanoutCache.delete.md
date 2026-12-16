@@ -1,10 +1,10 @@
-## FanoutCache.delete()
+# FanoutCache.delete()
 
-
-As [Cache.delete](Cache.delete.md#diskcache_oxide.Cache.delete), on the key's shard.
-
+As [Cache.delete](../reference/diskcache_oxide.Cache.delete.md), on the key's shard.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1727-L1728)
 
 ``` python
 FanoutCache.delete(

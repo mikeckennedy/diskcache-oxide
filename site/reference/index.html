@@ -2,12 +2,17 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and…">
 
-<title>API Reference – diskcache-oxide | diskcache-oxide</title>
+<title>API Reference | diskcache-oxide</title>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "diskcache-oxide", "description": "A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.", "codeRepository": "https://github.com/mikeckennedy/diskcache-oxide", "license": "https://opensource.org/licenses/MIT", "url": "https://mkennedy.codes/docs/diskcache-oxide", "documentation": "https://mkennedy.codes/docs/diskcache-oxide", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}</script>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -47,7 +52,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -400,53 +405,37 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/reference/">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/reference/">
+<link rel="alternate" type="text/markdown" href="index.md">
 
 
-  <link rel="alternate" type="text/markdown" href="index.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/reference/">
-  <meta name="description" content="The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and...">
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareSourceCode",
-  "name": "diskcache-oxide",
-  "description": "A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.",
-  "codeRepository": "https://github.com/mikeckennedy/diskcache-oxide",
-  "license": "https://opensource.org/licenses/MIT",
-  "url": "https://mkennedy.codes/docs/diskcache-oxide",
-  "documentation": "https://mkennedy.codes/docs/diskcache-oxide",
-  "programmingLanguage": {
-    "@type": "ComputerLanguage",
-    "name": "Python"
-  }
-}
-</script>
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="API Reference – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and...">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/reference/">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="API Reference – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and...">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="API Reference | diskcache-oxide">
+<meta property="og:description" content="The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and…">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="API Reference | diskcache-oxide">
+<meta name="twitter:description" content="The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and…">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
-<body class="gd-ref-sidebar nav-sidebar floating nav-fixed doc-reference doc-reference-index quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="nav-sidebar floating nav-fixed doc-reference doc-py-reference quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
@@ -489,15 +478,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -505,7 +493,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs gd-ref-title"><span class="gd-ref-title-prefix">API</span><span class="gd-ref-title-sep">/</span><span class="gd-ref-title-name">Index</span></h1>
+        <h1 class="quarto-secondary-nav-title no-breadcrumbs">API Reference</h1>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -518,1939 +506,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <div class="sidebar-menu-container"> 
     <ul class="list-unstyled mt-1">
         <li class="sidebar-item">
-  <div class="sidebar-item-container" style="padding-bottom: 0.5rem; padding-top: 0.25rem;"> 
-  <a href="../reference/index.html" style="font-family: &quot;Open Sans&quot;, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif;" class="sidebar-item-text sidebar-link active">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/index.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">API Index</span></a>
   </div>
 </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-1-label">Cache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-2-label">Cache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.compress.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.compress</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.compress_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.compress_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.pull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.pull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.peek.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.peek</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.peekitem.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.peekitem</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.transact.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.transact</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__exit__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.iterkeys</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.push.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.push</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-3-label">Large values</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-4-label">ValueReader Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.read1.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.read1</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.readall.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.readall</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.readinto.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.readinto</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.seek.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.seek</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.tell.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.tell</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.seekable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.seekable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.readable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.readable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.writable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.writable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.closed.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.closed</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__exit__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__next__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__next__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-5-label">FanoutCache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-6-label">FanoutCache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.shards.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.shards</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.compress.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.compress</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.compress_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.compress_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.shard_of.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.shard_of</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.transact.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.transact</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__exit__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.iterkeys</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-7-label">NullCache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TransactionalCacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TransactionalCacheLike</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ShardedCacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ShardedCacheLike</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/StreamingCacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">StreamingCacheLike</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-8-label">NullCache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__repr__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__repr__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.compress.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.compress</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.compress_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.compress_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.push.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.push</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.pull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.pull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.peek.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.peek</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.peekitem.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.peekitem</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.iterkeys</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.transact.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.transact</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__exit__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-controls="quarto-sidebar-section-9" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-9-label">CacheLike Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-9" aria-labelledby="quarto-sidebar-section-9-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.iterkeys</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__exit__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" aria-controls="quarto-sidebar-section-10" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-10-label">DjangoCache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-10" aria-labelledby="quarto-sidebar-section-10-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" aria-controls="quarto-sidebar-section-11" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-11-label">DjangoCache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.cache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.cache</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.make_and_validate_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.make_and_validate_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.validate_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.validate_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.get_backend_timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.get_backend_timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.has_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.has_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.get_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.get_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.set_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.set_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.delete_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.delete_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aadd.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aadd</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aget.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aget</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.atouch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.atouch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.adelete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.adelete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.ahas_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.ahas_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aincr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aincr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.adecr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.adecr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aget_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aget_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aset_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aset_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.adelete_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.adelete_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aclear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aclear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aclose.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aclose</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.open_handle.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.open_handle</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.serve_null.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.serve_null</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-12" aria-controls="quarto-sidebar-section-12" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-12-label">Caches</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-12" aria-labelledby="quarto-sidebar-section-12-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheStats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheStats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/MaintenanceStats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">MaintenanceStats</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-13" aria-controls="quarto-sidebar-section-13" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-13-label">Caches Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-13" aria-labelledby="quarto-sidebar-section-13-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__repr__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__repr__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.register.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.register</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.fanout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.fanout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.disable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.disable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.enable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.enable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.expire_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.expire_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.close_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.close_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__exit__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-14" aria-controls="quarto-sidebar-section-14" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-14-label">Errors</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-14" aria-labelledby="quarto-sidebar-section-14-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TransactionBusy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TransactionBusy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/UnsafeValueError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">UnsafeValueError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CorruptValueError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CorruptValueError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ForeignValueError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ForeignValueError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FormatMismatchError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FormatMismatchError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/LayoutMismatchError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">LayoutMismatchError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ForkedInsideTransactionError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ForkedInsideTransactionError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TransactionAborted.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TransactionAborted</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CorruptKeyError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CorruptKeyError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/UnknownFileWarning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">UnknownFileWarning</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/EmptyDirWarning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">EmptyDirWarning</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-15" aria-controls="quarto-sidebar-section-15" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-15-label">Types and serialization</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-15" aria-labelledby="quarto-sidebar-section-15-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/register_type.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">register_type</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/unregister_type.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">unregister_type</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/registered_types.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">registered_types</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/registry.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">registry</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TypeRegistry.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TypeRegistry</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Key</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-16" aria-controls="quarto-sidebar-section-16" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-16-label">Memoize</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-16" aria-labelledby="quarto-sidebar-section-16-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Memoized.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Memoized</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Memoizer.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Memoizer</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ENOVAL.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ENOVAL</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/UNKNOWN.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">UNKNOWN</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-17" aria-controls="quarto-sidebar-section-17" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-17-label">Coordination</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-17" aria-labelledby="quarto-sidebar-section-17-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Lock.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Lock</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/RLock.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">RLock</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/BoundedSemaphore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">BoundedSemaphore</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/throttle.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">throttle</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/barrier.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">barrier</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Averager.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Averager</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/memoize_stampede.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">memoize_stampede</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-18" aria-controls="quarto-sidebar-section-18" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-18-label">SQLite and System</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-18" aria-labelledby="quarto-sidebar-section-18-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/sqlite_version.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">sqlite_version</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/sqlite_compile_options.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">sqlite_compile_options</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/BUNDLED_SQLITE_VERSION.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">BUNDLED_SQLITE_VERSION</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
     </ul>
     </div>
+<script src="gd-sidebar-reference.js" data-page="reference/index.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
@@ -2458,20 +521,13 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
         <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
-  <ul class="collapse">
+  <ul>
   <li><a href="#cache" id="toc-cache" class="nav-link active" data-scroll-target="#cache">Cache</a></li>
-  <li><a href="#cache-methods" id="toc-cache-methods" class="nav-link" data-scroll-target="#cache-methods">Cache Methods</a></li>
   <li><a href="#large-values" id="toc-large-values" class="nav-link" data-scroll-target="#large-values">Large values</a></li>
-  <li><a href="#valuereader-methods" id="toc-valuereader-methods" class="nav-link" data-scroll-target="#valuereader-methods">ValueReader Methods</a></li>
   <li><a href="#fanoutcache" id="toc-fanoutcache" class="nav-link" data-scroll-target="#fanoutcache">FanoutCache</a></li>
-  <li><a href="#fanoutcache-methods" id="toc-fanoutcache-methods" class="nav-link" data-scroll-target="#fanoutcache-methods">FanoutCache Methods</a></li>
   <li><a href="#nullcache" id="toc-nullcache" class="nav-link" data-scroll-target="#nullcache">NullCache</a></li>
-  <li><a href="#nullcache-methods" id="toc-nullcache-methods" class="nav-link" data-scroll-target="#nullcache-methods">NullCache Methods</a></li>
-  <li><a href="#cachelike-methods" id="toc-cachelike-methods" class="nav-link" data-scroll-target="#cachelike-methods">CacheLike Methods</a></li>
   <li><a href="#djangocache" id="toc-djangocache" class="nav-link" data-scroll-target="#djangocache">DjangoCache</a></li>
-  <li><a href="#djangocache-methods" id="toc-djangocache-methods" class="nav-link" data-scroll-target="#djangocache-methods">DjangoCache Methods</a></li>
   <li><a href="#caches" id="toc-caches" class="nav-link" data-scroll-target="#caches">Caches</a></li>
-  <li><a href="#caches-methods" id="toc-caches-methods" class="nav-link" data-scroll-target="#caches-methods">Caches Methods</a></li>
   <li><a href="#errors" id="toc-errors" class="nav-link" data-scroll-target="#errors">Errors</a></li>
   <li><a href="#types-and-serialization" id="toc-types-and-serialization" class="nav-link" data-scroll-target="#types-and-serialization">Types and serialization</a></li>
   <li><a href="#memoize" id="toc-memoize" class="nav-link" data-scroll-target="#memoize">Memoize</a></li>
@@ -2485,7 +541,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">API Reference</h1>
+<h1 class="title d-none d-lg-block">API Reference</h1>
 </div>
 
 
@@ -2506,7 +562,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>The public API of diskcache-oxide: Cache, FanoutCache, NullCache, ValueReader, the CacheLike, TransactionalCacheLike, ShardedCacheLike and StreamingCacheLike protocols, the Caches registry, exceptions, types and serialization, memoize, the coordination recipes, and SQLite utilities.</p>
 </div>
 <section id="cache" class="level2 doc-group">
-<h2 class="doc-group">Cache</h2>
+<h2 class="doc-group anchored" data-anchor-id="cache">Cache</h2>
 <div class="doc-description">
 <p>Disk-backed cache backed by SQLite, shared safely across threads and processes.</p>
 </div>
@@ -2517,204 +573,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </dd>
 </dl>
 </section>
-<section id="cache-methods" class="level2 doc-group">
-<h2 class="doc-group">Cache Methods</h2>
-<div class="doc-description">
-<p>Methods for the Cache class</p>
-</div>
-<dl>
-<dt><a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="doc-attribute doc-label doc-label-property">Cache.directory</a></dt>
-<dd>
-<p>The directory the cache is in: the one given to the constructor, or its</p>
-</dd>
-<dt><a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="doc-attribute doc-label doc-label-property">Cache.timeout</a></dt>
-<dd>
-<p>Seconds a call waits for a lock or a pending fork before raising <code>Timeout</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="doc-attribute doc-label doc-label-property">Cache.size_limit</a></dt>
-<dd>
-<p>The disk budget in bytes. A <code>set()</code> that finds the cache over it evicts entries.</p>
-</dd>
-<dt><a href="../reference/Cache.cull_limit.html#diskcache_oxide.Cache.cull_limit" class="doc-attribute doc-label doc-label-property">Cache.cull_limit</a></dt>
-<dd>
-<p>The most entries a single <code>set()</code> evicts when the cache is over <code>size_limit</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.eviction_policy.html#diskcache_oxide.Cache.eviction_policy" class="doc-attribute doc-label doc-label-property">Cache.eviction_policy</a></dt>
-<dd>
-<p><code>'least-recently-stored'</code> or <code>'none'</code>, as this handle last saw it stored (at open or its</p>
-</dd>
-<dt><a href="../reference/Cache.compress.html#diskcache_oxide.Cache.compress" class="doc-attribute doc-label doc-label-property">Cache.compress</a></dt>
-<dd>
-<p>The zstd level a value stored from a source is compressed at, 0 for none, as this handle</p>
-</dd>
-<dt><a href="../reference/Cache.compress_all.html#diskcache_oxide.Cache.compress_all" class="doc-attribute doc-label doc-label-property">Cache.compress_all</a></dt>
-<dd>
-<p>Whether every value that goes to a file is compressed, not only one stored from a source,</p>
-</dd>
-<dt><a href="../reference/Cache.enabled.html#diskcache_oxide.Cache.enabled" class="doc-attribute doc-label doc-label-property">Cache.enabled</a></dt>
-<dd>
-<p>Always True for a real cache; False for a <code>NullCache</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="doc-function doc-label doc-label-method">Cache.read()</a></dt>
-<dd>
-<p>Open the <code>bytes</code> value stored for <code>key</code> as a binary stream.</p>
-</dd>
-<dt><a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="doc-function doc-label doc-label-method">Cache.set()</a></dt>
-<dd>
-<p>Store <code>value</code> under <code>key</code>, replacing any existing value.</p>
-</dd>
-<dt><a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="doc-function doc-label doc-label-method">Cache.add()</a></dt>
-<dd>
-<p>Store <code>value</code> only if <code>key</code> is missing or expired.</p>
-</dd>
-<dt><a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="doc-function doc-label doc-label-method">Cache.delete()</a></dt>
-<dd>
-<p>Remove <code>key</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.touch.html#diskcache_oxide.Cache.touch" class="doc-function doc-label doc-label-method">Cache.touch()</a></dt>
-<dd>
-<p>Change the expiry of an existing entry without rewriting its value.</p>
-</dd>
-<dt><a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="doc-function doc-label doc-label-method">Cache.incr()</a></dt>
-<dd>
-<p>Add <code>delta</code> to the number stored under <code>key</code>, atomically, and return the result.</p>
-</dd>
-<dt><a href="../reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="doc-function doc-label doc-label-method">Cache.decr()</a></dt>
-<dd>
-<p>Subtract <code>delta</code> from the number stored under <code>key</code>, atomically. See <code>incr()</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="doc-function doc-label doc-label-method">Cache.memoize()</a></dt>
-<dd>
-<p>Return a decorator that caches the function’s results in this cache, as diskcache’s <code>memoize</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="doc-function doc-label doc-label-method">Cache.remove_old_formats()</a></dt>
-<dd>
-<p>Remove the caches an older diskcache-oxide format left in this cache’s directory: the</p>
-</dd>
-<dt><a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="doc-function doc-label doc-label-method">Cache.check()</a></dt>
-<dd>
-<p>Check the database and the value files against each other, as diskcache’s <code>check()</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="doc-function doc-label doc-label-method">Cache.maintenance_stats()</a></dt>
-<dd>
-<p>How background maintenance has gone on this cache in this process (see</p>
-</dd>
-<dt><a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="doc-function doc-label doc-label-method">Cache.stats()</a></dt>
-<dd>
-<p><code>(hits, misses)</code> of <code>get</code> and <code>cache[key]</code> in this process, as diskcache’s <code>stats()</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="doc-attribute doc-label doc-label-property">Cache.durable</a></dt>
-<dd>
-<p>True for a <code>durable=True</code> handle.</p>
-</dd>
-<dt><a href="../reference/Cache.__reversed__.html#diskcache_oxide.Cache.__reversed__" class="doc-function doc-label doc-label-method">Cache.__reversed__()</a></dt>
-<dd>
-<p>Keys in insertion order backwards, newest first (a <code>FanoutCache</code>: the last shard first).</p>
-</dd>
-<dt><a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="doc-function doc-label doc-label-method">Cache.expire()</a></dt>
-<dd>
-<p>Remove every expired entry, and its value file.</p>
-</dd>
-<dt><a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="doc-function doc-label doc-label-method">Cache.clear()</a></dt>
-<dd>
-<p>Remove every entry that existed when the call started.</p>
-</dd>
-<dt><a href="../reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="doc-function doc-label doc-label-method">Cache.evict()</a></dt>
-<dd>
-<p>Remove every entry tagged <code>tag</code> that existed when the call started.</p>
-</dd>
-<dt><a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="doc-function doc-label doc-label-method">Cache.cull()</a></dt>
-<dd>
-<p>Remove expired entries, then evict the least recently stored until under <code>size_limit</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="doc-function doc-label doc-label-method">Cache.volume()</a></dt>
-<dd>
-<p>The cache’s size on disk in bytes: the database plus value files.</p>
-</dd>
-<dt><a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="doc-function doc-label doc-label-method">Cache.checkpoint()</a></dt>
-<dd>
-<p>Copy the write-ahead log into the database and truncate it to zero.</p>
-</dd>
-<dt><a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="doc-function doc-label doc-label-method">Cache.close()</a></dt>
-<dd>
-<p>Close this handle and return its connections.</p>
-</dd>
-<dt><a href="../reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="doc-function doc-label doc-label-method">Cache.pull()</a></dt>
-<dd>
-<p>Remove and return the item at <code>side</code> of a queue, as diskcache’s <code>pull</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.peek.html#diskcache_oxide.Cache.peek" class="doc-function doc-label doc-label-method">Cache.peek()</a></dt>
-<dd>
-<p>The item at <code>side</code> of a queue, without removing it, as diskcache’s <code>peek</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.peekitem.html#diskcache_oxide.Cache.peekitem" class="doc-function doc-label doc-label-method">Cache.peekitem()</a></dt>
-<dd>
-<p>The newest entry (or with <code>last=False</code>, the oldest) of any key, without removing it, as</p>
-</dd>
-<dt><a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="doc-function doc-label doc-label-method">Cache.transact()</a></dt>
-<dd>
-<p>A write transaction, for <code>with cache.transact() as tx:</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.__getitem__.html#diskcache_oxide.Cache.__getitem__" class="doc-function doc-label doc-label-method">Cache.__getitem__()</a></dt>
-<dd>
-<p><code>cache[key]</code>: the value, or <code>KeyError</code> if it’s missing or expired, or the read failed under</p>
-</dd>
-<dt><a href="../reference/Cache.__setitem__.html#diskcache_oxide.Cache.__setitem__" class="doc-function doc-label doc-label-method">Cache.__setitem__()</a></dt>
-<dd>
-<p><code>cache[key] = value</code>: store a value that never expires, like <code>set()</code>. Under <code>durable=True</code> a failed write is</p>
-</dd>
-<dt><a href="../reference/Cache.__delitem__.html#diskcache_oxide.Cache.__delitem__" class="doc-function doc-label doc-label-method">Cache.__delitem__()</a></dt>
-<dd>
-<p><code>del cache[key]</code>: remove the entry, or raise <code>KeyError</code> if it’s missing or expired, or the delete failed</p>
-</dd>
-<dt><a href="../reference/Cache.__contains__.html#diskcache_oxide.Cache.__contains__" class="doc-function doc-label doc-label-method">Cache.__contains__()</a></dt>
-<dd>
-<p><code>key in cache</code>: True if the key holds a live (unexpired) value. False if the check failed under</p>
-</dd>
-<dt><a href="../reference/Cache.__len__.html#diskcache_oxide.Cache.__len__" class="doc-function doc-label doc-label-method">Cache.__len__()</a></dt>
-<dd>
-<p>The number of live entries. An entry stops counting the moment it expires, whether or not</p>
-</dd>
-<dt><a href="../reference/Cache.__bool__.html#diskcache_oxide.Cache.__bool__" class="doc-function doc-label doc-label-method">Cache.__bool__()</a></dt>
-<dd>
-<p>Always True, even when empty, so <code>if cache:</code> means “caching is on”.</p>
-</dd>
-<dt><a href="../reference/Cache.__iter__.html#diskcache_oxide.Cache.__iter__" class="doc-function doc-label doc-label-method">Cache.__iter__()</a></dt>
-<dd>
-<p>Iterate over keys in insertion order. An overwrite keeps its key’s place. The walk covers</p>
-</dd>
-<dt><a href="../reference/Cache.__enter__.html#diskcache_oxide.Cache.__enter__" class="doc-function doc-label doc-label-method">Cache.__enter__()</a></dt>
-<dd>
-<p>Return the cache, for <code>with Cache(...) as cache:</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.__exit__.html#diskcache_oxide.Cache.__exit__" class="doc-function doc-label doc-label-method">Cache.__exit__()</a></dt>
-<dd>
-<p>Close the cache, as <code>close()</code> does.</p>
-</dd>
-<dt><a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="doc-function doc-label doc-label-method">Cache.get()</a></dt>
-<dd>
-<p>Return the value stored for <code>key</code>, or <code>default</code> if it’s missing or expired.</p>
-</dd>
-<dt><a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="doc-function doc-label doc-label-method">Cache.pop()</a></dt>
-<dd>
-<p>Remove <code>key</code> and return its value, delivering it to exactly one caller.</p>
-</dd>
-<dt><a href="../reference/Cache.reset.html#diskcache_oxide.Cache.reset" class="doc-function doc-label doc-label-method">Cache.reset()</a></dt>
-<dd>
-<p>Read <code>size_limit</code>, <code>cull_limit</code>, <code>eviction_policy</code>, <code>compress</code> or <code>compress_all</code> as stored</p>
-</dd>
-<dt><a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="doc-function doc-label doc-label-method">Cache.iterkeys()</a></dt>
-<dd>
-<p>Iterate over keys in sorted order, optionally only those starting with <code>prefix</code>.</p>
-</dd>
-<dt><a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="doc-function doc-label doc-label-method">Cache.push()</a></dt>
-<dd>
-<p>Push <code>value</code> onto a queue and return its key, as diskcache’s <code>push</code>.</p>
-</dd>
-</dl>
-</section>
 <section id="large-values" class="level2 doc-group">
-<h2 class="doc-group">Large values</h2>
+<h2 class="doc-group anchored" data-anchor-id="large-values">Large values</h2>
 <div class="doc-description">
 <p>The stream cache.read(key) returns, for a value read in pieces instead of all at once.</p>
 </div>
@@ -2725,280 +585,20 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </dd>
 </dl>
 </section>
-<section id="valuereader-methods" class="level2 doc-group">
-<h2 class="doc-group">ValueReader Methods</h2>
-<div class="doc-description">
-<p>Methods for the ValueReader class</p>
-</div>
-<dl>
-<dt><a href="../reference/ValueReader.read.html#diskcache_oxide.ValueReader.read" class="doc-function doc-label doc-label-method">ValueReader.read()</a></dt>
-<dd>
-<p>Return the next <code>size</code> bytes, or everything left if <code>size</code> is None or negative.</p>
-</dd>
-<dt><a href="../reference/ValueReader.read1.html#diskcache_oxide.ValueReader.read1" class="doc-function doc-label doc-label-method">ValueReader.read1()</a></dt>
-<dd>
-<p>The same as <code>read()</code>.</p>
-</dd>
-<dt><a href="../reference/ValueReader.readall.html#diskcache_oxide.ValueReader.readall" class="doc-function doc-label doc-label-method">ValueReader.readall()</a></dt>
-<dd>
-<p>Return everything left.</p>
-</dd>
-<dt><a href="../reference/ValueReader.readinto.html#diskcache_oxide.ValueReader.readinto" class="doc-function doc-label doc-label-method">ValueReader.readinto()</a></dt>
-<dd>
-<p>Read into a writable buffer (a <code>bytearray</code>, a <code>memoryview</code>) and return how many bytes</p>
-</dd>
-<dt><a href="../reference/ValueReader.seek.html#diskcache_oxide.ValueReader.seek" class="doc-function doc-label doc-label-method">ValueReader.seek()</a></dt>
-<dd>
-<p>Move to <code>offset</code> from the start (<code>whence=0</code>), the current position (1) or the end (2),</p>
-</dd>
-<dt><a href="../reference/ValueReader.tell.html#diskcache_oxide.ValueReader.tell" class="doc-function doc-label doc-label-method">ValueReader.tell()</a></dt>
-<dd>
-<p>The current position, in bytes from the start.</p>
-</dd>
-<dt><a href="../reference/ValueReader.seekable.html#diskcache_oxide.ValueReader.seekable" class="doc-function doc-label doc-label-method">ValueReader.seekable()</a></dt>
-<dd>
-<p>Whether <code>seek()</code> works: True, or False for a value that was stored compressed.</p>
-</dd>
-<dt><a href="../reference/ValueReader.readable.html#diskcache_oxide.ValueReader.readable" class="doc-function doc-label doc-label-method">ValueReader.readable()</a></dt>
-<dd>
-<p>True.</p>
-</dd>
-<dt><a href="../reference/ValueReader.writable.html#diskcache_oxide.ValueReader.writable" class="doc-function doc-label doc-label-method">ValueReader.writable()</a></dt>
-<dd>
-<p>False.</p>
-</dd>
-<dt><a href="../reference/ValueReader.closed.html#diskcache_oxide.ValueReader.closed" class="doc-attribute doc-label doc-label-property">ValueReader.closed</a></dt>
-<dd>
-<p>Whether <code>close()</code> has been called.</p>
-</dd>
-<dt><a href="../reference/ValueReader.close.html#diskcache_oxide.ValueReader.close" class="doc-function doc-label doc-label-method">ValueReader.close()</a></dt>
-<dd>
-<p>Close the reader and release its file descriptor. Closing twice is fine.</p>
-</dd>
-<dt><a href="../reference/ValueReader.__len__.html#diskcache_oxide.ValueReader.__len__" class="doc-function doc-label doc-label-method">ValueReader.__len__()</a></dt>
-<dd>
-<p>The value’s length in bytes.</p>
-</dd>
-<dt><a href="../reference/ValueReader.__enter__.html#diskcache_oxide.ValueReader.__enter__" class="doc-function doc-label doc-label-method">ValueReader.__enter__()</a></dt>
-<dd>
-
-</dd>
-<dt><a href="../reference/ValueReader.__exit__.html#diskcache_oxide.ValueReader.__exit__" class="doc-function doc-label doc-label-method">ValueReader.__exit__()</a></dt>
-<dd>
-<p>Closes the reader.</p>
-</dd>
-<dt><a href="../reference/ValueReader.__iter__.html#diskcache_oxide.ValueReader.__iter__" class="doc-function doc-label doc-label-method">ValueReader.__iter__()</a></dt>
-<dd>
-
-</dd>
-<dt><a href="../reference/ValueReader.__next__.html#diskcache_oxide.ValueReader.__next__" class="doc-function doc-label doc-label-method">ValueReader.__next__()</a></dt>
-<dd>
-<p>The next chunk, up to 1 MiB.</p>
-</dd>
-</dl>
-</section>
 <section id="fanoutcache" class="level2 doc-group">
-<h2 class="doc-group">FanoutCache</h2>
+<h2 class="doc-group anchored" data-anchor-id="fanoutcache">FanoutCache</h2>
 <div class="doc-description">
 <p>A cache sharded over several SQLite databases, so writers in many processes stop queueing on one write lock.</p>
 </div>
 <dl>
 <dt><a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="doc-class doc-label doc-label-class">FanoutCache</a></dt>
 <dd>
-<p>A disk cache split over several SQLite databases (shards), so reads and writes on different keys</p>
-</dd>
-</dl>
-</section>
-<section id="fanoutcache-methods" class="level2 doc-group">
-<h2 class="doc-group">FanoutCache Methods</h2>
-<div class="doc-description">
-<p>Methods for the FanoutCache class</p>
-</div>
-<dl>
-<dt><a href="../reference/FanoutCache.directory.html#diskcache_oxide.FanoutCache.directory" class="doc-attribute doc-label doc-label-property">FanoutCache.directory</a></dt>
-<dd>
-<p>The root directory: the one given to the constructor, or its</p>
-</dd>
-<dt><a href="../reference/FanoutCache.timeout.html#diskcache_oxide.FanoutCache.timeout" class="doc-attribute doc-label doc-label-property">FanoutCache.timeout</a></dt>
-<dd>
-<p>Seconds a call waits for a lock or a pending fork before raising <code>Timeout</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="doc-attribute doc-label doc-label-property">FanoutCache.shards</a></dt>
-<dd>
-<p>How many shards the root has.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.size_limit.html#diskcache_oxide.FanoutCache.size_limit" class="doc-attribute doc-label doc-label-property">FanoutCache.size_limit</a></dt>
-<dd>
-<p>The disk budget in bytes: the sum of every shard’s.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.cull_limit.html#diskcache_oxide.FanoutCache.cull_limit" class="doc-attribute doc-label doc-label-property">FanoutCache.cull_limit</a></dt>
-<dd>
-<p>The most entries a single <code>set()</code> evicts from its shard when that shard is over its share.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.eviction_policy.html#diskcache_oxide.FanoutCache.eviction_policy" class="doc-attribute doc-label doc-label-property">FanoutCache.eviction_policy</a></dt>
-<dd>
-<p>Shard 0’s eviction policy, as for <code>cull_limit</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.compress.html#diskcache_oxide.FanoutCache.compress" class="doc-attribute doc-label doc-label-property">FanoutCache.compress</a></dt>
-<dd>
-<p>Shard 0’s compression level, as for <code>cull_limit</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.compress_all.html#diskcache_oxide.FanoutCache.compress_all" class="doc-attribute doc-label doc-label-property">FanoutCache.compress_all</a></dt>
-<dd>
-<p>Shard 0’s <code>compress_all</code>, as for <code>cull_limit</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.enabled.html#diskcache_oxide.FanoutCache.enabled" class="doc-attribute doc-label doc-label-property">FanoutCache.enabled</a></dt>
-<dd>
-<p>Always True for a real cache; False for a <code>NullCache</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.shard_of.html#diskcache_oxide.FanoutCache.shard_of" class="doc-function doc-label doc-label-method">FanoutCache.shard_of()</a></dt>
-<dd>
-<p>The shard <code>key</code> lives in, from 0 to <code>shards - 1</code>: the same in every process and release.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.transact.html#diskcache_oxide.FanoutCache.transact" class="doc-function doc-label doc-label-method">FanoutCache.transact()</a></dt>
-<dd>
-<p>A write transaction on the shard <code>key</code> lives in, for <code>with cache.transact(key='total') as tx:</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.read.html#diskcache_oxide.FanoutCache.read" class="doc-function doc-label doc-label-method">FanoutCache.read()</a></dt>
-<dd>
-<p>As <code>Cache.read</code>, on the key’s shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.set.html#diskcache_oxide.FanoutCache.set" class="doc-function doc-label doc-label-method">FanoutCache.set()</a></dt>
-<dd>
-<p>As <code>Cache.set</code>, on the key’s shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.add.html#diskcache_oxide.FanoutCache.add" class="doc-function doc-label doc-label-method">FanoutCache.add()</a></dt>
-<dd>
-<p>As <code>Cache.add</code>, on the key’s shard: atomic across threads and processes.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.delete.html#diskcache_oxide.FanoutCache.delete" class="doc-function doc-label doc-label-method">FanoutCache.delete()</a></dt>
-<dd>
-<p>As <code>Cache.delete</code>, on the key’s shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.touch.html#diskcache_oxide.FanoutCache.touch" class="doc-function doc-label doc-label-method">FanoutCache.touch()</a></dt>
-<dd>
-<p>As <code>Cache.touch</code>, on the key’s shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.incr.html#diskcache_oxide.FanoutCache.incr" class="doc-function doc-label doc-label-method">FanoutCache.incr()</a></dt>
-<dd>
-<p>As <code>Cache.incr</code>, on the key’s shard: atomic across threads and processes.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.decr.html#diskcache_oxide.FanoutCache.decr" class="doc-function doc-label doc-label-method">FanoutCache.decr()</a></dt>
-<dd>
-<p>As <code>Cache.decr</code>, on the key’s shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.volume.html#diskcache_oxide.FanoutCache.volume" class="doc-function doc-label doc-label-method">FanoutCache.volume()</a></dt>
-<dd>
-<p>The total disk use in bytes of every shard (databases plus value files).</p>
-</dd>
-<dt><a href="../reference/FanoutCache.expire.html#diskcache_oxide.FanoutCache.expire" class="doc-function doc-label doc-label-method">FanoutCache.expire()</a></dt>
-<dd>
-<p>Remove every expired entry from every shard, and its value file, as <code>Cache.expire</code> does.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.clear.html#diskcache_oxide.FanoutCache.clear" class="doc-function doc-label doc-label-method">FanoutCache.clear()</a></dt>
-<dd>
-<p>Remove every entry that existed when the call started, from every shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.evict.html#diskcache_oxide.FanoutCache.evict" class="doc-function doc-label doc-label-method">FanoutCache.evict()</a></dt>
-<dd>
-<p>Remove every entry tagged <code>tag</code> that existed when the call started, from every shard, as</p>
-</dd>
-<dt><a href="../reference/FanoutCache.cull.html#diskcache_oxide.FanoutCache.cull" class="doc-function doc-label doc-label-method">FanoutCache.cull()</a></dt>
-<dd>
-<p>Remove expired entries, then evict the least recently stored from each shard until it’s</p>
-</dd>
-<dt><a href="../reference/FanoutCache.checkpoint.html#diskcache_oxide.FanoutCache.checkpoint" class="doc-function doc-label doc-label-method">FanoutCache.checkpoint()</a></dt>
-<dd>
-<p>Checkpoint every shard’s write-ahead log and truncate it to zero, as <code>Cache.checkpoint</code> does.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.memoize.html#diskcache_oxide.FanoutCache.memoize" class="doc-function doc-label doc-label-method">FanoutCache.memoize()</a></dt>
-<dd>
-<p>Return a decorator that caches the function’s results in this cache, as diskcache’s <code>memoize</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.remove_old_formats.html#diskcache_oxide.FanoutCache.remove_old_formats" class="doc-function doc-label doc-label-method">FanoutCache.remove_old_formats()</a></dt>
-<dd>
-<p>As <code>Cache.remove_old_formats()</code>, for this cache’s root directory: an older format’s</p>
-</dd>
-<dt><a href="../reference/FanoutCache.check.html#diskcache_oxide.FanoutCache.check" class="doc-function doc-label doc-label-method">FanoutCache.check()</a></dt>
-<dd>
-<p>Check the database and the value files against each other, as diskcache’s <code>check()</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.maintenance_stats.html#diskcache_oxide.FanoutCache.maintenance_stats" class="doc-function doc-label doc-label-method">FanoutCache.maintenance_stats()</a></dt>
-<dd>
-<p>How background maintenance has gone on this cache in this process (see</p>
-</dd>
-<dt><a href="../reference/FanoutCache.stats.html#diskcache_oxide.FanoutCache.stats" class="doc-function doc-label doc-label-method">FanoutCache.stats()</a></dt>
-<dd>
-<p><code>(hits, misses)</code> of <code>get</code> and <code>cache[key]</code> in this process, as diskcache’s <code>stats()</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.durable.html#diskcache_oxide.FanoutCache.durable" class="doc-attribute doc-label doc-label-property">FanoutCache.durable</a></dt>
-<dd>
-<p>True for a <code>durable=True</code> handle.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__reversed__.html#diskcache_oxide.FanoutCache.__reversed__" class="doc-function doc-label doc-label-method">FanoutCache.__reversed__()</a></dt>
-<dd>
-<p>Keys in insertion order backwards, newest first (a <code>FanoutCache</code>: the last shard first).</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__iter__.html#diskcache_oxide.FanoutCache.__iter__" class="doc-function doc-label doc-label-method">FanoutCache.__iter__()</a></dt>
-<dd>
-<p>Iterate over every key once: shard 0’s in insertion order, then shard 1’s, and so on.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.close.html#diskcache_oxide.FanoutCache.close" class="doc-function doc-label doc-label-method">FanoutCache.close()</a></dt>
-<dd>
-<p>Close this handle on every shard, as <code>Cache.close()</code> does for one.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__getitem__.html#diskcache_oxide.FanoutCache.__getitem__" class="doc-function doc-label doc-label-method">FanoutCache.__getitem__()</a></dt>
-<dd>
-<p><code>cache[key]</code>, as on <code>Cache</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__setitem__.html#diskcache_oxide.FanoutCache.__setitem__" class="doc-function doc-label doc-label-method">FanoutCache.__setitem__()</a></dt>
-<dd>
-<p><code>cache[key] = value</code>, as on <code>Cache</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__delitem__.html#diskcache_oxide.FanoutCache.__delitem__" class="doc-function doc-label doc-label-method">FanoutCache.__delitem__()</a></dt>
-<dd>
-<p><code>del cache[key]</code>, as on <code>Cache</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__contains__.html#diskcache_oxide.FanoutCache.__contains__" class="doc-function doc-label doc-label-method">FanoutCache.__contains__()</a></dt>
-<dd>
-<p><code>key in cache</code>, as on <code>Cache</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__len__.html#diskcache_oxide.FanoutCache.__len__" class="doc-function doc-label doc-label-method">FanoutCache.__len__()</a></dt>
-<dd>
-<p>The number of live entries in every shard: expired ones don’t count, as on <code>Cache</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__bool__.html#diskcache_oxide.FanoutCache.__bool__" class="doc-function doc-label doc-label-method">FanoutCache.__bool__()</a></dt>
-<dd>
-<p>Always True, even when empty, so <code>if cache:</code> means “caching is on”.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__enter__.html#diskcache_oxide.FanoutCache.__enter__" class="doc-function doc-label doc-label-method">FanoutCache.__enter__()</a></dt>
-<dd>
-<p>Return the cache, for <code>with FanoutCache(...) as cache:</code>.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.__exit__.html#diskcache_oxide.FanoutCache.__exit__" class="doc-function doc-label doc-label-method">FanoutCache.__exit__()</a></dt>
-<dd>
-<p>Close the cache, as <code>close()</code> does.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.get.html#diskcache_oxide.FanoutCache.get" class="doc-function doc-label doc-label-method">FanoutCache.get()</a></dt>
-<dd>
-<p>As <code>Cache.get</code>, on the key’s shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.pop.html#diskcache_oxide.FanoutCache.pop" class="doc-function doc-label doc-label-method">FanoutCache.pop()</a></dt>
-<dd>
-<p>As <code>Cache.pop</code>, on the key’s shard.</p>
-</dd>
-<dt><a href="../reference/FanoutCache.reset.html#diskcache_oxide.FanoutCache.reset" class="doc-function doc-label doc-label-method">FanoutCache.reset()</a></dt>
-<dd>
-<p>Read <code>size_limit</code>, <code>cull_limit</code>, <code>eviction_policy</code>, <code>compress</code> or <code>compress_all</code> as stored</p>
-</dd>
-<dt><a href="../reference/FanoutCache.iterkeys.html#diskcache_oxide.FanoutCache.iterkeys" class="doc-function doc-label doc-label-method">FanoutCache.iterkeys()</a></dt>
-<dd>
-<p>Iterate over keys in sorted order, optionally only those starting with <code>prefix</code>.</p>
+<p>A disk cache split over several SQLite databases (shards), so reads and writes on different keys don’t queue on one file’s locks.</p>
 </dd>
 </dl>
 </section>
 <section id="nullcache" class="level2 doc-group">
-<h2 class="doc-group">NullCache</h2>
+<h2 class="doc-group anchored" data-anchor-id="nullcache">NullCache</h2>
 <div class="doc-description">
 <p>Switched-off cache behaving as if every entry expires instantly.</p>
 </div>
@@ -3009,564 +609,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </dd>
 <dt><a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="doc-class doc-label doc-label-protocol">CacheLike</a></dt>
 <dd>
-<p>What application code can rely on from a <code>Cache</code>, a <code>FanoutCache</code> or a <code>NullCache</code>.</p>
+<p>What application code can rely on from a <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> or a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>.</p>
 </dd>
 <dt><a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="doc-class doc-label doc-label-protocol">TransactionalCacheLike</a></dt>
 <dd>
-<p>A <code>CacheLike</code> with <code>transact()</code> and the queue calls (<code>push</code>, <code>pull</code>, <code>peek</code>, <code>peekitem</code>), which</p>
+<p>A <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> with <code>transact()</code> and the queue calls (<code>push</code>, <code>pull</code>, <code>peek</code>, <code>peekitem</code>), which <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> both have and <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> doesn’t.</p>
 </dd>
 <dt><a href="../reference/ShardedCacheLike.html#diskcache_oxide.ShardedCacheLike" class="doc-class doc-label doc-label-protocol">ShardedCacheLike</a></dt>
 <dd>
-<p>A <code>CacheLike</code> with a sharded cache’s <code>transact(*, key, retry=False)</code>, which <code>FanoutCache</code> and</p>
+<p>A <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> with a sharded cache’s <code>transact(*, key, retry=False)</code>, which <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> and <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> both have.</p>
 </dd>
 <dt><a href="../reference/StreamingCacheLike.html#diskcache_oxide.StreamingCacheLike" class="doc-class doc-label doc-label-protocol">StreamingCacheLike</a></dt>
 <dd>
-<p>A <code>CacheLike</code> that stores a value from a source and reads it back as a stream, which <code>Cache</code>,</p>
-</dd>
-</dl>
-</section>
-<section id="nullcache-methods" class="level2 doc-group">
-<h2 class="doc-group">NullCache Methods</h2>
-<div class="doc-description">
-<p>Methods for the NullCache class</p>
-</div>
-<dl>
-<dt><a href="../reference/NullCache.__repr__.html#diskcache_oxide.NullCache.__repr__" class="doc-function doc-label doc-label-method">NullCache.__repr__()</a></dt>
-<dd>
-<p>Shows the directory and any <code>invalidate=</code> cache.</p>
-</dd>
-<dt><a href="../reference/NullCache.directory.html#diskcache_oxide.NullCache.directory" class="doc-attribute doc-label doc-label-property">NullCache.directory</a></dt>
-<dd>
-<p>The directory passed to the constructor, or None. Nothing is created there.</p>
-</dd>
-<dt><a href="../reference/NullCache.timeout.html#diskcache_oxide.NullCache.timeout" class="doc-attribute doc-label doc-label-property">NullCache.timeout</a></dt>
-<dd>
-<p>The timeout passed to the constructor (default 60). Unused.</p>
-</dd>
-<dt><a href="../reference/NullCache.size_limit.html#diskcache_oxide.NullCache.size_limit" class="doc-attribute doc-label doc-label-property">NullCache.size_limit</a></dt>
-<dd>
-<p>The size limit passed to the constructor (default 1 GiB). Unused.</p>
-</dd>
-<dt><a href="../reference/NullCache.cull_limit.html#diskcache_oxide.NullCache.cull_limit" class="doc-attribute doc-label doc-label-property">NullCache.cull_limit</a></dt>
-<dd>
-<p>The cull limit passed to the constructor (default 10). Unused.</p>
-</dd>
-<dt><a href="../reference/NullCache.eviction_policy.html#diskcache_oxide.NullCache.eviction_policy" class="doc-attribute doc-label doc-label-property">NullCache.eviction_policy</a></dt>
-<dd>
-<p>The eviction policy passed to the constructor (default ‘least-recently-stored’). Unused.</p>
-</dd>
-<dt><a href="../reference/NullCache.compress.html#diskcache_oxide.NullCache.compress" class="doc-attribute doc-label doc-label-property">NullCache.compress</a></dt>
-<dd>
-<p>The compression level passed to the constructor (default 3). Unused.</p>
-</dd>
-<dt><a href="../reference/NullCache.compress_all.html#diskcache_oxide.NullCache.compress_all" class="doc-attribute doc-label doc-label-property">NullCache.compress_all</a></dt>
-<dd>
-<p>The <code>compress_all</code> passed to the constructor (default False). Unused.</p>
-</dd>
-<dt><a href="../reference/NullCache.enabled.html#diskcache_oxide.NullCache.enabled" class="doc-attribute doc-label doc-label-property">NullCache.enabled</a></dt>
-<dd>
-<p>Always False: caching is off.</p>
-</dd>
-<dt><a href="../reference/NullCache.durable.html#diskcache_oxide.NullCache.durable" class="doc-attribute doc-label doc-label-property">NullCache.durable</a></dt>
-<dd>
-<p>Always False: a <code>NullCache</code> has no outages to answer.</p>
-</dd>
-<dt><a href="../reference/NullCache.check.html#diskcache_oxide.NullCache.check" class="doc-function doc-label doc-label-method">NullCache.check()</a></dt>
-<dd>
-<p>Always <code>[]</code>: there is nothing to check.</p>
-</dd>
-<dt><a href="../reference/NullCache.remove_old_formats.html#diskcache_oxide.NullCache.remove_old_formats" class="doc-function doc-label doc-label-method">NullCache.remove_old_formats()</a></dt>
-<dd>
-<p>Always <code>[]</code>: a <code>NullCache</code> has no directory to clean up.</p>
-</dd>
-<dt><a href="../reference/NullCache.maintenance_stats.html#diskcache_oxide.NullCache.maintenance_stats" class="doc-function doc-label doc-label-method">NullCache.maintenance_stats()</a></dt>
-<dd>
-<p>All zero: a <code>NullCache</code> has nothing to maintain.</p>
-</dd>
-<dt><a href="../reference/NullCache.stats.html#diskcache_oxide.NullCache.stats" class="doc-function doc-label doc-label-method">NullCache.stats()</a></dt>
-<dd>
-<p>Always <code>(0, 0)</code>: nothing is looked up.</p>
-</dd>
-<dt><a href="../reference/NullCache.reset.html#diskcache_oxide.NullCache.reset" class="doc-function doc-label doc-label-method">NullCache.reset()</a></dt>
-<dd>
-<p>Read <code>size_limit</code>, <code>cull_limit</code>, <code>eviction_policy</code>, <code>compress</code> or <code>compress_all</code>, or set it</p>
-</dd>
-<dt><a href="../reference/NullCache.get.html#diskcache_oxide.NullCache.get" class="doc-function doc-label doc-label-method">NullCache.get()</a></dt>
-<dd>
-<p>Return <code>default</code>, as every entry has already expired. With <code>expire_time=True</code> or <code>tag=True</code>,</p>
-</dd>
-<dt><a href="../reference/NullCache.read.html#diskcache_oxide.NullCache.read" class="doc-function doc-label doc-label-method">NullCache.read()</a></dt>
-<dd>
-<p>Always raises <code>KeyError</code>, as every entry has already expired.</p>
-</dd>
-<dt><a href="../reference/NullCache.__getitem__.html#diskcache_oxide.NullCache.__getitem__" class="doc-function doc-label doc-label-method">NullCache.__getitem__()</a></dt>
-<dd>
-<p>Always raises <code>KeyError</code>, as every entry has already expired.</p>
-</dd>
-<dt><a href="../reference/NullCache.__contains__.html#diskcache_oxide.NullCache.__contains__" class="doc-function doc-label doc-label-method">NullCache.__contains__()</a></dt>
-<dd>
-<p>Always False.</p>
-</dd>
-<dt><a href="../reference/NullCache.__len__.html#diskcache_oxide.NullCache.__len__" class="doc-function doc-label doc-label-method">NullCache.__len__()</a></dt>
-<dd>
-<p>Always 0.</p>
-</dd>
-<dt><a href="../reference/NullCache.__bool__.html#diskcache_oxide.NullCache.__bool__" class="doc-function doc-label doc-label-method">NullCache.__bool__()</a></dt>
-<dd>
-<p>Always False, so <code>if cache:</code> means “caching is on”.</p>
-</dd>
-<dt><a href="../reference/NullCache.__iter__.html#diskcache_oxide.NullCache.__iter__" class="doc-function doc-label doc-label-method">NullCache.__iter__()</a></dt>
-<dd>
-<p>Yields nothing.</p>
-</dd>
-<dt><a href="../reference/NullCache.__reversed__.html#diskcache_oxide.NullCache.__reversed__" class="doc-function doc-label doc-label-method">NullCache.__reversed__()</a></dt>
-<dd>
-<p>Yields nothing.</p>
-</dd>
-<dt><a href="../reference/NullCache.volume.html#diskcache_oxide.NullCache.volume" class="doc-function doc-label doc-label-method">NullCache.volume()</a></dt>
-<dd>
-<p>Always 0: a <code>NullCache</code> uses no disk.</p>
-</dd>
-<dt><a href="../reference/NullCache.checkpoint.html#diskcache_oxide.NullCache.checkpoint" class="doc-function doc-label doc-label-method">NullCache.checkpoint()</a></dt>
-<dd>
-<p>Always True: there is no write-ahead log to reset.</p>
-</dd>
-<dt><a href="../reference/NullCache.set.html#diskcache_oxide.NullCache.set" class="doc-function doc-label doc-label-method">NullCache.set()</a></dt>
-<dd>
-<p>Return True without storing anything: the write succeeds, then expires instantly.</p>
-</dd>
-<dt><a href="../reference/NullCache.__setitem__.html#diskcache_oxide.NullCache.__setitem__" class="doc-function doc-label doc-label-method">NullCache.__setitem__()</a></dt>
-<dd>
-<p>Store nothing, as <code>set()</code> does.</p>
-</dd>
-<dt><a href="../reference/NullCache.add.html#diskcache_oxide.NullCache.add" class="doc-function doc-label doc-label-method">NullCache.add()</a></dt>
-<dd>
-<p>Return True without storing anything: the key is always absent, so the add succeeds.</p>
-</dd>
-<dt><a href="../reference/NullCache.touch.html#diskcache_oxide.NullCache.touch" class="doc-function doc-label doc-label-method">NullCache.touch()</a></dt>
-<dd>
-<p>Always False: the key never exists.</p>
-</dd>
-<dt><a href="../reference/NullCache.incr.html#diskcache_oxide.NullCache.incr" class="doc-function doc-label doc-label-method">NullCache.incr()</a></dt>
-<dd>
-<p>Return <code>default + delta</code>, since every count starts again from <code>default</code>.</p>
-</dd>
-<dt><a href="../reference/NullCache.decr.html#diskcache_oxide.NullCache.decr" class="doc-function doc-label doc-label-method">NullCache.decr()</a></dt>
-<dd>
-<p>Return <code>default - delta</code>. See <code>incr()</code>.</p>
-</dd>
-<dt><a href="../reference/NullCache.delete.html#diskcache_oxide.NullCache.delete" class="doc-function doc-label doc-label-method">NullCache.delete()</a></dt>
-<dd>
-<p>False, or with <code>invalidate=</code>, delete the key from that cache and return its result.</p>
-</dd>
-<dt><a href="../reference/NullCache.__delitem__.html#diskcache_oxide.NullCache.__delitem__" class="doc-function doc-label doc-label-method">NullCache.__delitem__()</a></dt>
-<dd>
-<p>Raise <code>KeyError</code>, or with <code>invalidate=</code>, delete the key from that cache.</p>
-</dd>
-<dt><a href="../reference/NullCache.pop.html#diskcache_oxide.NullCache.pop" class="doc-function doc-label doc-label-method">NullCache.pop()</a></dt>
-<dd>
-<p>Return <code>default</code>, shaped as <code>get()</code> returns it. With <code>invalidate=</code>, also delete the key from</p>
-</dd>
-<dt><a href="../reference/NullCache.push.html#diskcache_oxide.NullCache.push" class="doc-function doc-label doc-label-method">NullCache.push()</a></dt>
-<dd>
-<p>Store nothing and return the key an empty queue’s first item gets: the item expires the instant</p>
-</dd>
-<dt><a href="../reference/NullCache.pull.html#diskcache_oxide.NullCache.pull" class="doc-function doc-label doc-label-method">NullCache.pull()</a></dt>
-<dd>
-<p>Return <code>default</code> (widened as <code>Cache.pull</code> widens it): the queue is always empty. Never forwarded</p>
-</dd>
-<dt><a href="../reference/NullCache.peek.html#diskcache_oxide.NullCache.peek" class="doc-function doc-label doc-label-method">NullCache.peek()</a></dt>
-<dd>
-<p>Return <code>default</code>, as <code>pull</code> does.</p>
-</dd>
-<dt><a href="../reference/NullCache.peekitem.html#diskcache_oxide.NullCache.peekitem" class="doc-function doc-label doc-label-method">NullCache.peekitem()</a></dt>
-<dd>
-<p>Raise <code>KeyError</code>: the cache is always empty.</p>
-</dd>
-<dt><a href="../reference/NullCache.clear.html#diskcache_oxide.NullCache.clear" class="doc-function doc-label doc-label-method">NullCache.clear()</a></dt>
-<dd>
-<p>0, or with <code>invalidate=</code>, clear that cache (passing <code>timeout</code> on) and return its count.</p>
-</dd>
-<dt><a href="../reference/NullCache.evict.html#diskcache_oxide.NullCache.evict" class="doc-function doc-label doc-label-method">NullCache.evict()</a></dt>
-<dd>
-<p>0, or with <code>invalidate=</code>, evict <code>tag</code> from that cache (passing <code>timeout</code> on) and return its</p>
-</dd>
-<dt><a href="../reference/NullCache.memoize.html#diskcache_oxide.NullCache.memoize" class="doc-function doc-label doc-label-method">NullCache.memoize()</a></dt>
-<dd>
-<p>As <code>Cache.memoize</code>, but every call runs the function, as every entry has already expired. The</p>
-</dd>
-<dt><a href="../reference/NullCache.iterkeys.html#diskcache_oxide.NullCache.iterkeys" class="doc-function doc-label doc-label-method">NullCache.iterkeys()</a></dt>
-<dd>
-<p>Yield nothing, or with <code>invalidate=</code>, that cache’s keys, so list-then-delete still works.</p>
-</dd>
-<dt><a href="../reference/NullCache.transact.html#diskcache_oxide.NullCache.transact" class="doc-function doc-label doc-label-method">NullCache.transact()</a></dt>
-<dd>
-<p>A no-op context manager that yields this <code>NullCache</code>.</p>
-</dd>
-<dt><a href="../reference/NullCache.expire.html#diskcache_oxide.NullCache.expire" class="doc-function doc-label doc-label-method">NullCache.expire()</a></dt>
-<dd>
-<p>Always 0.</p>
-</dd>
-<dt><a href="../reference/NullCache.cull.html#diskcache_oxide.NullCache.cull" class="doc-function doc-label doc-label-method">NullCache.cull()</a></dt>
-<dd>
-<p>Always 0.</p>
-</dd>
-<dt><a href="../reference/NullCache.close.html#diskcache_oxide.NullCache.close" class="doc-function doc-label doc-label-method">NullCache.close()</a></dt>
-<dd>
-<p>Do nothing. An <code>invalidate=</code> cache is never closed: it belongs to whoever created it.</p>
-</dd>
-<dt><a href="../reference/NullCache.__enter__.html#diskcache_oxide.NullCache.__enter__" class="doc-function doc-label doc-label-method">NullCache.__enter__()</a></dt>
-<dd>
-<p>Return the cache, for <code>with NullCache() as cache:</code>.</p>
-</dd>
-<dt><a href="../reference/NullCache.__exit__.html#diskcache_oxide.NullCache.__exit__" class="doc-function doc-label doc-label-method">NullCache.__exit__()</a></dt>
-<dd>
-<p>Do nothing, as <code>close()</code> does.</p>
-</dd>
-</dl>
-</section>
-<section id="cachelike-methods" class="level2 doc-group">
-<h2 class="doc-group">CacheLike Methods</h2>
-<div class="doc-description">
-<p>Methods for the CacheLike class</p>
-</div>
-<dl>
-<dt><a href="../reference/CacheLike.directory.html#diskcache_oxide.CacheLike.directory" class="doc-attribute doc-label doc-label-property">CacheLike.directory</a></dt>
-<dd>
-<p>The cache directory (None for a <code>NullCache</code> created without one).</p>
-</dd>
-<dt><a href="../reference/CacheLike.timeout.html#diskcache_oxide.CacheLike.timeout" class="doc-attribute doc-label doc-label-property">CacheLike.timeout</a></dt>
-<dd>
-<p>Seconds a write waits for another process’s lock before raising <code>Timeout</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.size_limit.html#diskcache_oxide.CacheLike.size_limit" class="doc-attribute doc-label doc-label-property">CacheLike.size_limit</a></dt>
-<dd>
-<p>The disk budget in bytes.</p>
-</dd>
-<dt><a href="../reference/CacheLike.cull_limit.html#diskcache_oxide.CacheLike.cull_limit" class="doc-attribute doc-label doc-label-property">CacheLike.cull_limit</a></dt>
-<dd>
-<p>The most entries one <code>set()</code> evicts when over <code>size_limit</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.eviction_policy.html#diskcache_oxide.CacheLike.eviction_policy" class="doc-attribute doc-label doc-label-property">CacheLike.eviction_policy</a></dt>
-<dd>
-<p><code>'least-recently-stored'</code> or <code>'none'</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.enabled.html#diskcache_oxide.CacheLike.enabled" class="doc-attribute doc-label doc-label-property">CacheLike.enabled</a></dt>
-<dd>
-<p>True if caching is on (<code>Cache</code>), False if it’s off (<code>NullCache</code>).</p>
-</dd>
-<dt><a href="../reference/CacheLike.get.html#diskcache_oxide.CacheLike.get" class="doc-function doc-label doc-label-method">CacheLike.get()</a></dt>
-<dd>
-<p>Return the value for <code>key</code>, or <code>default</code> if it’s missing or expired.</p>
-</dd>
-<dt><a href="../reference/CacheLike.set.html#diskcache_oxide.CacheLike.set" class="doc-function doc-label doc-label-method">CacheLike.set()</a></dt>
-<dd>
-<p>Store <code>value</code> under <code>key</code>, with an optional expiry in seconds.</p>
-</dd>
-<dt><a href="../reference/CacheLike.add.html#diskcache_oxide.CacheLike.add" class="doc-function doc-label doc-label-method">CacheLike.add()</a></dt>
-<dd>
-<p>Store <code>value</code> only if <code>key</code> is missing or expired. True if it was stored.</p>
-</dd>
-<dt><a href="../reference/CacheLike.delete.html#diskcache_oxide.CacheLike.delete" class="doc-function doc-label doc-label-method">CacheLike.delete()</a></dt>
-<dd>
-<p>Remove <code>key</code>. True if a live entry was removed.</p>
-</dd>
-<dt><a href="../reference/CacheLike.pop.html#diskcache_oxide.CacheLike.pop" class="doc-function doc-label doc-label-method">CacheLike.pop()</a></dt>
-<dd>
-<p>Remove <code>key</code> and return its value, or <code>default</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.touch.html#diskcache_oxide.CacheLike.touch" class="doc-function doc-label doc-label-method">CacheLike.touch()</a></dt>
-<dd>
-<p>Change an existing entry’s expiry. True if the entry existed.</p>
-</dd>
-<dt><a href="../reference/CacheLike.incr.html#diskcache_oxide.CacheLike.incr" class="doc-function doc-label doc-label-method">CacheLike.incr()</a></dt>
-<dd>
-<p>Add <code>delta</code> to the number under <code>key</code>, atomically, and return the result.</p>
-</dd>
-<dt><a href="../reference/CacheLike.decr.html#diskcache_oxide.CacheLike.decr" class="doc-function doc-label doc-label-method">CacheLike.decr()</a></dt>
-<dd>
-<p>Subtract <code>delta</code> from the number under <code>key</code>, atomically, and return the result.</p>
-</dd>
-<dt><a href="../reference/CacheLike.durable.html#diskcache_oxide.CacheLike.durable" class="doc-attribute doc-label doc-label-property">CacheLike.durable</a></dt>
-<dd>
-<p>True for a <code>durable=True</code> handle (always False on a <code>NullCache</code>).</p>
-</dd>
-<dt><a href="../reference/CacheLike.check.html#diskcache_oxide.CacheLike.check" class="doc-function doc-label doc-label-method">CacheLike.check()</a></dt>
-<dd>
-<p>Check the database and value files against each other; <code>[]</code> on a <code>NullCache</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.remove_old_formats.html#diskcache_oxide.CacheLike.remove_old_formats" class="doc-function doc-label doc-label-method">CacheLike.remove_old_formats()</a></dt>
-<dd>
-<p>Remove caches an older format left in this cache’s directory; <code>[]</code> on a <code>NullCache</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.maintenance_stats.html#diskcache_oxide.CacheLike.maintenance_stats" class="doc-function doc-label doc-label-method">CacheLike.maintenance_stats()</a></dt>
-<dd>
-<p>How background maintenance has gone on this cache in this process; all zero on a <code>NullCache</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.stats.html#diskcache_oxide.CacheLike.stats" class="doc-function doc-label doc-label-method">CacheLike.stats()</a></dt>
-<dd>
-<p><code>(hits, misses)</code> of <code>get</code> in this process; <code>(0, 0)</code> on a <code>NullCache</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.reset.html#diskcache_oxide.CacheLike.reset" class="doc-function doc-label doc-label-method">CacheLike.reset()</a></dt>
-<dd>
-<p>Read or set <code>size_limit</code>, <code>cull_limit</code> or <code>eviction_policy</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__reversed__.html#diskcache_oxide.CacheLike.__reversed__" class="doc-function doc-label doc-label-method">CacheLike.__reversed__()</a></dt>
-<dd>
-<p>Keys in insertion order backwards, newest first.</p>
-</dd>
-<dt><a href="../reference/CacheLike.memoize.html#diskcache_oxide.CacheLike.memoize" class="doc-function doc-label doc-label-method">CacheLike.memoize()</a></dt>
-<dd>
-<p>A decorator caching a function’s results in this cache (diskcache’s <code>memoize</code>).</p>
-</dd>
-<dt><a href="../reference/CacheLike.iterkeys.html#diskcache_oxide.CacheLike.iterkeys" class="doc-function doc-label doc-label-method">CacheLike.iterkeys()</a></dt>
-<dd>
-<p>Iterate over keys in sorted order, optionally only those starting with <code>prefix</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.expire.html#diskcache_oxide.CacheLike.expire" class="doc-function doc-label doc-label-method">CacheLike.expire()</a></dt>
-<dd>
-<p>Remove every expired entry. Returns how many were removed.</p>
-</dd>
-<dt><a href="../reference/CacheLike.clear.html#diskcache_oxide.CacheLike.clear" class="doc-function doc-label doc-label-method">CacheLike.clear()</a></dt>
-<dd>
-<p>Remove every entry that existed when the call started. Returns how many.</p>
-</dd>
-<dt><a href="../reference/CacheLike.evict.html#diskcache_oxide.CacheLike.evict" class="doc-function doc-label doc-label-method">CacheLike.evict()</a></dt>
-<dd>
-<p>Remove every entry tagged <code>tag</code> that existed when the call started. Returns how many.</p>
-</dd>
-<dt><a href="../reference/CacheLike.cull.html#diskcache_oxide.CacheLike.cull" class="doc-function doc-label doc-label-method">CacheLike.cull()</a></dt>
-<dd>
-<p>Remove expired entries, then evict until under <code>size_limit</code>. Returns how many.</p>
-</dd>
-<dt><a href="../reference/CacheLike.volume.html#diskcache_oxide.CacheLike.volume" class="doc-function doc-label doc-label-method">CacheLike.volume()</a></dt>
-<dd>
-<p>The size on disk in bytes.</p>
-</dd>
-<dt><a href="../reference/CacheLike.checkpoint.html#diskcache_oxide.CacheLike.checkpoint" class="doc-function doc-label doc-label-method">CacheLike.checkpoint()</a></dt>
-<dd>
-<p>Empty the write-ahead log. True if it was reset, False if other processes kept it busy.</p>
-</dd>
-<dt><a href="../reference/CacheLike.close.html#diskcache_oxide.CacheLike.close" class="doc-function doc-label doc-label-method">CacheLike.close()</a></dt>
-<dd>
-<p>Close this handle and return its connections.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__getitem__.html#diskcache_oxide.CacheLike.__getitem__" class="doc-function doc-label doc-label-method">CacheLike.__getitem__()</a></dt>
-<dd>
-<p><code>cache[key]</code>: the value, or <code>KeyError</code> if it’s missing or expired.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__setitem__.html#diskcache_oxide.CacheLike.__setitem__" class="doc-function doc-label doc-label-method">CacheLike.__setitem__()</a></dt>
-<dd>
-<p><code>cache[key] = value</code>: store a value that never expires.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__delitem__.html#diskcache_oxide.CacheLike.__delitem__" class="doc-function doc-label doc-label-method">CacheLike.__delitem__()</a></dt>
-<dd>
-<p><code>del cache[key]</code>: remove the entry, or raise <code>KeyError</code>.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__contains__.html#diskcache_oxide.CacheLike.__contains__" class="doc-function doc-label doc-label-method">CacheLike.__contains__()</a></dt>
-<dd>
-<p><code>key in cache</code>: True if the key holds a live value.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__len__.html#diskcache_oxide.CacheLike.__len__" class="doc-function doc-label doc-label-method">CacheLike.__len__()</a></dt>
-<dd>
-<p>The number of live entries: expired ones don’t count.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__bool__.html#diskcache_oxide.CacheLike.__bool__" class="doc-function doc-label doc-label-method">CacheLike.__bool__()</a></dt>
-<dd>
-<p>True if caching is on, so <code>if cache:</code> reads naturally.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__iter__.html#diskcache_oxide.CacheLike.__iter__" class="doc-function doc-label doc-label-method">CacheLike.__iter__()</a></dt>
-<dd>
-<p>Iterate over every key once. A <code>Cache</code> yields them in insertion order.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__enter__.html#diskcache_oxide.CacheLike.__enter__" class="doc-function doc-label doc-label-method">CacheLike.__enter__()</a></dt>
-<dd>
-<p>Return the cache, for use in a <code>with</code> block.</p>
-</dd>
-<dt><a href="../reference/CacheLike.__exit__.html#diskcache_oxide.CacheLike.__exit__" class="doc-function doc-label doc-label-method">CacheLike.__exit__()</a></dt>
-<dd>
-<p>Close the cache.</p>
+<p>A <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> that stores a value from a source and reads it back as a stream, which <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> and <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> all do.</p>
 </dd>
 </dl>
 </section>
 <section id="djangocache" class="level2 doc-group">
-<h2 class="doc-group">DjangoCache</h2>
+<h2 class="doc-group anchored" data-anchor-id="djangocache">DjangoCache</h2>
 <div class="doc-description">
 <p>diskcache-oxide as a Django cache backend: ‘BACKEND’: ‘diskcache_oxide.DjangoCache’.</p>
 </div>
 <dl>
 <dt><a href="../reference/DjangoCache.html#diskcache_oxide.DjangoCache" class="doc-class doc-label doc-label-class">DjangoCache</a></dt>
 <dd>
-<p>A Django cache backend on a diskcache-oxide <code>Cache</code> (or a <code>FanoutCache</code> with <code>OPTIONS['shards']</code>).</p>
-</dd>
-</dl>
-</section>
-<section id="djangocache-methods" class="level2 doc-group">
-<h2 class="doc-group">DjangoCache Methods</h2>
-<div class="doc-description">
-<p>Methods for the DjangoCache class</p>
-</div>
-<dl>
-<dt><a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="doc-attribute doc-label doc-label-property">DjangoCache.cache</a></dt>
-<dd>
-<p>The <code>Cache</code> (or <code>FanoutCache</code>) under this backend, shared by every alias on its directory.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.make_and_validate_key.html#diskcache_oxide.DjangoCache.make_and_validate_key" class="doc-function doc-label doc-label-method">DjangoCache.make_and_validate_key()</a></dt>
-<dd>
-<p>The key as stored (<code>prefix:version:key</code>), checked by <code>validate_key</code>.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.validate_key.html#diskcache_oxide.DjangoCache.validate_key" class="doc-function doc-label doc-label-method">DjangoCache.validate_key()</a></dt>
-<dd>
-<p>Warn (<code>CacheKeyWarning</code>) about a key memcached couldn’t store, as every Django backend does.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.get_backend_timeout.html#diskcache_oxide.DjangoCache.get_backend_timeout" class="doc-function doc-label doc-label-method">DjangoCache.get_backend_timeout()</a></dt>
-<dd>
-<p>Seconds from now, or None for forever. Zero or less means “don’t store it”, as in Django.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.add.html#diskcache_oxide.DjangoCache.add" class="doc-function doc-label doc-label-method">DjangoCache.add()</a></dt>
-<dd>
-<p>Django’s <code>add</code>, plus <code>tag=</code>: an entry tagged here can be removed with <code>evict(tag)</code>.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.get.html#diskcache_oxide.DjangoCache.get" class="doc-function doc-label doc-label-method">DjangoCache.get()</a></dt>
-<dd>
-<p>The value, or <code>default</code> on a miss (a stored None is returned as None).</p>
-</dd>
-<dt><a href="../reference/DjangoCache.set.html#diskcache_oxide.DjangoCache.set" class="doc-function doc-label doc-label-method">DjangoCache.set()</a></dt>
-<dd>
-<p>Django’s <code>set</code>, plus <code>tag=</code>: an entry tagged here can be removed with <code>evict(tag)</code>.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.touch.html#diskcache_oxide.DjangoCache.touch" class="doc-function doc-label doc-label-method">DjangoCache.touch()</a></dt>
-<dd>
-<p>Give the key a new timeout. Returns whether it was there.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.delete.html#diskcache_oxide.DjangoCache.delete" class="doc-function doc-label doc-label-method">DjangoCache.delete()</a></dt>
-<dd>
-<p>Delete the key. Returns whether it was there.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.has_key.html#diskcache_oxide.DjangoCache.has_key" class="doc-function doc-label doc-label-method">DjangoCache.has_key()</a></dt>
-<dd>
-<p>Whether the key is there and unexpired.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.incr.html#diskcache_oxide.DjangoCache.incr" class="doc-function doc-label doc-label-method">DjangoCache.incr()</a></dt>
-<dd>
-<p>Add <code>delta</code> atomically, across threads and processes, keeping the entry’s expiry.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.decr.html#diskcache_oxide.DjangoCache.decr" class="doc-function doc-label doc-label-method">DjangoCache.decr()</a></dt>
-<dd>
-<p>Subtract <code>delta</code> atomically, as <code>incr</code> adds it.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.get_many.html#diskcache_oxide.DjangoCache.get_many" class="doc-function doc-label doc-label-method">DjangoCache.get_many()</a></dt>
-<dd>
-<p>The keys that are there, with their values; a stored None is returned.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.set_many.html#diskcache_oxide.DjangoCache.set_many" class="doc-function doc-label doc-label-method">DjangoCache.set_many()</a></dt>
-<dd>
-<p>A <code>set</code> per key, not one transaction: a value’s pickling can run arbitrary code (load a</p>
-</dd>
-<dt><a href="../reference/DjangoCache.delete_many.html#diskcache_oxide.DjangoCache.delete_many" class="doc-function doc-label doc-label-method">DjangoCache.delete_many()</a></dt>
-<dd>
-<p>Delete the keys, up to <code>DELETE_CHUNK</code> at a time in one transaction (one per shard on a</p>
-</dd>
-<dt><a href="../reference/DjangoCache.clear.html#diskcache_oxide.DjangoCache.clear" class="doc-function doc-label doc-label-method">DjangoCache.clear()</a></dt>
-<dd>
-<p>Remove every entry in the directory: every alias, prefix and version on this <code>LOCATION</code>.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.close.html#diskcache_oxide.DjangoCache.close" class="doc-function doc-label doc-label-method">DjangoCache.close()</a></dt>
-<dd>
-<p>Nothing: Django calls it after every request, and the handle lives for the process.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.pop.html#diskcache_oxide.DjangoCache.pop" class="doc-function doc-label doc-label-method">DjangoCache.pop()</a></dt>
-<dd>
-<p>Remove the key and return its value, or <code>default</code> if it’s missing, atomically.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.evict.html#diskcache_oxide.DjangoCache.evict" class="doc-function doc-label doc-label-method">DjangoCache.evict()</a></dt>
-<dd>
-<p>Remove every entry tagged <code>tag</code> (with <code>set(..., tag=)</code> or <code>add(..., tag=)</code>). Returns how many.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.expire.html#diskcache_oxide.DjangoCache.expire" class="doc-function doc-label doc-label-method">DjangoCache.expire()</a></dt>
-<dd>
-<p>Remove expired entries now, rather than waiting for background maintenance. Returns how many.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.cull.html#diskcache_oxide.DjangoCache.cull" class="doc-function doc-label doc-label-method">DjangoCache.cull()</a></dt>
-<dd>
-<p>Remove expired entries, then evict until the cache is under <code>size_limit</code>. Returns how many.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.stats.html#diskcache_oxide.DjangoCache.stats" class="doc-function doc-label doc-label-method">DjangoCache.stats()</a></dt>
-<dd>
-<p><code>(hits, misses)</code> since counting was enabled; see <code>Cache.stats</code>.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.maintenance_stats.html#diskcache_oxide.DjangoCache.maintenance_stats" class="doc-function doc-label doc-label-method">DjangoCache.maintenance_stats()</a></dt>
-<dd>
-<p>What background maintenance has done; see <code>Cache.maintenance_stats</code>.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.check.html#diskcache_oxide.DjangoCache.check" class="doc-function doc-label doc-label-method">DjangoCache.check()</a></dt>
-<dd>
-<p>Check the cache’s consistency, returning the problems as warnings; see <code>Cache.check</code>.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aadd.html#diskcache_oxide.DjangoCache.aadd" class="doc-function doc-label doc-label-method">DjangoCache.aadd()</a></dt>
-<dd>
-<p><code>add</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aget.html#diskcache_oxide.DjangoCache.aget" class="doc-function doc-label doc-label-method">DjangoCache.aget()</a></dt>
-<dd>
-<p><code>get</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aset.html#diskcache_oxide.DjangoCache.aset" class="doc-function doc-label doc-label-method">DjangoCache.aset()</a></dt>
-<dd>
-<p><code>set</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.atouch.html#diskcache_oxide.DjangoCache.atouch" class="doc-function doc-label doc-label-method">DjangoCache.atouch()</a></dt>
-<dd>
-<p><code>touch</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.adelete.html#diskcache_oxide.DjangoCache.adelete" class="doc-function doc-label doc-label-method">DjangoCache.adelete()</a></dt>
-<dd>
-<p><code>delete</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.ahas_key.html#diskcache_oxide.DjangoCache.ahas_key" class="doc-function doc-label doc-label-method">DjangoCache.ahas_key()</a></dt>
-<dd>
-<p><code>has_key</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aincr.html#diskcache_oxide.DjangoCache.aincr" class="doc-function doc-label doc-label-method">DjangoCache.aincr()</a></dt>
-<dd>
-<p><code>incr</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.adecr.html#diskcache_oxide.DjangoCache.adecr" class="doc-function doc-label doc-label-method">DjangoCache.adecr()</a></dt>
-<dd>
-<p><code>decr</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aget_many.html#diskcache_oxide.DjangoCache.aget_many" class="doc-function doc-label doc-label-method">DjangoCache.aget_many()</a></dt>
-<dd>
-<p><code>get_many</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aset_many.html#diskcache_oxide.DjangoCache.aset_many" class="doc-function doc-label doc-label-method">DjangoCache.aset_many()</a></dt>
-<dd>
-<p><code>set_many</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.adelete_many.html#diskcache_oxide.DjangoCache.adelete_many" class="doc-function doc-label doc-label-method">DjangoCache.adelete_many()</a></dt>
-<dd>
-<p><code>delete_many</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aclear.html#diskcache_oxide.DjangoCache.aclear" class="doc-function doc-label doc-label-method">DjangoCache.aclear()</a></dt>
-<dd>
-<p><code>clear</code>, run in one <code>sync_to_async</code> call.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.aclose.html#diskcache_oxide.DjangoCache.aclose" class="doc-function doc-label doc-label-method">DjangoCache.aclose()</a></dt>
-<dd>
-<p>Nothing, without a thread hop: <code>close()</code> does nothing.</p>
-</dd>
-<dt><a href="../reference/DjangoCache.open_handle.html#diskcache_oxide.DjangoCache.open_handle" class="doc-function doc-label doc-label-method">DjangoCache.open_handle()</a></dt>
-<dd>
-<p>Open this directory’s handle and share it (or a durable alias’s NullCache).</p>
-</dd>
-<dt><a href="../reference/DjangoCache.serve_null.html#diskcache_oxide.DjangoCache.serve_null" class="doc-function doc-label doc-label-method">DjangoCache.serve_null()</a></dt>
-<dd>
-<p>Record a durable alias’s failed open and log it. Used by <code>open_handle</code>; not called directly.</p>
+<p>A Django cache backend on a diskcache-oxide <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> (or a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> with <code>OPTIONS['shards']</code>).</p>
 </dd>
 </dl>
 </section>
 <section id="caches" class="level2 doc-group">
-<h2 class="doc-group">Caches</h2>
+<h2 class="doc-group anchored" data-anchor-id="caches">Caches</h2>
 <div class="doc-description">
 <p>A registry of named caches under one base directory.</p>
 </div>
@@ -3585,92 +657,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </dd>
 </dl>
 </section>
-<section id="caches-methods" class="level2 doc-group">
-<h2 class="doc-group">Caches Methods</h2>
-<div class="doc-description">
-<p>Methods for the Caches class</p>
-</div>
-<dl>
-<dt><a href="../reference/Caches.__repr__.html#diskcache_oxide.Caches.__repr__" class="doc-function doc-label doc-label-method">Caches.__repr__()</a></dt>
-<dd>
-<p>Shows the base directory and the registered names.</p>
-</dd>
-<dt><a href="../reference/Caches.register.html#diskcache_oxide.Caches.register" class="doc-function doc-label doc-label-method">Caches.register()</a></dt>
-<dd>
-<p>Register a cache. Nothing opens until its first lookup.</p>
-</dd>
-<dt><a href="../reference/Caches.__contains__.html#diskcache_oxide.Caches.__contains__" class="doc-function doc-label doc-label-method">Caches.__contains__()</a></dt>
-<dd>
-<p>Whether <code>name</code> is registered.</p>
-</dd>
-<dt><a href="../reference/Caches.__iter__.html#diskcache_oxide.Caches.__iter__" class="doc-function doc-label doc-label-method">Caches.__iter__()</a></dt>
-<dd>
-<p>The registered names, in registration order.</p>
-</dd>
-<dt><a href="../reference/Caches.__len__.html#diskcache_oxide.Caches.__len__" class="doc-function doc-label doc-label-method">Caches.__len__()</a></dt>
-<dd>
-<p>How many caches are registered.</p>
-</dd>
-<dt><a href="../reference/Caches.directory.html#diskcache_oxide.Caches.directory" class="doc-function doc-label doc-label-method">Caches.directory()</a></dt>
-<dd>
-<p>The directory the named cache is registered at. After a format change the cache itself</p>
-</dd>
-<dt><a href="../reference/Caches.__getitem__.html#diskcache_oxide.Caches.__getitem__" class="doc-function doc-label doc-label-method">Caches.__getitem__()</a></dt>
-<dd>
-<p>The named plain cache: opened on first use, then the same object every time.</p>
-</dd>
-<dt><a href="../reference/Caches.get.html#diskcache_oxide.Caches.get" class="doc-function doc-label doc-label-method">Caches.get()</a></dt>
-<dd>
-<p>The named plain cache as <code>caches[name]</code> returns it, or <code>default</code> if no cache by that name</p>
-</dd>
-<dt><a href="../reference/Caches.fanout.html#diskcache_oxide.Caches.fanout" class="doc-function doc-label doc-label-method">Caches.fanout()</a></dt>
-<dd>
-<p>The named sharded cache (one registered with <code>shards=</code>), looked up as <code>caches[name]</code> is.</p>
-</dd>
-<dt><a href="../reference/Caches.disable.html#diskcache_oxide.Caches.disable" class="doc-function doc-label doc-label-method">Caches.disable()</a></dt>
-<dd>
-<p>Later lookups of these caches return <code>NullCache(invalidate=real)</code>.</p>
-</dd>
-<dt><a href="../reference/Caches.enable.html#diskcache_oxide.Caches.enable" class="doc-function doc-label doc-label-method">Caches.enable()</a></dt>
-<dd>
-<p>Later lookups of these caches return the real cache again.</p>
-</dd>
-<dt><a href="../reference/Caches.enabled.html#diskcache_oxide.Caches.enabled" class="doc-function doc-label doc-label-method">Caches.enabled()</a></dt>
-<dd>
-<p>Whether lookups of this cache return the real one (it may still fail to open).</p>
-</dd>
-<dt><a href="../reference/Caches.stats.html#diskcache_oxide.Caches.stats" class="doc-function doc-label doc-label-method">Caches.stats()</a></dt>
-<dd>
-<p>Count and volume for every registered cache, opening each one. Never raises for a cache</p>
-</dd>
-<dt><a href="../reference/Caches.clear.html#diskcache_oxide.Caches.clear" class="doc-function doc-label doc-label-method">Caches.clear()</a></dt>
-<dd>
-<p>Clear the real cache, even while it’s disabled. Returns how many entries were removed.</p>
-</dd>
-<dt><a href="../reference/Caches.expire_all.html#diskcache_oxide.Caches.expire_all" class="doc-function doc-label doc-label-method">Caches.expire_all()</a></dt>
-<dd>
-<p>Remove expired entries from every cache. Returns how many each removed, or None for a</p>
-</dd>
-<dt><a href="../reference/Caches.remove_old_formats.html#diskcache_oxide.Caches.remove_old_formats" class="doc-function doc-label doc-label-method">Caches.remove_old_formats()</a></dt>
-<dd>
-<p>Run <code>remove_old_formats()</code> on every registered cache, opening each one, even while it’s</p>
-</dd>
-<dt><a href="../reference/Caches.close_all.html#diskcache_oxide.Caches.close_all" class="doc-function doc-label doc-label-method">Caches.close_all()</a></dt>
-<dd>
-<p>Close every opened cache and forget it; a later lookup opens it again.</p>
-</dd>
-<dt><a href="../reference/Caches.__enter__.html#diskcache_oxide.Caches.__enter__" class="doc-function doc-label doc-label-method">Caches.__enter__()</a></dt>
-<dd>
-<p>Return the registry, for <code>with Caches(...) as caches:</code>.</p>
-</dd>
-<dt><a href="../reference/Caches.__exit__.html#diskcache_oxide.Caches.__exit__" class="doc-function doc-label doc-label-method">Caches.__exit__()</a></dt>
-<dd>
-<p>Close every opened cache, as <code>close_all()</code> does.</p>
-</dd>
-</dl>
-</section>
 <section id="errors" class="level2 doc-group">
-<h2 class="doc-group">Errors</h2>
+<h2 class="doc-group anchored" data-anchor-id="errors">Errors</h2>
 <div class="doc-description">
 <p>Exceptions raised by cache operations.</p>
 </div>
@@ -3679,9 +667,9 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <dd>
 <p>A lock stayed held, or a fork stayed pending, for longer than the cache’s timeout.</p>
 </dd>
-<dt><a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="doc-class doc-label doc-label-class">TransactionBusy</a></dt>
+<dt><a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="doc-class doc-label doc-label-exception">TransactionBusy</a></dt>
 <dd>
-<p>A thread holding one cache’s transaction couldn’t begin another’s, because another thread holds its write</p>
+<p>A thread holding one cache’s transaction couldn’t begin another’s, because another thread holds its write lock. It fails at once rather than waiting, since the holder could be waiting on a lock this thread holds.</p>
 </dd>
 <dt><a href="../reference/UnsafeValueError.html#diskcache_oxide.UnsafeValueError" class="doc-class doc-label doc-label-exception">UnsafeValueError</a></dt>
 <dd>
@@ -3691,53 +679,53 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <dd>
 <p>A stored value couldn’t be decoded: an unknown mode, or bytes that don’t parse.</p>
 </dd>
-<dt><a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="doc-class doc-label doc-label-class">ForeignValueError</a></dt>
+<dt><a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="doc-class doc-label doc-label-exception">ForeignValueError</a></dt>
 <dd>
-<p>A stored value this build can’t read but another might: an unknown mode, tag or extension (a newer version wrote</p>
+<p>A stored value this build can’t read but another might: an unknown mode, tag or extension (a newer version wrote it), or a time zone missing from this host.</p>
 </dd>
 <dt><a href="../reference/FormatMismatchError.html#diskcache_oxide.FormatMismatchError" class="doc-class doc-label doc-label-exception">FormatMismatchError</a></dt>
 <dd>
-<p>A database or manifest in a format this version doesn’t support, where opening the cache’s</p>
+<p>A database or manifest in a format this version doesn’t support, where opening the cache’s versioned subdirectory can’t help: inside that subdirectory itself, or (from 0.2.3 and earlier) any cache made by a newer release. A cache directory that merely holds another format opens in its <code>diskcache-oxide-format-N</code> subdirectory instead (see the upgrading recipe).</p>
 </dd>
 <dt><a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="doc-class doc-label doc-label-exception">LayoutMismatchError</a></dt>
 <dd>
-<p>The directory’s layout doesn’t match how it was opened: a plain <code>Cache</code> on a <code>FanoutCache</code> root or shard, a</p>
+<p>The directory’s layout doesn’t match how it was opened: a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> root or shard, a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> on a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>’s directory, a shard opened as another index or count than it records, or a <code>shards=</code> that differs from the stored count. Also a <code>ValueError</code>, which is what these raised before.</p>
 </dd>
 <dt><a href="../reference/ForkedInsideTransactionError.html#diskcache_oxide.ForkedInsideTransactionError" class="doc-class doc-label doc-label-exception">ForkedInsideTransactionError</a></dt>
 <dd>
-<p>This process can’t use the cache: it’s the child of a fork that happened while a connection to</p>
+<p>This process can’t use the cache: it’s the child of a fork that happened while a connection to the cache was open, inside a <code>transact()</code> block or from a hook running inside a cache call. Every call on that cache raises this in the child, reads included, for the life of the process, on a <code>durable=True</code> handle too, and so does leaving the inherited <code>transact()</code> block. The parent is unaffected. Fork outside the transaction, or start the process with spawn or forkserver (D-020).</p>
 </dd>
 <dt><a href="../reference/TransactionAborted.html#diskcache_oxide.TransactionAborted" class="doc-class doc-label doc-label-exception">TransactionAborted</a></dt>
 <dd>
-<p>A held transaction didn’t commit and can’t: it was rolled back (after an error inside it, or by another thread</p>
+<p>A held transaction didn’t commit and can’t: it was rolled back (after an error inside it, or by another thread or an earlier exit), so nothing written in it will be committed. Raised by a write inside a transaction SQLite already rolled back (a full disk, an I/O error), and by a <code>with</code> block’s exit, with no exception passing, when the block didn’t commit. A <code>RuntimeError</code>, so code that catches that keeps working.</p>
 </dd>
-<dt><a href="../reference/CorruptKeyError.html#diskcache_oxide.CorruptKeyError" class="doc-class doc-label doc-label-class">CorruptKeyError</a></dt>
+<dt><a href="../reference/CorruptKeyError.html#diskcache_oxide.CorruptKeyError" class="doc-class doc-label doc-label-exception">CorruptKeyError</a></dt>
 <dd>
-<p>A stored key couldn’t be read: its bytes aren’t a key this build wrote (a damaged page or file). Raised by</p>
+<p>A stored key couldn’t be read: its bytes aren’t a key this build wrote (a damaged page or file). Raised by iteration, which never skips a key it can’t read.</p>
 </dd>
 <dt><a href="../reference/UnknownFileWarning.html#diskcache_oxide.UnknownFileWarning" class="doc-class doc-label doc-label-exception">UnknownFileWarning</a></dt>
 <dd>
-<p><code>check()</code> found a file in a cache directory that no entry names (removed with <code>fix=True</code> when</p>
+<p><code>check()</code> found a file in a cache directory that no entry names (removed with <code>fix=True</code> when it’s in a value folder and over an hour old).</p>
 </dd>
 <dt><a href="../reference/EmptyDirWarning.html#diskcache_oxide.EmptyDirWarning" class="doc-class doc-label doc-label-exception">EmptyDirWarning</a></dt>
 <dd>
-<p>diskcache’s warning for an empty folder. Kept for code that imports it: <code>check()</code> never issues</p>
+<p>diskcache’s warning for an empty folder. Kept for code that imports it: <code>check()</code> never issues it, since empty value folders are normal on an open cache (<code>check(fix=True)</code> sweeps them).</p>
 </dd>
 </dl>
 </section>
 <section id="types-and-serialization" class="level2 doc-group">
-<h2 class="doc-group">Types and serialization</h2>
+<h2 class="doc-group anchored" data-anchor-id="types-and-serialization">Types and serialization</h2>
 <div class="doc-description">
 <p>Storing your own types without pickle, and the key type.</p>
 </div>
 <dl>
 <dt><a href="../reference/register_type.html#diskcache_oxide.register_type" class="doc-function doc-label doc-label-function">register_type()</a></dt>
 <dd>
-<p>Register <code>cls</code> in the process-wide <code>registry</code>, so every cache can store it without pickle.</p>
+<p>Register <code>cls</code> in the process-wide <a href="../reference/registry.html#diskcache_oxide.registry" class="gdls-link gdls-code">registry</a>, so every cache can store it without pickle.</p>
 </dd>
 <dt><a href="../reference/unregister_type.html#diskcache_oxide.unregister_type" class="doc-function doc-label doc-label-function">unregister_type()</a></dt>
 <dd>
-<p>Remove <code>cls</code> from the process-wide <code>registry</code>. Returns whether it was registered.</p>
+<p>Remove <code>cls</code> from the process-wide <a href="../reference/registry.html#diskcache_oxide.registry" class="gdls-link gdls-code">registry</a>. Returns whether it was registered.</p>
 </dd>
 <dt><a href="../reference/registered_types.html#diskcache_oxide.registered_types" class="doc-function doc-label doc-label-function">registered_types()</a></dt>
 <dd>
@@ -3745,27 +733,27 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </dd>
 <dt><a href="../reference/registry.html#diskcache_oxide.registry" class="doc-attribute doc-label doc-label-constant">registry</a></dt>
 <dd>
-<p>The process-wide <code>TypeRegistry</code>, consulted by every cache after the one passed as <code>types=</code>.</p>
+<p>The process-wide <a href="../reference/TypeRegistry.html#diskcache_oxide.TypeRegistry" class="gdls-link gdls-code">TypeRegistry</a>, consulted by every cache after the one passed as <code>types=</code>.</p>
 </dd>
 <dt><a href="../reference/TypeRegistry.html#diskcache_oxide.TypeRegistry" class="doc-class doc-label doc-label-class">TypeRegistry</a></dt>
 <dd>
-<p>Types the codecs can store without pickle: per-type <code>encode</code> and <code>decode</code> functions, or a dataclass’s</p>
+<p>Types the codecs can store without pickle: per-type <code>encode</code> and <code>decode</code> functions, or a dataclass’s fields.</p>
 </dd>
 <dt><a href="../reference/Key.html#diskcache_oxide.Key" class="doc-type-alias doc-label doc-label-typealias">Key</a></dt>
 <dd>
-<p>A cache key: <code>str</code>, <code>bytes</code>, <code>int</code> (64-bit), <code>float</code> (not NaN), <code>bool</code>, <code>None</code>, or a tuple of those,</p>
+<p>A cache key: <code>str</code>, <code>bytes</code>, <code>int</code> (64-bit), <code>float</code> (not NaN), <code>bool</code>, <code>None</code>, or a tuple of those, nested up to 32 deep. Only the exact types; keys compare by exact type, so <code>1</code>, <code>1.0</code> and <code>True</code> are three keys.</p>
 </dd>
 </dl>
 </section>
 <section id="memoize" class="level2 doc-group">
-<h2 class="doc-group">Memoize</h2>
+<h2 class="doc-group anchored" data-anchor-id="memoize">Memoize</h2>
 <div class="doc-description">
 <p>The typed wrapper memoize() returns, and its sentinels.</p>
 </div>
 <dl>
 <dt><a href="../reference/Memoized.html#diskcache_oxide.Memoized" class="doc-class doc-label doc-label-protocol">Memoized</a></dt>
 <dd>
-<p>A function wrapped by <code>memoize</code>: called as the function was, plus <code>__cache_key__</code>.</p>
+<p>A function wrapped by <code>memoize</code>: called as the function was, plus <a href="../reference/Memoized.html#diskcache_oxide.Memoized.__cache_key__" class="gdls-link gdls-code">__cache_key__</a>.</p>
 </dd>
 <dt><a href="../reference/Memoizer.html#diskcache_oxide.Memoizer" class="doc-class doc-label doc-label-protocol">Memoizer</a></dt>
 <dd>
@@ -3773,39 +761,39 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </dd>
 <dt><a href="../reference/ENOVAL.html#diskcache_oxide.ENOVAL" class="doc-attribute doc-label doc-label-constant">ENOVAL</a></dt>
 <dd>
-<p>diskcache’s “no value” sentinel. Pass it as <code>default=</code> to tell a miss from a stored <code>None</code></p>
+<p>diskcache’s “no value” sentinel. Pass it as <code>default=</code> to tell a miss from a stored <code>None</code> (<code>cache.get(key, ENOVAL) is ENOVAL</code> only on a miss); <code>reset(key)</code> without a value reads the setting. A singleton that pickles by reference, and can’t be stored as a value.</p>
 </dd>
 <dt><a href="../reference/UNKNOWN.html#diskcache_oxide.UNKNOWN" class="doc-attribute doc-label doc-label-constant">UNKNOWN</a></dt>
 <dd>
-<p>diskcache’s “unknown value” sentinel, kept for code written against diskcache. A singleton that</p>
+<p>diskcache’s “unknown value” sentinel, kept for code written against diskcache. A singleton that pickles by reference, and can’t be stored as a value.</p>
 </dd>
 </dl>
 </section>
 <section id="coordination" class="level2 doc-group">
-<h2 class="doc-group">Coordination</h2>
+<h2 class="doc-group anchored" data-anchor-id="coordination">Coordination</h2>
 <div class="doc-description">
 <p>Locks, semaphores, throttles and other recipes that hold across every process on the machine.</p>
 </div>
 <dl>
 <dt><a href="../reference/Lock.html#diskcache_oxide.Lock" class="doc-class doc-label doc-label-class">Lock</a></dt>
 <dd>
-<p>A lock shared by every thread and process on the cache: <code>acquire()</code>, <code>release()</code>, <code>locked()</code>,</p>
+<p>A lock shared by every thread and process on the cache: <code>acquire()</code>, <code>release()</code>, <a href="../reference/Lock.html#diskcache_oxide.Lock.locked" class="gdls-link gdls-code">locked()</a>, or <code>with lock:</code>. Not reentrant (see <a href="../reference/RLock.html#diskcache_oxide.RLock" class="gdls-link gdls-code">RLock</a>); any holder of the key can release it.</p>
 </dd>
 <dt><a href="../reference/RLock.html#diskcache_oxide.RLock" class="doc-class doc-label doc-label-class">RLock</a></dt>
 <dd>
-<p>A reentrant lock shared by every thread and process on the cache: the thread holding it may</p>
+<p>A reentrant lock shared by every thread and process on the cache: the thread holding it may take it again, and must release it as many times. Another thread or process waits.</p>
 </dd>
 <dt><a href="../reference/BoundedSemaphore.html#diskcache_oxide.BoundedSemaphore" class="doc-class doc-label doc-label-class">BoundedSemaphore</a></dt>
 <dd>
-<p>A semaphore shared by every thread and process on the cache: at most <code>value</code> holders at once.</p>
+<p>A semaphore shared by every thread and process on the cache: at most <code>value</code> holders at once. Releasing more than were acquired raises <code>AssertionError</code>.</p>
 </dd>
 <dt><a href="../reference/throttle.html#diskcache_oxide.throttle" class="doc-function doc-label doc-label-function">throttle()</a></dt>
 <dd>
-<p>A decorator allowing at most <code>count</code> calls every <code>seconds</code>, across every thread and process on</p>
+<p>A decorator allowing at most <code>count</code> calls every <code>seconds</code>, across every thread and process on the cache: a token bucket stored under <code>name</code> (the function’s qualified name by default). A call with no token waits (<code>sleep_func</code>) until one is due.</p>
 </dd>
 <dt><a href="../reference/barrier.html#diskcache_oxide.barrier" class="doc-function doc-label doc-label-function">barrier()</a></dt>
 <dd>
-<p>A decorator running the function under a lock made by <code>lock_factory(cache, key, expire=...)</code></p>
+<p>A decorator running the function under a lock made by <code>lock_factory(cache, key, expire=...)</code> (<a href="../reference/Lock.html#diskcache_oxide.Lock" class="gdls-link gdls-code">Lock</a>, <a href="../reference/RLock.html#diskcache_oxide.RLock" class="gdls-link gdls-code">RLock</a>, <a href="../reference/BoundedSemaphore.html#diskcache_oxide.BoundedSemaphore" class="gdls-link gdls-code">BoundedSemaphore</a>, or one of your own): one caller at a time, everywhere.</p>
 </dd>
 <dt><a href="../reference/Averager.html#diskcache_oxide.Averager" class="doc-class doc-label doc-label-class">Averager</a></dt>
 <dd>
@@ -3813,12 +801,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </dd>
 <dt><a href="../reference/memoize_stampede.html#diskcache_oxide.memoize_stampede" class="doc-function doc-label doc-label-function">memoize_stampede()</a></dt>
 <dd>
-<p><code>memoize</code> with cache stampede protection, as diskcache’s: a result close to expiry is</p>
+<p><code>memoize</code> with cache stampede protection, as diskcache’s: a result close to expiry is recomputed early, in a background thread, by one caller (Vattani et al., VLDB 2015), while every caller keeps getting the cached result. Results are stored as <code>(result, seconds it took)</code>.</p>
 </dd>
 </dl>
 </section>
 <section id="sqlite-and-system" class="level2 doc-group">
-<h2 class="doc-group">SQLite and System</h2>
+<h2 class="doc-group anchored" data-anchor-id="sqlite-and-system">SQLite and System</h2>
 <div class="doc-description">
 <p>Information about the bundled SQLite and environment.</p>
 </div>
@@ -4258,27 +1246,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
+<script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

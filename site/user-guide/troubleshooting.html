@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="Start from the symptom: every lookup misses, the disk keeps growing, writes are slow, PermissionError, or you need to know which format a cache is in.">
 
-<title>Troubleshooting – diskcache-oxide | diskcache-oxide</title>
+<title>Troubleshooting | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/troubleshooting.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/troubleshooting.html">
+<link rel="alternate" type="text/markdown" href="troubleshooting.md">
 
 
-  <link rel="alternate" type="text/markdown" href="troubleshooting.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/troubleshooting.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Troubleshooting – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="Start from the symptom: every lookup misses, the disk keeps growing, writes are slow, PermissionError, or you need to know which format a cache is in.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/troubleshooting.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Troubleshooting – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="Start from the symptom: every lookup misses, the disk keeps growing, writes are slow, PermissionError, or you need to know which format a cache is in.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Troubleshooting | diskcache-oxide">
+<meta property="og:description" content="Start from the symptom: every lookup misses, the disk keeps growing, writes are slow, PermissionError, or you need to know which format a cache is in.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Troubleshooting | diskcache-oxide">
+<meta name="twitter:description" content="Start from the symptom: every lookup misses, the disk keeps growing, writes are slow, PermissionError, or you need to know which format a cache is in.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -732,17 +735,17 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>The workers aren’t opening the same directory.</strong> A relative path resolves against each process’s working directory, which differs between a web server, a worker and a cron job. Use absolute paths.</li>
 <li><strong>The cache moved after a format change.</strong> A release that changed the on-disk format opens its own cache in <code>diskcache-oxide-format-N</code> and starts empty, with a <code>WARNING</code> saying so. It warms up again. See <a href="../recipes/upgrading.html">Upgrading across a format change</a>.</li>
 <li><strong>Time isn’t what the cache thinks.</strong> In tests, patching <code>time.time</code> doesn’t move the cache’s clock; pass <code>clock=</code>. See <a href="../recipes/testing.html">Testing</a>.</li>
-<li><strong>The entries really are gone.</strong> A <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> too small for the working set evicts entries soon after they’re written. Compare <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> with <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>, and the hit rate from <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>.</li>
+<li><strong>The entries really are gone.</strong> A <code>size_limit</code> too small for the working set evicts entries soon after they’re written. Compare <code>volume()</code> with <code>size_limit</code>, and the hit rate from <code>stats()</code>.</li>
 </ul>
 </section>
 <section id="the-disk-keeps-growing" class="level1">
 <h1>The disk keeps growing</h1>
 <ul>
-<li><strong>The write-ahead log.</strong> Each cache has a <code>-wal</code> file beside its database, trimmed back to <code>wal_size_limit / 2</code> when it resets. After a burst of writes it can be much larger than the database until something checkpoints it: background maintenance does, within its interval, when readers in other processes let it, and <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> does it now. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</li>
-<li><strong>Eviction is off.</strong> A cache with <code>eviction_policy='none'</code> (the recommended setting for sessions, claims and queues) holds what you put in until it expires, past <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> if need be. Give those entries an <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a>: background maintenance frees the space of expired ones, with eviction off too. Entries with no <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> stay until you delete them.</li>
-<li><strong>Expired entries that nobody removed.</strong> Expired entries are invisible to reads at once, and background maintenance frees their space within its interval (5 minutes by default). If it doesn’t, check <code>cache.maintenance_stats()</code>: an <code>interval</code> of 0 means it’s off for this cache in this process (<code>maintenance_interval=0</code>, or a cache opened with <code>clock=</code>), and <code>failures</code> with a <code>last_error</code> says why it couldn’t. Another connection holding the write lock for minutes, in a long <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>, shows up there too.</li>
-<li><strong>An old format’s cache.</strong> After a format change the old cache stays on disk beside the new one until you run <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a>.</li>
-<li><strong>Every cache adds up.</strong> A volume holds the sum of the <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>s, about one write-ahead log per cache, and the unbounded state caches. A <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> has a log per shard. <a href="../recipes/docker.html#how-much-disk">Docker and Compose</a> has the arithmetic.</li>
+<li><strong>The write-ahead log.</strong> Each cache has a <code>-wal</code> file beside its database, trimmed back to <code>wal_size_limit / 2</code> when it resets. After a burst of writes it can be much larger than the database until something checkpoints it: background maintenance does, within its interval, when readers in other processes let it, and <code>checkpoint()</code> does it now. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</li>
+<li><strong>Eviction is off.</strong> A cache with <code>eviction_policy='none'</code> (the recommended setting for sessions, claims and queues) holds what you put in until it expires, past <code>size_limit</code> if need be. Give those entries an <code>expire</code>: background maintenance frees the space of expired ones, with eviction off too. Entries with no <code>expire</code> stay until you delete them.</li>
+<li><strong>Expired entries that nobody removed.</strong> Expired entries are invisible to reads at once, and background maintenance frees their space within its interval (5 minutes by default). If it doesn’t, check <code>cache.maintenance_stats()</code>: an <code>interval</code> of 0 means it’s off for this cache in this process (<code>maintenance_interval=0</code>, or a cache opened with <code>clock=</code>), and <code>failures</code> with a <code>last_error</code> says why it couldn’t. Another connection holding the write lock for minutes, in a long <code>transact()</code>, shows up there too.</li>
+<li><strong>An old format’s cache.</strong> After a format change the old cache stays on disk beside the new one until you run <code>remove_old_formats()</code>.</li>
+<li><strong>Every cache adds up.</strong> A volume holds the sum of the <code>size_limit</code>s, about one write-ahead log per cache, and the unbounded state caches. A <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> has a log per shard. <a href="../recipes/docker.html#how-much-disk">Docker and Compose</a> has the arithmetic.</li>
 <li><strong>Files no entry names.</strong> A crash at the wrong moment can leave a large value’s file behind. <code>check(fix=True)</code> removes value files no entry names once they’re an hour old.</li>
 </ul>
 </section>
@@ -750,7 +753,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>Writes are slow under load</h1>
 <ul>
 <li><strong>Many processes writing one cache.</strong> A cache has one write lock; reads never wait for it, writes queue for it. If one cache that many processes write (counters, rate limits) shows <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> warnings or slow writes, make it a <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a>, which gives each shard its own lock.</li>
-<li><strong>A big maintenance call.</strong> <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> on a large cache takes the write lock in chunks and steps aside between them, but a write can still wait behind one. Background maintenance already does this work in small chunks, so call them only when you want it done now, from one place rather than every worker, with their own <code>timeout=</code>.</li>
+<li><strong>A big maintenance call.</strong> <code>clear()</code>, <code>expire()</code> or <code>cull()</code> on a large cache takes the write lock in chunks and steps aside between them, but a write can still wait behind one. Background maintenance already does this work in small chunks, so call them only when you want it done now, from one place rather than every worker, with their own <code>timeout=</code>.</li>
 <li><strong>A transaction held too long.</strong> Everything inside <code>with cache.transact():</code> holds the write lock. Keep transactions short and do slow work outside them. See <a href="../user-guide/transactions.html">Transactions</a>.</li>
 <li><strong>A slow disk.</strong> A cache on a slow, emulated or network filesystem writes and checkpoints slowly, and on a network filesystem it isn’t safe at all: keep it on a local disk.</li>
 </ul>
@@ -760,7 +763,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <ul>
 <li><strong>Another user created the directory.</strong> On macOS and Linux, cache directories are created owner-only (<code>0700</code>), so only the user that created one can open it. A script run with <code>sudo</code>, a root cron job, or a <code>docker exec -u root</code> that touched the directory first leaves it owned by root. Fix the ownership (<code>chown -R</code>), and run everything that shares a cache as one user. See <a href="../user-guide/getting-started.html#open-a-cache">Open a cache</a>.</li>
 <li><strong>A container with a different UID.</strong> Every container that shares a volume must run as the same user, and that user must never change between image versions. See <a href="../recipes/docker.html#who-owns-the-directory">Docker and Compose</a>.</li>
-<li><strong>Windows: the files are open.</strong> Windows won’t delete a file a process has open, so removing a cache directory while a handle is open fails. <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> every handle first. See <a href="../user-guide/getting-started.html#windows">Windows</a>.</li>
+<li><strong>Windows: the files are open.</strong> Windows won’t delete a file a process has open, so removing a cache directory while a handle is open fails. <code>close()</code> every handle first. See <a href="../user-guide/getting-started.html#windows">Windows</a>.</li>
 </ul>
 </section>
 <section id="which-format-is-this-cache-in" class="level1">
@@ -1209,28 +1212,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

@@ -66,7 +66,7 @@ scripts/check.sh
 venv/bin/python -m bench.gate            # latency and throughput gate vs diskcache, 3.14
 .venv-ft/bin/python -m bench.gate        # 3.14t
 
-# Docs: builds with Quarto + Great Docs (>=0.17) and mirrors into site/ (committed). Needs the docs group in venv/:
+# Docs: builds with Quarto + Great Docs (>=0.18) and mirrors into site/ (committed). Needs the docs group in venv/:
 # `uv pip install --python venv/bin/python --group docs` (Great Docs runs the docs' code cells in venv/).
 make docs
 make docs-serve

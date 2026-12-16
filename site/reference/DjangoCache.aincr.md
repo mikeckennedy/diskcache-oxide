@@ -1,10 +1,10 @@
-## DjangoCache.aincr()
+# DjangoCache.aincr()
 
-
-[incr](Cache.incr.md#diskcache_oxide.Cache.incr), run in one `sync_to_async` call.
-
+`incr`, run in one `sync_to_async` call.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L541-L543)
 
 ``` python
 DjangoCache.aincr(

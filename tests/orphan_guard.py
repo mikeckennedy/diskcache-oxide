@@ -60,4 +60,4 @@ def install() -> None:
         original(self, group, target, *args, **kwargs)
 
     cls.__init__ = __init__  # ty: ignore[invalid-assignment]
-    cls._dco_orphan_guard = True  # ty: ignore[unresolved-attribute]
+    cls._dco_orphan_guard = True  # ty: ignore[missing-attribute]

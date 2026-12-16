@@ -5,21 +5,20 @@
 # `make docs-serve`. The site is mirrored into site/ (committed), not docs/.
 #
 # The sources (index.qmd, user_guide/, recipes/, assets/, skills/) live in docs-source/. Great Docs
-# 0.13.0 looks for index.qmd, the ordered user_guide/, assets/ and section dirs at the repo root (and
-# a section's `dir` doubles as its URL), so scripts/build_docs.py runs those lookups against
-# docs-source/: `dir: recipes` below means docs-source/recipes, published at recipes/. The logo,
-# favicon, skill and header-include paths are read by Great Docs itself, so they name docs-source/.
+# looks for them beside this file, so scripts/build_docs.py points its source directory at docs-source/:
+# `dir: recipes` below means docs-source/recipes, published at recipes/ (a section's `dir` doubles as its
+# URL). The build needs Great Docs 0.18 or later.
 
 display_name: diskcache-oxide
 
 # The original logo has dark strokes; the -dark navbar copy lightens them so they show on
 # the dark theme. The orange block is unchanged.
 logo:
-  light: docs-source/assets/diskcache-oxide-logo.png
-  dark: docs-source/assets/diskcache-oxide-logo-dark.png
+  light: assets/diskcache-oxide-logo.png
+  dark: assets/diskcache-oxide-logo-dark.png
   alt: diskcache-oxide
   show_title: true
-favicon: docs-source/assets/diskcache-oxide-logo.png
+favicon: assets/diskcache-oxide-logo.png
 
 hero:
   enabled: true
@@ -102,7 +101,7 @@ sections:
 # and .well-known/skills/default/SKILL.md, so every link in it is absolute. scripts/build_docs.py
 # fails the build if the copy isn't the hand-written file.
 skill:
-  file: docs-source/skills/diskcache-oxide/SKILL.md
+  file: skills/diskcache-oxide/SKILL.md
 
 include_in_header:
   - text: |

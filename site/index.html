@@ -2,12 +2,17 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="Python cache. Rust engine. SQLite storage.">
 
-<title>diskcache-oxide | diskcache-oxide</title>
+<title>diskcache-oxide</title>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "diskcache-oxide", "description": "A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.", "codeRepository": "https://github.com/mikeckennedy/diskcache-oxide", "license": "https://opensource.org/licenses/MIT", "url": "https://mkennedy.codes/docs/diskcache-oxide", "documentation": "https://mkennedy.codes/docs/diskcache-oxide", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}</script>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -82,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -435,49 +440,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="./gd-lightbox.css">
+<script defer="" src="./gd-lightbox.js"></script>
+<link rel="stylesheet" href="./gd-lightbox-compare.css">
+<script defer="" src="./gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="./gd-lightbox-annotate.css">
+<script defer="" src="./gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
-<script src="theme-init.js"></script>
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="./theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/">
+<link rel="alternate" type="text/markdown" href="index.md">
 
 
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/">
-  <meta name="description" content="A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.">
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareSourceCode",
-  "name": "diskcache-oxide",
-  "description": "A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.",
-  "codeRepository": "https://github.com/mikeckennedy/diskcache-oxide",
-  "license": "https://opensource.org/licenses/MIT",
-  "url": "https://mkennedy.codes/docs/diskcache-oxide",
-  "documentation": "https://mkennedy.codes/docs/diskcache-oxide",
-  "programmingLanguage": {
-    "@type": "ComputerLanguage",
-    "name": "Python"
-  }
-}
-</script>
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="diskcache-oxide">
+<meta property="og:description" content="Python cache. Rust engine. SQLite storage.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="diskcache-oxide">
+<meta name="twitter:description" content="Python cache. Rust engine. SQLite storage.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-fixed gd-homepage quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -523,15 +513,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -562,17 +551,17 @@ section.level2:first-of-type > h2:first-child,
 </div>
 
 
-<div class="no-row-height column-margin column-container"><div class="">
-<section id="links" class="level3">
-<h3 class="anchored" data-anchor-id="links">Links</h3>
+<div class="no-row-height column-margin column-container"><div class="gd-homepage-sidebar">
+<section id="links" class="level4">
+<h4 class="anchored" data-anchor-id="links">Links</h4>
 <p><a href="https://pypi.org/project/diskcache-oxide/">View on PyPI<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/mikeckennedy/diskcache-oxide">Browse source code<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">Changelog<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/mikeckennedy/diskcache-oxide/issues">Issues<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br></p>
 </section>
-<section id="ai-agents" class="level3">
-<h3 class="anchored" data-anchor-id="ai-agents">AI / Agents</h3>
+<section id="ai-agents" class="level4">
+<h4 class="anchored" data-anchor-id="ai-agents">AI / Agents</h4>
 <p><a href="skills.html">Skills<svg class="gd-sparkle-curated" xmlns="http://www.w3.org/2000/svg" width="0.85em" height="0.85em" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.1em; margin-left: 0.25em;"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.582a.5.5 0 0 1 0 .963L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path></svg></a><br> <a href="llms.txt">llms.txt</a><br> <a href="llms-full.txt">llms-full.txt</a><br></p>
 </section>
-<section id="developers" class="level3">
-<h3 class="anchored" data-anchor-id="developers">Developers</h3>
+<section id="developers" class="level4">
+<h4 class="anchored" data-anchor-id="developers">Developers</h4>
 <div>
 <span>
 <p>
@@ -585,20 +574,20 @@ section.level2:first-of-type > h2:first-child,
 </span><span style="margin-top: -0.15em; display: block;"><a href="mailto:michael@mkennedy.tech" title="Email"><i class="bi bi-envelope-fill"></i></a> <a href="https://github.com/mikeckennedy" title="GitHub"><i class="bi bi-github"></i></a> <a href="https://mkennedy.codes" title="Website"><i class="bi bi-globe"></i></a></span>
 </div>
 </section>
-<section id="community" class="level3">
-<h3 class="anchored" data-anchor-id="community">Community</h3>
+<section id="community" class="level4">
+<h4 class="anchored" data-anchor-id="community">Community</h4>
 <p><a href="./license.html">Full license</a> <span class="gd-spdx-badge" title="MIT License">MIT</span><br></p>
 </section>
-<section id="meta" class="level3">
-<h3 class="anchored" data-anchor-id="meta">Meta</h3>
+<section id="meta" class="level4">
+<h4 class="anchored" data-anchor-id="meta">Meta</h4>
 <p><strong>Requires:</strong> Python <code>&gt;=3.14</code><br> <strong>Provides-Extra:</strong> <code>django</code><br> <a href="package-info.html">Package Info</a></p>
 </section>
 </div></div><p><strong>Python cache. Rust engine. SQLite storage.</strong></p>
 <p>Every Python web app arrives at the same crossroads. A query that was fine at launch is now the slowest thing on the page, so you cache its result in a dict, and for one afternoon you’re a hero. Then the app goes under gunicorn with four workers, and there are four dicts, each warming up alone and each forgetting everything the moment its worker is recycled. So you reach for Redis, and now there’s a server to deploy, secure, monitor and pay for, whose entire job is to remember the answer to one query.</p>
 <p><a href="https://github.com/grantjenks/python-diskcache">python-diskcache</a> showed there was a third road: a cache that is just a directory. Every thread and every process on the machine opens the same path and sees the same entries, and the entries are still there tomorrow, because a directory doesn’t restart. No daemon, no network hop, no second system to keep alive. It’s the kind of idea that sounds too simple to be fast, and for years that was the catch. diskcache itself has had no commits since 2023, and its issues and pull requests go unanswered.</p>
-<p>diskcache-oxide removes the catch. It keeps the diskcache API you already know and rebuilds everything beneath it for where Python is going: many cores, many worker processes, free-threaded CPython, and async frameworks that can’t afford a slow call on the event loop. The engine is Rust. The storage is SQLite. The Python layer is as thin as it can be. One thread gets over 700,000 cache operations a second out of a <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, and eight threads sharing it still get that rate while python-diskcache’s falls below 20,000. Nothing on your disk is a pickle unless you asked for one (increasing compatibility and security), and memory and disk use stay where you set them.</p>
+<p>diskcache-oxide removes the catch. It keeps the diskcache API you already know and rebuilds everything beneath it for where Python is going: many cores, many worker processes, free-threaded CPython, and async frameworks that can’t afford a slow call on the event loop. The engine is Rust. The storage is SQLite. The Python layer is as thin as it can be. One thread gets over 700,000 cache operations a second out of a <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, and eight threads sharing it still get that rate while python-diskcache’s falls below 20,000. Nothing on your disk is a pickle unless you asked for one (increasing compatibility and security), and memory and disk use stay where you set them.</p>
 <p><strong>Source on GitHub: <a href="https://github.com/mikeckennedy/diskcache-oxide" class="uri">https://github.com/mikeckennedy/diskcache-oxide</a></strong> · <a href="https://github.com/mikeckennedy/diskcache-oxide/issues">Issues</a></p>
-<p>Here is the whole idea on one screen. Four workers, and every one of them opens the same directories. The cache makes the slow query cheap, and <a href="reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> elects exactly one worker to run the hourly job, because a write that’s atomic across processes is a lock if you squint:</p>
+<p>Here is the whole idea on one screen. Four workers, and every one of them opens the same directories. The cache makes the slow query cheap, and <code>add()</code> elects exactly one worker to run the hourly job, because a write that’s atomic across processes is a lock if you squint:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> Cache</span>
@@ -647,7 +636,7 @@ section.level2:first-of-type > h2:first-child,
 </div>
 <section id="an-app-with-several-caches" class="level2">
 <h2 class="anchored" data-anchor-id="an-app-with-several-caches">An app with several caches</h2>
-<p>Most apps end up with more than one cache: rendered pages, API responses, sessions, rate limits, each with its own size and settings. <a href="reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> is the registry for them. You register each cache once at startup, and a lookup by name opens it on first use and returns the same object every time after that. If a cache can’t open (a full disk, a permissions problem), the lookup returns a <a href="reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> instead of raising, so requests carry on without that cache while the error is logged, and the registry tries again every 10 seconds until the real one is back. One call switches a cache off for a load test, and <a href="reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a> gives an admin page every cache’s entries, size and errors.</p>
+<p>Most apps end up with more than one cache: rendered pages, API responses, sessions, rate limits, each with its own size and settings. <a href="./reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> is the registry for them. You register each cache once at startup, and a lookup by name opens it on first use and returns the same object every time after that. If a cache can’t open (a full disk, a permissions problem), the lookup returns a <a href="./reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> instead of raising, so requests carry on without that cache while the error is logged, and the registry tries again every 10 seconds until the real one is back. One call switches a cache off for a load test, and <code>stats()</code> gives an admin page every cache’s entries, size and errors.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> Cache, Caches</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Rebuildable data: durable, so an outage is a miss, never an error page.</span></span>
@@ -669,14 +658,14 @@ section.level2:first-of-type > h2:first-child,
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>sessions.close()</span></code></pre></div>
 <p>An entry is gone the moment it expires, for every read, <code>len()</code> and iteration, and its space comes back on its own: a small thread in each process looks after every open cache every 5 minutes, removing expired entries, trimming a cache that’s over its size limit and keeping the write-ahead log small, with the workers taking turns so they don’t all do the same work. There’s nothing to schedule. <a href="./user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a> has the details and the one setting, <code>maintenance_interval</code>.</p>
 <p>Talk Python runs its eight caches this way. <a href="./user-guide/caches.html">Named caches</a> covers the registry in full.</p>
-<p>The <a href="https://github.com/mikeckennedy/diskcache-oxide/tree/main/examples/webapp">example app</a> is this setup in a whole FastAPI app, with gunicorn, a background worker and Docker Compose: a durable registry for pages, slow lookups and rate limits, and plain caches for sessions, job claims and a work queue. Every page shows which cache reads served it. <a href="./example-apps/fastapi.html">The FastAPI example</a> walks through its code, and <a href="./example-apps/django.html">the Django example</a> does the same for a Django project on the <a href="reference/DjangoCache.html#diskcache_oxide.DjangoCache" class="gdls-link gdls-code">DjangoCache</a> backend.</p>
+<p>The <a href="https://github.com/mikeckennedy/diskcache-oxide/tree/main/examples/webapp">example app</a> is this setup in a whole FastAPI app, with gunicorn, a background worker and Docker Compose: a durable registry for pages, slow lookups and rate limits, and plain caches for sessions, job claims and a work queue. Every page shows which cache reads served it. <a href="./example-apps/fastapi.html">The FastAPI example</a> walks through its code, and <a href="./example-apps/django.html">the Django example</a> does the same for a Django project on the <a href="./reference/DjangoCache.html#diskcache_oxide.DjangoCache" class="gdls-link gdls-code">DjangoCache</a> backend.</p>
 </section>
 <section id="where-this-is-going" class="level2">
 <h2 class="anchored" data-anchor-id="where-this-is-going">Where this is going</h2>
 <p>diskcache-oxide is being built in three stages. The first is done and the second is mostly done.</p>
 <ol type="1">
-<li><strong>A better diskcache.</strong> The <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="./user-guide/fanoutcache.html"><code>FanoutCache</code></a> you already know, rebuilt in Rust: about half the read latency, many times the threaded throughput, safe across <code>fork()</code>, safe on free-threaded Python, and no pickle by default.</li>
-<li><strong>The complete local caching toolkit.</strong> Keys of every native type, <a href="reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>, <a href="./recipes/invalidating-groups.html">tags</a>, <a href="./recipes/work-queues.html">work queues</a>, <a href="./user-guide/transactions.html"><code>transact()</code></a> and the <a href="./user-guide/coordination.html">coordination recipes</a> (locks, semaphores, throttles, stampede protection) are all here. So are a <a href="./user-guide/django.html">Django cache backend</a> and <a href="./user-guide/large-values.html">large values</a> that stream in and out, compressed. Still open in this stage is <code>AsyncCache</code> for FastAPI, Litestar and friends: an experiment that ships only if it earns its place.</li>
+<li><strong>A better diskcache.</strong> The <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="./user-guide/fanoutcache.html"><code>FanoutCache</code></a> you already know, rebuilt in Rust: about half the read latency, many times the threaded throughput, safe across <code>fork()</code>, safe on free-threaded Python, and no pickle by default.</li>
+<li><strong>The complete local caching toolkit.</strong> Keys of every native type, <code>memoize</code>, <a href="./recipes/invalidating-groups.html">tags</a>, <a href="./recipes/work-queues.html">work queues</a>, <a href="./user-guide/transactions.html"><code>transact()</code></a> and the <a href="./user-guide/coordination.html">coordination recipes</a> (locks, semaphores, throttles, stampede protection) are all here. So are a <a href="./user-guide/django.html">Django cache backend</a> and <a href="./user-guide/large-values.html">large values</a> that stream in and out, compressed. Still open in this stage is <code>AsyncCache</code> for FastAPI, Litestar and friends: an experiment that ships only if it earns its place.</li>
 <li><strong>A cache server.</strong> The same Rust engine served over the network: a Redis-style central cache for a fleet of machines, with SQLite underneath instead of RAM. As the only owner of its files, the server can use SQLite’s exclusive locking mode, which already measures about 40% faster reads than the shared-directory library.</li>
 </ol>
 <p>See <a href="./user-guide/roadmap.html">Vision and roadmap</a> for how each stage breaks down.</p>
@@ -684,18 +673,18 @@ section.level2:first-of-type > h2:first-child,
 <section id="why-diskcache-oxide" class="level2">
 <h2 class="anchored" data-anchor-id="why-diskcache-oxide">Why diskcache-oxide</h2>
 <ul>
-<li><strong><a href="./user-guide/performance.html">Fast where web apps spend their time.</a></strong> At a 99:1 read/write mix, one thread gets about 720,000 operations a second from a <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, 1.7× diskcache’s rate and cheap enough to call straight from the event loop. Add threads and the gap opens: at 8 threads on a GIL build, diskcache’s per-thread connections pile into each other and its throughput falls to 19,000 a second, while oxide’s stays near 710,000, 38× ahead (the chart above).</li>
-<li><strong><a href="./user-guide/fanoutcache.html">Scales out across worker processes.</a></strong> A plain <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> is one database file, and past two or three worker processes its reads and writes contend on it, so a server with a worker per core gets slower, not faster. <a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> spreads keys over several SQLite databases so reads and writes of different keys stop contending. With 8 processes it runs about 1.1 million operations a second, 4× a plain <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and 1.15× diskcache’s <a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, and on free-threaded Python it helps many threads (8 or so) in one process too, for about 10 MiB more memory per process, behind the same API and in one directory.</li>
+<li><strong><a href="./user-guide/performance.html">Fast where web apps spend their time.</a></strong> At a 99:1 read/write mix, one thread gets about 720,000 operations a second from a <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, 1.7× diskcache’s rate and cheap enough to call straight from the event loop. Add threads and the gap opens: at 8 threads on a GIL build, diskcache’s per-thread connections pile into each other and its throughput falls to 19,000 a second, while oxide’s stays near 710,000, 38× ahead (the chart above).</li>
+<li><strong><a href="./user-guide/fanoutcache.html">Scales out across worker processes.</a></strong> A plain <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> is one database file, and past two or three worker processes its reads and writes contend on it, so a server with a worker per core gets slower, not faster. <a href="./reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> spreads keys over several SQLite databases so reads and writes of different keys stop contending. With 8 processes it runs about 1.1 million operations a second, 4× a plain <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and 1.15× diskcache’s <a href="./reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, and on free-threaded Python it helps many threads (8 or so) in one process too, for about 10 MiB more memory per process, behind the same API and in one directory.</li>
 <li><strong><a href="./user-guide/concurrency-and-forks.html">Built for free-threaded Python.</a></strong> The extension is compiled with <code>gil_used = false</code> and never leans on the GIL for correctness, which matters on a build where there’s no GIL to lean on. Every change is tested on 3.14, 3.14t, 3.15 and 3.15t.</li>
 <li><strong><a href="./user-guide/concurrency-and-forks.html">Safe across <code>fork()</code>.</a></strong> gunicorn, Celery’s prefork pool and <code>multiprocessing</code> create workers by copying the parent, and the copy includes whatever SQLite lock a thread was holding at that instant. A process-wide fork barrier makes sure no child is ever born holding half a transaction.</li>
 <li><strong><a href="./user-guide/serialization.html">No pickle on your disk.</a></strong> Values are msgpack (or JSON) with exact type tags, so tuples, sets, datetimes, dates, Decimals, big ints and NaN come back as what you stored, not as whatever the format could manage. Your own types are registered once and read back only where the name is registered. Pickle is opt-in, and a cache that didn’t opt in refuses to unpickle anything it finds, however it got there.</li>
-<li><strong><a href="./user-guide/storage-and-wal.html">Predictable memory and disk.</a></strong> A bounded connection pool, a 1 MiB page cache per connection, a write-ahead log that trims itself back down, and a <a href="reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> for when you want it empty now.</li>
-<li><strong><a href="./user-guide/divergences.html">Correct under pressure.</a></strong> <a href="reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> never deletes writes that landed while it ran, a reader racing an overwrite gets the old value or the new one, never a spurious miss, and a queue never hands a worker another queue’s items or loses one it couldn’t read. Running the same test suite against both libraries turned up 19 bugs in diskcache, each with a reproduction in the repo. diskcache-oxide has none of them but one, which it keeps on purpose for compatibility (<a href="https://github.com/mikeckennedy/diskcache-oxide/tree/main/upstream">the list</a>).</li>
-<li><strong><a href="./user-guide/coordination.html">More than get and set.</a></strong> <a href="reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> caches a function’s results by its arguments. Tags group entries so <code>evict(tag)</code> removes a user’s or a page’s in one call. <a href="reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push</a> and <a href="reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull</a> make a <a href="./recipes/work-queues.html">work queue</a> every worker shares, handing each item to exactly one of them. Locks, semaphores and rate limits hold across every process on the machine, with no Redis.</li>
-<li><strong><a href="./user-guide/null-cache.html">A real off switch.</a></strong> <a href="reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> turns caching off without a single <code>if cache is not None:</code> in your code, and can keep forwarding invalidations to the real cache while it’s off, so nothing stale is waiting when you turn it back on.</li>
-<li><strong><a href="./user-guide/caches.html">One place for all your caches.</a></strong> <a href="reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> is a registry for every cache in an app. Register each one once at startup, and code at any depth gets the cache it needs by name, <code>caches['pages']</code>, without passing cache objects down through constructors or a dependency-injection framework. Each cache opens on first use and every lookup after that returns the same object, cheap enough to do on every request.</li>
+<li><strong><a href="./user-guide/storage-and-wal.html">Predictable memory and disk.</a></strong> A bounded connection pool, a 1 MiB page cache per connection, a write-ahead log that trims itself back down, and a <code>checkpoint()</code> for when you want it empty now.</li>
+<li><strong><a href="./user-guide/divergences.html">Correct under pressure.</a></strong> <code>clear()</code> never deletes writes that landed while it ran, a reader racing an overwrite gets the old value or the new one, never a spurious miss, and a queue never hands a worker another queue’s items or loses one it couldn’t read. Running the same test suite against both libraries turned up 19 bugs in diskcache, each with a reproduction in the repo. diskcache-oxide has none of them but one, which it keeps on purpose for compatibility (<a href="https://github.com/mikeckennedy/diskcache-oxide/tree/main/upstream">the list</a>).</li>
+<li><strong><a href="./user-guide/coordination.html">More than get and set.</a></strong> <code>memoize</code> caches a function’s results by its arguments. Tags group entries so <code>evict(tag)</code> removes a user’s or a page’s in one call. <code>push</code> and <code>pull</code> make a <a href="./recipes/work-queues.html">work queue</a> every worker shares, handing each item to exactly one of them. Locks, semaphores and rate limits hold across every process on the machine, with no Redis.</li>
+<li><strong><a href="./user-guide/null-cache.html">A real off switch.</a></strong> <a href="./reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> turns caching off without a single <code>if cache is not None:</code> in your code, and can keep forwarding invalidations to the real cache while it’s off, so nothing stale is waiting when you turn it back on.</li>
+<li><strong><a href="./user-guide/caches.html">One place for all your caches.</a></strong> <a href="./reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> is a registry for every cache in an app. Register each one once at startup, and code at any depth gets the cache it needs by name, <code>caches['pages']</code>, without passing cache objects down through constructors or a dependency-injection framework. Each cache opens on first use and every lookup after that returns the same object, cheap enough to do on every request.</li>
 <li><strong><a href="./user-guide/errors.html">Errors you can act on.</a></strong> Every exception says what went wrong, in words, and the errors page says what to do about it. Nothing is swallowed unless you turned on the setting that swallows it.</li>
-<li><strong>Typed.</strong> Ships <code>py.typed</code> and a <a href="reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> protocol that <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, <a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> and <a href="reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> all satisfy.</li>
+<li><strong>Typed.</strong> Ships <code>py.typed</code> and a <a href="./reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> protocol that <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, <a href="./reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> and <a href="./reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> all satisfy.</li>
 </ul>
 </section>
 <section id="status" class="level2">
@@ -710,8 +699,8 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>diskcache-oxide runs in production at <a href="https://talkpython.fm">Talk Python</a>, <a href="https://pythonbytes.fm">Python Bytes</a> and <a href="https://training.talkpython.fm">Talk Python Training</a>. Every release runs three gauntlets first. A conformance suite runs the same tests against diskcache 5.6.3 itself, and every place the two differ is a deliberate decision, written down with its reason in <a href="./user-guide/divergences.html">Divergences</a>. A sanitizer pass puts the whole codebase, bundled SQLite included, under Miri, ThreadSanitizer (with a free-threaded CPython built under it too), AddressSanitizer and LeakSanitizer. And a 24-hour soak throws processes, threads, forks, <code>SIGKILL</code> and <a href="reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> under load at one directory for a day, then checks it for corruption, lost writes and leaks.</p>
-<p>Most of diskcache’s API is here: <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, keys of every native type, <a href="reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>, tags and <a href="reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="gdls-link gdls-code">evict()</a>, <a href="reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>, the queue calls <a href="reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push</a>, <a href="reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull</a> and <a href="reference/Cache.peek.html#diskcache_oxide.Cache.peek" class="gdls-link gdls-code">peek</a>, <code>retry=</code>, <a href="reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>, <a href="reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a>, <code>eviction_policy='none'</code>, <a href="./user-guide/large-values.html">large values</a> streamed in and out with <code>read=True</code> and <a href="reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a>, the coordination recipes, and a <a href="./user-guide/django.html">Django cache backend</a> of its own. Still to come: free-threaded scaling and <code>AsyncCache</code>. <code>Deque</code> and <code>Index</code> wait until someone asks for them. Custom <code>disk=</code> classes and least-recently-used eviction aren’t coming; <a href="./user-guide/roadmap.html">Vision and roadmap</a> says why.</p>
+<p>diskcache-oxide runs in production at <a href="https://talkpython.fm">Talk Python</a>, <a href="https://pythonbytes.fm">Python Bytes</a> and <a href="https://training.talkpython.fm">Talk Python Training</a>. Every release runs three gauntlets first. A conformance suite runs the same tests against diskcache 5.6.3 itself, and every place the two differ is a deliberate decision, written down with its reason in <a href="./user-guide/divergences.html">Divergences</a>. A sanitizer pass puts the whole codebase, bundled SQLite included, under Miri, ThreadSanitizer (with a free-threaded CPython built under it too), AddressSanitizer and LeakSanitizer. And a 24-hour soak throws processes, threads, forks, <code>SIGKILL</code> and <code>clear()</code> under load at one directory for a day, then checks it for corruption, lost writes and leaks.</p>
+<p>Most of diskcache’s API is here: <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="./reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, keys of every native type, <code>memoize</code>, tags and <code>evict()</code>, <code>transact()</code>, the queue calls <code>push</code>, <code>pull</code> and <code>peek</code>, <code>retry=</code>, <code>stats()</code>, <code>check()</code>, <code>eviction_policy='none'</code>, <a href="./user-guide/large-values.html">large values</a> streamed in and out with <code>read=True</code> and <code>read()</code>, the coordination recipes, and a <a href="./user-guide/django.html">Django cache backend</a> of its own. Still to come: free-threaded scaling and <code>AsyncCache</code>. <code>Deque</code> and <code>Index</code> wait until someone asks for them. Custom <code>disk=</code> classes and least-recently-used eviction aren’t coming; <a href="./user-guide/roadmap.html">Vision and roadmap</a> says why.</p>
 </div>
 </div>
 </section>
@@ -719,7 +708,7 @@ Note
 <h2 class="anchored" data-anchor-id="install">Install</h2>
 <div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> pip install diskcache-oxide</span></code></pre></div>
 <p>It supports CPython 3.14 and 3.15, including the free-threaded builds (3.14t and 3.15t), on macOS, Linux and Windows. Wheels cover macOS on Apple Silicon, Linux (glibc) on x86_64 and aarch64, and Windows on x86_64 for all four Pythons, with the compiled engine and a bundled SQLite inside, so there’s nothing else to install. Anywhere else pip builds from source, which needs the latest stable Rust toolchain; <a href="./user-guide/building-from-source.html">Building from source</a> walks through it. Windows has no <code>fork()</code>, so the fork guarantees are Unix-only there; <a href="./user-guide/getting-started.html#windows">Getting started</a> lists what else differs.</p>
-<p>Before 1.0, a release that changes the on-disk format bumps the minor version and says so first in its changelog entry. Upgrading to one doesn’t break anything: a release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (<code>diskcache-oxide-format-3</code>) and logs a warning, and <a href="reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a> cleans up the old one once the old workers are gone. A release that keeps the format keeps your caches warm. See <a href="./recipes/upgrading.html">Upgrading across a format change</a>.</p>
+<p>Before 1.0, a release that changes the on-disk format bumps the minor version and says so first in its changelog entry. Upgrading to one doesn’t break anything: a release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (<code>diskcache-oxide-format-3</code>) and logs a warning, and <code>remove_old_formats()</code> cleans up the old one once the old workers are gone. A release that keeps the format keeps your caches warm. See <a href="./recipes/upgrading.html">Upgrading across a format change</a>.</p>
 </section>
 <section id="coming-from-diskcache" class="level2">
 <h2 class="anchored" data-anchor-id="coming-from-diskcache">Coming from diskcache?</h2>
@@ -1176,28 +1165,37 @@ Note
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="github-widget.js"></script>
-<script src="sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
-<script src="sidebar-filter.js"></script>
-<script src="dark-mode-toggle.js"></script>
-<script src="back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
-<script src="keyboard-nav.js"></script>
-<script src="copy-code.js"></script>
-<script src="details.js"></script>
-<script src="mermaid-renderer.js"></script>
-<script src="tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
-<script src="responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
-<script src="navbar-widgets.js"></script>
+<script src="./repository-widget.js"></script>
+<script src="./copy-page.js"></script>
+<script src="./sidebar-wrap.js"></script>
+<script src="./sidebar-float.js"></script>
+<script src="./sticky-sidebars.js"></script>
+<script src="./sidebar-filter.js"></script>
+<script src="./dark-mode-toggle.js"></script>
+<script src="./back-to-top.js"></script>
+<script src="./on-this-page.js"></script>
+<script src="./wide-layout.js"></script>
+<script src="./keyboard-nav.js"></script>
+<script src="./copy-code.js"></script>
+<script src="./heading-anchors.js"></script>
+<script src="./details.js"></script>
+<script src="./mermaid-renderer.js"></script>
+<script src="./tooltips.js"></script>
+<script src="./color-swatch.js"></script>
+<script src="./responsive-tables.js"></script>
+<script src="./video-embed.js"></script>
+<script src="./navbar-widgets.js"></script>
 
 
 

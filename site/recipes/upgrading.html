@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="What happens when a release changes the on-disk format: the new release opens a cache of its own in a versioned subdirectory, old and new workers run side by side, and remove_old_formats() cleans up once the old workers are gone.">
 
-<title>Upgrading across a format change – diskcache-oxide | diskcache-oxide</title>
+<title>Upgrading across a format change | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html">
+<link rel="alternate" type="text/markdown" href="upgrading.md">
 
 
-  <link rel="alternate" type="text/markdown" href="upgrading.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Upgrading across a format change – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="What happens when a release changes the on-disk format: the new release opens a cache of its own in a versioned subdirectory, old and new workers run side by side, and remove_old_formats() cleans up once the old workers are gone.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Upgrading across a format change – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="What happens when a release changes the on-disk format: the new release opens a cache of its own in a versioned subdirectory, old and new workers run side by side, and remove_old_formats() cleans up once the old workers are gone.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Upgrading across a format change | diskcache-oxide">
+<meta property="og:description" content="What happens when a release changes the on-disk format: the new release opens a cache of its own in a versioned subdirectory, old and new workers run side by side, and remove_old_formats() cleans up once the old workers are gone.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Upgrading across a format change | diskcache-oxide">
+<meta name="twitter:description" content="What happens when a release changes the on-disk format: the new release opens a cache of its own in a versioned subdirectory, old and new workers run side by side, and remove_old_formats() cleans up once the old workers are gone.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -756,7 +759,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>What happens at the upgrade</h1>
 <p>Say a cache lives at <code>/var/lib/my-app/cache/pages</code>, made by 0.1.2 (format 2), and you deploy 0.3.5 (format 3). The first time 0.3.5 opens <code>Cache('/var/lib/my-app/cache/pages')</code>, it reads the database’s format, sees 2, and opens <code>/var/lib/my-app/cache/pages/diskcache-oxide-format-3</code> instead, creating it empty. It logs this at <code>WARNING</code> on the <code>diskcache_oxide</code> logger:</p>
 <pre class="text"><code>/var/lib/my-app/cache/pages holds a cache made by an older diskcache-oxide (format 2), so this build (format 3) is using /var/lib/my-app/cache/pages/diskcache-oxide-format-3 instead; once no older process uses it, call remove_old_formats() or delete the old files there, keeping diskcache-oxide-format-3</code></pre>
-<p>0.3.5 never reads the old cache’s entries or changes its contents: it reads only its format. (If that read is the last connection to close on the old database, SQLite may checkpoint its write-ahead log into the database file, which changes no data.) Your code doesn’t change: it still says <code>Cache('/var/lib/my-app/cache/pages')</code>, and the handle’s <a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a> attribute reports where the cache really is, <code>/var/lib/my-app/cache/pages/diskcache-oxide-format-3</code>. To open the same cache again, pass the original directory, not <a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a>: the original picks the right subdirectory for whichever release opens it, and a versioned subdirectory opened directly never moves on the next format change.</p>
+<p>0.3.5 never reads the old cache’s entries or changes its contents: it reads only its format. (If that read is the last connection to close on the old database, SQLite may checkpoint its write-ahead log into the database file, which changes no data.) Your code doesn’t change: it still says <code>Cache('/var/lib/my-app/cache/pages')</code>, and the handle’s <code>directory</code> attribute reports where the cache really is, <code>/var/lib/my-app/cache/pages/diskcache-oxide-format-3</code>. To open the same cache again, pass the original directory, not <code>directory</code>: the original picks the right subdirectory for whichever release opens it, and a versioned subdirectory opened directly never moves on the next format change.</p>
 <ul>
 <li><strong>Every later open uses the subdirectory.</strong> Once <code>diskcache-oxide-format-3</code> exists, every 0.3.5 worker opens it, whatever the root holds. So all your new workers share one cache, even after the old files are gone.</li>
 <li><strong>The warning comes once per process.</strong> Each worker logs it on its first open of that cache, worded as “still holds” once the subdirectory already exists, until the old files are removed. Then it stops.</li>
@@ -769,14 +772,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>While old and new workers both run</h1>
 <p>A rolling deploy runs old and new workers side by side for a while. With a format change they don’t share a cache: old workers keep theirs at the root, new workers use the subdirectory. For the length of the overlap:</p>
 <ul>
-<li><strong>Invalidation reaches one side only.</strong> A worker that deletes a key after a database update deletes it from its own format’s cache. The other side keeps serving the old value until it expires. Keep the overlap short, and keep an <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> on cached values, so it can’t last long.</li>
+<li><strong>Invalidation reaches one side only.</strong> A worker that deletes a key after a database update deletes it from its own format’s cache. The other side keeps serving the old value until it expires. Keep the overlap short, and keep an <code>expire</code> on cached values, so it can’t last long.</li>
 <li><strong>Coordination splits in two.</strong> A <a href="../recipes/run-once.html">job claim</a> made on one side doesn’t stop the other, so a scheduled job can run once per side. A <a href="../recipes/rate-limiting.html">rate limit</a> counts each side separately, so a client can get up to twice its limit. Locks and semaphores from the <a href="../user-guide/coordination.html">Coordination</a> guide don’t exclude workers on the other side.</li>
 </ul>
 <p>If any of that is a problem for your app, stop every old worker before starting the new ones. The new release still opens its own subdirectory and leaves the old cache alone.</p>
 </section>
 <section id="cleaning-up-the-old-cache" class="level1">
 <h1>Cleaning up the old cache</h1>
-<p>The old cache stays at the root, taking disk space, until something removes it. <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a> does that. Call it on any handle once no older worker is left:</p>
+<p>The old cache stays at the root, taking disk space, until something removes it. <code>remove_old_formats()</code> does that. Call it on any handle once no older worker is left:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> Cache</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>cache <span class="op">=</span> Cache(<span class="st">'/var/lib/my-app/cache/pages'</span>)</span>
@@ -806,7 +809,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a> removes the old cache the moment you call it. It has no way to tell whether a process running an older diskcache-oxide still uses those files, so stop or replace every old worker first, and drain any <a href="../recipes/work-queues.html">work queue</a> they share.</p>
+<p><code>remove_old_formats()</code> removes the old cache the moment you call it. It has no way to tell whether a process running an older diskcache-oxide still uses those files, so stop or replace every old worker first, and drain any <a href="../recipes/work-queues.html">work queue</a> they share.</p>
 <p>If an old worker is still running when you call it, on Linux and macOS its cache can be corrupted until that worker restarts: errors such as “database disk image is malformed”, or wrong results, not just misses. That’s the same as running <code>rm -rf</code> on the directory under it. Everything that worker kept in its cache is gone: queued items, counters, sessions. The damage stays inside the old-format files, though: new workers never read them. On Windows, a file an old worker still has open can’t be deleted: it’s left in place, named in a warning, and the next call removes it once that worker is gone.</p>
 </div>
 </div>
@@ -839,7 +842,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div>
 <div class="callout-body-container callout-body">
 <p>0.2.3 writes format 3 too, but it doesn’t know about <code>diskcache-oxide-format-3</code>. If 0.2.3 workers still run after the root’s old cache is removed, they find an empty root and create a format-3 cache there, while 0.3.5 and later workers keep using the subdirectory.</p>
-<p>That’s safe: both caches work, and nothing is corrupted or lost. It’s not ideal: the two sets of workers no longer share a cache, so invalidation, locks, job claims and rate limits don’t cross between them, as during any overlap. If that matters for your app, upgrade the 0.2.3 workers, or clean up after they’re gone. Otherwise it’s fine to leave. Once the last 0.2.3 worker is gone, the root’s cache is just unused: delete it by hand if you like. <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a> leaves it, because it’s in the current format.</p>
+<p>That’s safe: both caches work, and nothing is corrupted or lost. It’s not ideal: the two sets of workers no longer share a cache, so invalidation, locks, job claims and rate limits don’t cross between them, as during any overlap. If that matters for your app, upgrade the 0.2.3 workers, or clean up after they’re gone. Otherwise it’s fine to leave. Once the last 0.2.3 worker is gone, the root’s cache is just unused: delete it by hand if you like. <code>remove_old_formats()</code> leaves it, because it’s in the current format.</p>
 </div>
 </div>
 </section>
@@ -847,7 +850,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>State that isn’t really cache</h1>
 <p>A cache entry can be rebuilt from somewhere else. Some of what apps keep in a cache directory can’t be, and a format change starts that state over in the new cache. Deal with each kind before you upgrade, or at least before you clean up:</p>
 <ul>
-<li><strong><a href="../recipes/work-queues.html">Work queues</a>.</strong> Items queued by old workers stay in the old cache, where new workers never see them. Let the old workers drain the queue until <code>peek(prefix=...)</code> returns <code>(None, None)</code> before you stop them, and before you call <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a>.</li>
+<li><strong><a href="../recipes/work-queues.html">Work queues</a>.</strong> Items queued by old workers stay in the old cache, where new workers never see them. Let the old workers drain the queue until <code>peek(prefix=...)</code> returns <code>(None, None)</code> before you stop them, and before you call <code>remove_old_formats()</code>.</li>
 <li><strong><a href="../recipes/counters.html">Counters</a>.</strong> New workers count from zero in the new cache. Run the flush job once more with the old release before its last worker stops. If that isn’t practical, a once-a-minute flush loses under a minute of counts.</li>
 <li><strong><a href="../recipes/sessions.html">Sessions</a>.</strong> Everyone is logged out. Upgrade at a quiet hour, or tell users ahead of time. During a rolling deploy, a user who lands on a new worker looks logged out, and after signing in again can bounce back to an old worker where that session doesn’t exist. If your app keeps sessions in the cache, stop the old workers before starting the new ones.</li>
 <li><strong><a href="../recipes/run-once.html">Job claims</a>, rate limits and <a href="../recipes/single-use-keys.html">single-use keys</a>.</strong> These expire on their own anyway. After the upgrade, a claimed job may run again and a client’s rate limit starts over. A one-time token issued before the upgrade stops working, so a password reset link from just before the deploy has to be requested again.</li>
@@ -862,7 +865,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <section id="things-to-know" class="level1">
 <h1>Things to know</h1>
 <ul>
-<li><strong>Settings stored in the cache don’t carry over.</strong> <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>, <a href="../reference/Cache.cull_limit.html#diskcache_oxide.Cache.cull_limit" class="gdls-link gdls-code">cull_limit</a> and <a href="../reference/Cache.eviction_policy.html#diskcache_oxide.Cache.eviction_policy" class="gdls-link gdls-code">eviction_policy</a> are stored in the database. The new cache takes them from the constructor, or the defaults. A value you changed at runtime with <a href="../reference/Cache.reset.html#diskcache_oxide.Cache.reset" class="gdls-link gdls-code">reset()</a> has to be set again, so pass it to the constructor or to <a href="../reference/Caches.register.html#diskcache_oxide.Caches.register" class="gdls-link gdls-code">register()</a> instead.</li>
+<li><strong>Settings stored in the cache don’t carry over.</strong> <code>size_limit</code>, <code>cull_limit</code> and <code>eviction_policy</code> are stored in the database. The new cache takes them from the constructor, or the defaults. A value you changed at runtime with <code>reset()</code> has to be set again, so pass it to the constructor or to <code>register()</code> instead.</li>
 <li><strong>A rare race at the first open.</strong> If the old cache is deleted at the very moment the first new worker moves to the subdirectory, another new worker starting in that instant can create its cache at the root instead. Both caches work, but they’re separate until those workers restart. Deleting old files only after the warning has shown the new workers are up, as above, avoids it.</li>
 <li><strong>The same goes for a FanoutCache created twice at once.</strong> An old and a new release creating the same new FanoutCache root at the same moment can each win some of its shards. The new release then moves to the subdirectory, and the old one fails on the shards it lost.</li>
 <li><strong>A cache made by a newer release</strong> gives 0.2.3 and earlier a <a href="../reference/FormatMismatchError.html#diskcache_oxide.FormatMismatchError" class="gdls-link gdls-code">FormatMismatchError</a>, saying it was made by a newer diskcache-oxide. That’s an old worker meeting a new cache: upgrade it, or point it at another directory. See <a href="../user-guide/errors.html#formatmismatcherror-a-database-this-version-cant-read">Errors and what to do about them</a>.</li>
@@ -1303,28 +1306,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

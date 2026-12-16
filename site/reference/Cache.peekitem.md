@@ -1,10 +1,10 @@
-## Cache.peekitem()
+# Cache.peekitem()
 
-
-The newest entry (or with `last=False`, the oldest) of any key, without removing it, as
-
+The newest entry (or with `last=False`, the oldest) of any key, without removing it, as diskcache's `peekitem`. Writes only what `get` would; expired entries are passed over.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1344-L1353)
 
 ``` python
 Cache.peekitem(
@@ -16,19 +16,12 @@ Cache.peekitem(
 )
 ```
 
-
-diskcache's [peekitem](Cache.peekitem.md#diskcache_oxide.Cache.peekitem). Writes only what [get](Cache.get.md#diskcache_oxide.Cache.get) would; expired entries are passed over.
-
-
 ## Returns
 
-
 `Any`  
-`(key, value)`, widened with `expire_time` and `tag` as for [pull()](Cache.pull.md#diskcache_oxide.Cache.pull).
-
+`(key, value)`, widened with `expire_time` and `tag` as for `pull()`.
 
 ## Raises
-
 
 `KeyError`  
 The cache has no live entry.

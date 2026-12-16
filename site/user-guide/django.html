@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="diskcache-oxide as Django’s cache: one line in CACHES, pages and sessions as two aliases, what OPTIONS takes, what durable covers, and how it shares one cache across every worker.">
 
-<title>Django cache backend – diskcache-oxide | diskcache-oxide</title>
+<title>Django cache backend | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/django.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/django.html">
+<link rel="alternate" type="text/markdown" href="django.md">
 
 
-  <link rel="alternate" type="text/markdown" href="django.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/django.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Django cache backend – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="diskcache-oxide as Django’s cache: one line in CACHES, pages and sessions as two aliases, what OPTIONS takes, what durable covers, and how it shares one cache across every worker.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/django.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Django cache backend – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="diskcache-oxide as Django’s cache: one line in CACHES, pages and sessions as two aliases, what OPTIONS takes, what durable covers, and how it shares one cache across every worker.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Django cache backend | diskcache-oxide">
+<meta property="og:description" content="diskcache-oxide as Django’s cache: one line in CACHES, pages and sessions as two aliases, what OPTIONS takes, what durable covers, and how it shares one cache across every worker.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Django cache backend | diskcache-oxide">
+<meta name="twitter:description" content="diskcache-oxide as Django’s cache: one line in CACHES, pages and sessions as two aliases, what OPTIONS takes, what durable covers, and how it shares one cache across every worker.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -730,7 +733,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </header>
 
 
-<p>Django’s cache framework runs on diskcache-oxide with one setting. <code>django.core.cache.cache</code>, the per-view and per-site cache, template fragment caching and the cache session engines all use it, and every worker process on the machine shares one cache on disk: <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> and <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr()</a> are atomic across processes, which Django’s file-based cache can’t promise, and there’s no server to run, unlike Redis or Memcached.</p>
+<p>Django’s cache framework runs on diskcache-oxide with one setting. <code>django.core.cache.cache</code>, the per-view and per-site cache, template fragment caching and the cache session engines all use it, and every worker process on the machine shares one cache on disk: <code>add()</code> and <code>incr()</code> are atomic across processes, which Django’s file-based cache can’t promise, and there’s no server to run, unlike Redis or Memcached.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>CACHES <span class="op">=</span> {</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">'default'</span>: {</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">'BACKEND'</span>: <span class="st">'diskcache_oxide.DjangoCache'</span>,</span>
@@ -765,9 +768,9 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <section id="settings" class="level1">
 <h1>Settings</h1>
 <p><code>LOCATION</code> is the cache’s directory, a <code>str</code> or a <code>Path</code>, and it’s required; use an absolute path (a relative one is resolved against the working directory, every time a backend instance is made). <code>TIMEOUT</code>, <code>KEY_PREFIX</code>, <code>VERSION</code> and <code>KEY_FUNCTION</code> are Django’s and work as in every backend.</p>
-<p><code>OPTIONS</code> takes <a href="../user-guide/getting-started.html"><code>Cache</code></a>’s keywords by their own names: <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>, <a href="../reference/Cache.cull_limit.html#diskcache_oxide.Cache.cull_limit" class="gdls-link gdls-code">cull_limit</a>, <a href="../reference/Cache.eviction_policy.html#diskcache_oxide.Cache.eviction_policy" class="gdls-link gdls-code">eviction_policy</a>, <code>serializer</code>, <code>pickle</code>, <code>types</code>, <code>max_connections</code>, <code>sqlite_cache_size</code>, <code>wal_size_limit</code>, <code>wal_checkpoint</code>, <code>on_decode_error</code>, <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a> and <code>maintenance_interval</code>. <a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> makes the alias a <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a>, which also takes <code>raise_on_mismatch</code>. Two defaults differ from <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>’s:</p>
+<p><code>OPTIONS</code> takes <a href="../user-guide/getting-started.html"><code>Cache</code></a>’s keywords by their own names: <code>timeout</code>, <code>size_limit</code>, <code>cull_limit</code>, <code>eviction_policy</code>, <code>serializer</code>, <code>pickle</code>, <code>types</code>, <code>max_connections</code>, <code>sqlite_cache_size</code>, <code>wal_size_limit</code>, <code>wal_checkpoint</code>, <code>on_decode_error</code>, <code>durable</code> and <code>maintenance_interval</code>. <a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a> makes the alias a <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a>, which also takes <code>raise_on_mismatch</code>. Two defaults differ from <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>’s:</p>
 <ul>
-<li><strong><a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> is 1.0 s, not 60.</strong> It’s the lock wait: how long a write waits for another writer before raising <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. gunicorn kills a worker after 30 s, so a 60 s wait would end in a killed worker, not an exception.</li>
+<li><strong><code>timeout</code> is 1.0 s, not 60.</strong> It’s the lock wait: how long a write waits for another writer before raising <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. gunicorn kills a worker after 30 s, so a 60 s wait would end in a killed worker, not an exception.</li>
 <li><strong><code>pickle</code> is True.</strong> Django caches any picklable object: the per-view cache stores whole <code>HttpResponse</code>s, <code>{% cache %}</code> stores <code>SafeString</code>s, and sessions and model instances are common. Values msgpack can represent (<code>str</code>, <code>bytes</code>, numbers, lists, dicts, datetimes and the rest) are still stored without pickle; only what it can’t represent falls back to it.</li>
 </ul>
 <div class="callout callout-style-default callout-note callout-titled">
@@ -786,29 +789,29 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>Refused with <code>ImproperlyConfigured</code>, so a setting can’t silently mean something else:</p>
 <ul>
 <li><strong>A missing <code>LOCATION</code>, or an unknown option</strong>, named in the message.</li>
-<li><strong><code>MAX_ENTRIES</code> and <code>CULL_FREQUENCY</code></strong>, in <code>OPTIONS</code> or at the top level, in either case. diskcache-oxide bounds a cache by bytes (<a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>) and evicts <a href="../reference/Cache.cull_limit.html#diskcache_oxide.Cache.cull_limit" class="gdls-link gdls-code">cull_limit</a> entries at a time, not by an entry count. (Django’s Redis and Memcached backends ignore these silently.)</li>
+<li><strong><code>MAX_ENTRIES</code> and <code>CULL_FREQUENCY</code></strong>, in <code>OPTIONS</code> or at the top level, in either case. diskcache-oxide bounds a cache by bytes (<code>size_limit</code>) and evicts <code>cull_limit</code> entries at a time, not by an entry count. (Django’s Redis and Memcached backends ignore these silently.)</li>
 <li><strong>diskcache’s <code>SHARDS</code> and <code>DATABASE_TIMEOUT</code></strong>: use <code>OPTIONS['shards']</code> and <code>OPTIONS['timeout']</code>.</li>
 <li><strong><code>OPTIONS['timeout'] = None</code></strong>, which would be the 60 s wait; leave it out for 1.0.</li>
 <li><strong><code>clock</code></strong>, which would switch background maintenance off for the directory.</li>
 <li><strong>Two aliases on one <code>LOCATION</code> with different <code>OPTIONS</code>.</strong> They share one cache (see below), so the first one’s settings would otherwise win silently. Django’s settings (<code>TIMEOUT</code>, <code>KEY_PREFIX</code>, <code>VERSION</code>, <code>KEY_FUNCTION</code>) may differ.</li>
-<li><strong>A durable alias that the <a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="gdls-link gdls-code">cache</a> or <code>cached_db</code> session engine uses</strong>, or a subclass of either engine or of the backend. See <a href="#sessions">sessions</a> below.</li>
+<li><strong>A durable alias that the <a href="../reference/diskcache_oxide.DjangoCache.cache.html" class="gdls-link gdls-code">cache</a> or <code>cached_db</code> session engine uses</strong>, or a subclass of either engine or of the backend. See <a href="#sessions">sessions</a> below.</li>
 </ul>
 <p><code>pickle: False</code> is allowed but narrow: only the low-level API with plain types works. Template fragments, the per-view and per-site cache and model instances raise <code>TypeError</code>, since what they store can’t be represented without pickle. As with any Django cache, a cache that pickles must be writable only by the app: the backend creates its directory <code>0700</code>, and one you made yourself keeps the mode you gave it.</p>
 </section>
 <section id="errors-raise-durable-drops" class="level1">
 <h1>Errors raise; durable drops</h1>
-<p>By default the backend raises, as a Redis backend raises on a lost connection: a write that can’t get the lock within <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> (a <code>TimeoutError</code>), and a directory that can’t be opened raises on first use. Django’s cache also holds sessions and rate limits, where a silent drop is a bug.</p>
-<p><code>OPTIONS = {'durable': True}</code> is for a page cache that must never fail a request. Then a single-key write that can’t be done is dropped instead (<a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a>, <a href="../reference/Cache.touch.html#diskcache_oxide.Cache.touch" class="gdls-link gdls-code">touch</a> and <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> return False, <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> returns None as always, <a href="../reference/DjangoCache.set_many.html#diskcache_oxide.DjangoCache.set_many" class="gdls-link gdls-code">set_many</a> returns the keys it didn’t store), and a read that fails is a miss. A batch behind a held lock waits out the lock wait once, not once per key. Durable doesn’t cover everything:</p>
+<p>By default the backend raises, as a Redis backend raises on a lost connection: a write that can’t get the lock within <code>timeout</code> raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> (a <code>TimeoutError</code>), and a directory that can’t be opened raises on first use. Django’s cache also holds sessions and rate limits, where a silent drop is a bug.</p>
+<p><code>OPTIONS = {'durable': True}</code> is for a page cache that must never fail a request. Then a single-key write that can’t be done is dropped instead (<code>add</code>, <code>touch</code> and <code>delete</code> return False, <code>set</code> returns None as always, <a href="../reference/diskcache_oxide.DjangoCache.set_many.html" class="gdls-link gdls-code">set_many</a> returns the keys it didn’t store), and a read that fails is a miss. A batch behind a held lock waits out the lock wait once, not once per key. Durable doesn’t cover everything:</p>
 <ul>
-<li><a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> and <a href="../reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="gdls-link gdls-code">decr</a> raise Django’s <code>ValueError</code>, as for a missing key, since the engine reports an outage there as a miss.</li>
-<li><a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>.</li>
-<li>A child process forked inside a transaction on the cache can’t use it, and that isn’t an outage that passes: the alias raises <a href="../reference/ForkedInsideTransactionError.html#diskcache_oxide.ForkedInsideTransactionError" class="gdls-link gdls-code">ForkedInsideTransactionError</a> there, <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a> or not (<a href="../user-guide/concurrency-and-forks.html#forking-from-inside-your-own-transaction">Concurrency and forks</a>).</li>
-<li>If the directory can’t be opened at all, the backend serves a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> until the next try (where every read misses, nothing is stored, and <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> always succeeds), as the <a href="../user-guide/caches.html"><code>Caches</code> registry</a> does: after 1 s for a <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, logged as a WARNING on the <code>diskcache_oxide</code> logger, and after 10 s for any other failure to open, logged as an ERROR with the traceback. That includes a directory holding the other kind of cache (<a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> set on a plain cache’s directory, or left out on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s), which never heals by itself, so watch for that ERROR. Bad settings still raise.</li>
+<li><code>incr</code> and <code>decr</code> raise Django’s <code>ValueError</code>, as for a missing key, since the engine reports an outage there as a miss.</li>
+<li><code>clear()</code> raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>.</li>
+<li>A child process forked inside a transaction on the cache can’t use it, and that isn’t an outage that passes: the alias raises <a href="../reference/ForkedInsideTransactionError.html#diskcache_oxide.ForkedInsideTransactionError" class="gdls-link gdls-code">ForkedInsideTransactionError</a> there, <code>durable</code> or not (<a href="../user-guide/concurrency-and-forks.html#forking-from-inside-your-own-transaction">Concurrency and forks</a>).</li>
+<li>If the directory can’t be opened at all, the backend serves a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> until the next try (where every read misses, nothing is stored, and <code>add</code> always succeeds), as the <a href="../user-guide/caches.html"><code>Caches</code> registry</a> does: after 1 s for a <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, logged as a WARNING on the <code>diskcache_oxide</code> logger, and after 10 s for any other failure to open, logged as an ERROR with the traceback. That includes a directory holding the other kind of cache (<a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a> set on a plain cache’s directory, or left out on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s), which never heals by itself, so watch for that ERROR. Bad settings still raise.</li>
 </ul>
-<p>Because <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> succeeds on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and returns False behind a held lock, code that uses <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> as a lock or a once-only claim belongs on a plain alias. Django’s own callers are fine: <code>get_or_set</code> works either way, and sessions can’t use a durable alias.</p>
+<p>Because <code>add</code> succeeds on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and returns False behind a held lock, code that uses <code>add</code> as a lock or a once-only claim belongs on a plain alias. Django’s own callers are fine: <code>get_or_set</code> works either way, and sessions can’t use a durable alias.</p>
 <section id="sessions" class="level2">
 <h2 class="anchored" data-anchor-id="sessions">Sessions</h2>
-<p>A durable alias for the <a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="gdls-link gdls-code">cache</a> or <code>cached_db</code> session engine is refused. The cache engine reads a dropped write as “that session key is taken” and tries again, up to 10,000 times; the cached_db engine never learns of a dropped cache write, so later requests read the old session from the cache. The check happens when the alias’s backend is first built: under <code>manage.py</code> that’s at startup, since Django’s system checks build every alias, and under a bare gunicorn it’s the first request that uses the alias (or startup, if the app touches the cache at import, as the example’s <code>wsgi.py</code> does).</p>
+<p>A durable alias for the <a href="../reference/diskcache_oxide.DjangoCache.cache.html" class="gdls-link gdls-code">cache</a> or <code>cached_db</code> session engine is refused. The cache engine reads a dropped write as “that session key is taken” and tries again, up to 10,000 times; the cached_db engine never learns of a dropped cache write, so later requests read the old session from the cache. The check happens when the alias’s backend is first built: under <code>manage.py</code> that’s at startup, since Django’s system checks build every alias, and under a bare gunicorn it’s the first request that uses the alias (or startup, if the app touches the cache at import, as the example’s <code>wsgi.py</code> does).</p>
 <p>With <code>cached_db</code> sessions on a plain alias, a held write lock still costs something: reads succeed while writes wait. A <code>save()</code> gives up after the lock wait (Django only logs it), so the next request may read the previous session from the cache while the database has the new one; the next save fixes that. A logout can raise <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> after the database row is gone, and then the old cookie still loads the session from the cache: the visitor stays logged in, and a request that changes the session gets Django’s 400 (<code>SessionInterrupted</code>), until they log out again or the cache entry expires. This is how <code>cached_db</code> behaves on any cache that raises.</p>
 </section>
 </section>
@@ -816,22 +819,22 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>One cache per directory, every worker sharing it</h1>
 <p>Django builds a backend instance per thread, and under ASGI up to one per request. None of them owns a cache: every instance for a directory, in every thread of a process, shares one <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, opened on its first use and kept for the life of the process, so making an instance opens nothing. Every process that opens the same directory shares the same cache on disk. Opening before or after a <code>fork()</code> (gunicorn’s <code>preload_app</code>, Celery’s prefork pool) is fine: see <a href="../user-guide/concurrency-and-forks.html">Concurrency and forks</a>.</p>
 <ul>
-<li><strong><a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> does nothing.</strong> Django calls it after every request; closing would reopen the cache on the next one. The handles live for the process, and background maintenance keeps the cache tidy.</li>
-<li><strong><a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> clears the directory</strong>: every alias, prefix and version on that <code>LOCATION</code>, as Django’s file and Redis backends do. Aliases that must clear separately need separate <code>LOCATION</code>s.</li>
+<li><strong><code>close()</code> does nothing.</strong> Django calls it after every request; closing would reopen the cache on the next one. The handles live for the process, and background maintenance keeps the cache tidy.</li>
+<li><strong><code>clear()</code> clears the directory</strong>: every alias, prefix and version on that <code>LOCATION</code>, as Django’s file and Redis backends do. Aliases that must clear separately need separate <code>LOCATION</code>s.</li>
 <li><strong>Never delete the directory under running workers.</strong> They would carry on in the deleted files, and a worker started later would get a new, empty cache the others never see. Use <code>cache.clear()</code>.</li>
-<li><strong>When to use <a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a>.</strong> A plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> suits most sites. Make an alias that several worker processes use heavily, reading or writing, a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> with <code>OPTIONS = {'shards': 8}</code>: with 8 worker processes it’s about 5x a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> (<a href="#performance">performance</a> below, and <a href="../user-guide/fanoutcache.html">FanoutCache</a>). Choose it before the directory is made: a directory holds one kind or the other.</li>
+<li><strong>When to use <a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a>.</strong> A plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> suits most sites. Make an alias that several worker processes use heavily, reading or writing, a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> with <code>OPTIONS = {'shards': 8}</code>: with 8 worker processes it’s about 5x a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> (<a href="#performance">performance</a> below, and <a href="../user-guide/fanoutcache.html">FanoutCache</a>). Choose it before the directory is made: a directory holds one kind or the other.</li>
 </ul>
 </section>
 <section id="the-calls" class="level1">
 <h1>The calls</h1>
-<p>Every call goes through Django’s <a href="../reference/DjangoCache.make_and_validate_key.html#diskcache_oxide.DjangoCache.make_and_validate_key" class="gdls-link gdls-code">make_and_validate_key</a>, so <code>KEY_PREFIX</code>, <code>VERSION</code> and <code>KEY_FUNCTION</code> work, and Django’s <code>CacheKeyWarning</code> for keys memcached couldn’t store still appears (keys are checked in under 0.1 µs when they’re fine). A <code>KEY_FUNCTION</code> must return a <code>str</code>.</p>
+<p>Every call goes through Django’s <a href="../reference/diskcache_oxide.DjangoCache.make_and_validate_key.html" class="gdls-link gdls-code">make_and_validate_key</a>, so <code>KEY_PREFIX</code>, <code>VERSION</code> and <code>KEY_FUNCTION</code> work, and Django’s <code>CacheKeyWarning</code> for keys memcached couldn’t store still appears (keys are checked in under 0.1 µs when they’re fine). A <code>KEY_FUNCTION</code> must return a <code>str</code>.</p>
 <ul>
-<li><strong><a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>, <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a>, <a href="../reference/Cache.touch.html#diskcache_oxide.Cache.touch" class="gdls-link gdls-code">touch</a>, <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a>, <a href="../reference/DjangoCache.has_key.html#diskcache_oxide.DjangoCache.has_key" class="gdls-link gdls-code">has_key</a></strong>: one call each. A timeout of 0 or less stores nothing (and removes the key if it was there), <code>None</code> is forever. A timeout that isn’t a number (a <code>Decimal</code>, a <code>str</code>, a <code>bool</code>) raises <code>TypeError</code>.</li>
-<li><strong><a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> and <a href="../reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="gdls-link gdls-code">decr</a></strong> are atomic across threads and processes and keep the entry’s expiry. A missing key raises <code>ValueError</code>; a value that isn’t a number (an <code>int</code> or a <code>float</code>; a stored <code>bool</code> doesn’t count) raises <code>TypeError</code>.</li>
-<li><strong><a href="../reference/DjangoCache.get_many.html#diskcache_oxide.DjangoCache.get_many" class="gdls-link gdls-code">get_many</a></strong> returns a stored <code>None</code>; <strong><a href="../reference/DjangoCache.set_many.html#diskcache_oxide.DjangoCache.set_many" class="gdls-link gdls-code">set_many</a></strong> is a <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> per key, so no pickling code runs while the cache’s write lock is held; <strong><a href="../reference/DjangoCache.delete_many.html#diskcache_oxide.DjangoCache.delete_many" class="gdls-link gdls-code">delete_many</a></strong> deletes up to 100 keys per transaction (per shard on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>), validating every key first.</li>
-<li><strong>The async methods</strong> (<a href="../reference/DjangoCache.aget.html#diskcache_oxide.DjangoCache.aget" class="gdls-link gdls-code">aget</a>, <a href="../reference/DjangoCache.aset.html#diskcache_oxide.DjangoCache.aset" class="gdls-link gdls-code">aset</a>, <a href="../reference/DjangoCache.aincr.html#diskcache_oxide.DjangoCache.aincr" class="gdls-link gdls-code">aincr</a> and the rest) each run their sync form in one call through asgiref’s <code>sync_to_async</code>, as Django does, so <a href="../reference/DjangoCache.aincr.html#diskcache_oxide.DjangoCache.aincr" class="gdls-link gdls-code">aincr</a> is atomic and keeps the expiry on every supported Django line (Django 5.2’s and 6.0’s own <a href="../reference/DjangoCache.aincr.html#diskcache_oxide.DjangoCache.aincr" class="gdls-link gdls-code">aincr</a> is a get and then a set). Reads hop to a thread too, though a read is faster than the hop; <a href="#async-reads">async reads</a> says why.</li>
+<li><strong><code>get</code>, <code>set</code>, <code>add</code>, <code>touch</code>, <code>delete</code>, <a href="../reference/diskcache_oxide.DjangoCache.has_key.html" class="gdls-link gdls-code">has_key</a></strong>: one call each. A timeout of 0 or less stores nothing (and removes the key if it was there), <code>None</code> is forever. A timeout that isn’t a number (a <code>Decimal</code>, a <code>str</code>, a <code>bool</code>) raises <code>TypeError</code>.</li>
+<li><strong><code>incr</code> and <code>decr</code></strong> are atomic across threads and processes and keep the entry’s expiry. A missing key raises <code>ValueError</code>; a value that isn’t a number (an <code>int</code> or a <code>float</code>; a stored <code>bool</code> doesn’t count) raises <code>TypeError</code>.</li>
+<li><strong><a href="../reference/diskcache_oxide.DjangoCache.get_many.html" class="gdls-link gdls-code">get_many</a></strong> returns a stored <code>None</code>; <strong><a href="../reference/diskcache_oxide.DjangoCache.set_many.html" class="gdls-link gdls-code">set_many</a></strong> is a <code>set</code> per key, so no pickling code runs while the cache’s write lock is held; <strong><a href="../reference/diskcache_oxide.DjangoCache.delete_many.html" class="gdls-link gdls-code">delete_many</a></strong> deletes up to 100 keys per transaction (per shard on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>), validating every key first.</li>
+<li><strong>The async methods</strong> (<a href="../reference/diskcache_oxide.DjangoCache.aget.html" class="gdls-link gdls-code">aget</a>, <a href="../reference/diskcache_oxide.DjangoCache.aset.html" class="gdls-link gdls-code">aset</a>, <a href="../reference/diskcache_oxide.DjangoCache.aincr.html" class="gdls-link gdls-code">aincr</a> and the rest) each run their sync form in one call through asgiref’s <code>sync_to_async</code>, as Django does, so <a href="../reference/diskcache_oxide.DjangoCache.aincr.html" class="gdls-link gdls-code">aincr</a> is atomic and keeps the expiry on every supported Django line (Django 5.2’s and 6.0’s own <a href="../reference/diskcache_oxide.DjangoCache.aincr.html" class="gdls-link gdls-code">aincr</a> is a get and then a set). Reads hop to a thread too, though a read is faster than the hop; <a href="#async-reads">async reads</a> says why.</li>
 </ul>
-<p><code>get_or_set</code>, <code>incr_version</code>, <code>decr_version</code> and their async forms are Django’s own, built from the calls above. Beyond Django’s API: <code>tag=</code> on <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> and <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> (and <a href="../reference/DjangoCache.aset.html#diskcache_oxide.DjangoCache.aset" class="gdls-link gdls-code">aset</a>, <a href="../reference/DjangoCache.aadd.html#diskcache_oxide.DjangoCache.aadd" class="gdls-link gdls-code">aadd</a>), then <code>evict(tag)</code> removes every entry with that tag; <code>pop(key)</code>; <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> and <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a>; <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>, <a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a> and <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a>; and <a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="gdls-link gdls-code">cache</a>, the <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> or <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> underneath, whose keys are the made keys (<code>prefix:version:key</code>).</p>
+<p><code>get_or_set</code>, <code>incr_version</code>, <code>decr_version</code> and their async forms are Django’s own, built from the calls above. Beyond Django’s API: <code>tag=</code> on <code>set</code> and <code>add</code> (and <a href="../reference/diskcache_oxide.DjangoCache.aset.html" class="gdls-link gdls-code">aset</a>, <a href="../reference/diskcache_oxide.DjangoCache.aadd.html" class="gdls-link gdls-code">aadd</a>), then <code>evict(tag)</code> removes every entry with that tag; <code>pop(key)</code>; <code>expire()</code> and <code>cull()</code>; <code>stats()</code>, <code>maintenance_stats()</code> and <code>check()</code>; and <a href="../reference/diskcache_oxide.DjangoCache.cache.html" class="gdls-link gdls-code">cache</a>, the <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> or <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> underneath, whose keys are the made keys (<code>prefix:version:key</code>).</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> django.core.cache <span class="im">import</span> cache</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="ss">f'episode:</span><span class="sc">{</span>n<span class="sc">}</span><span class="ss">:html'</span>, html, timeout<span class="op">=</span><span class="dv">600</span>, tag<span class="op">=</span><span class="ss">f'episode:</span><span class="sc">{</span>n<span class="sc">}</span><span class="ss">'</span>)</span>
@@ -853,8 +856,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="performance" class="level1">
 <h1>Performance</h1>
-<p>Measured with <code>bench/django.py</code>, which reaches every backend through <code>django.core.cache.caches</code>, so each pays the same framework cost. Django 6.1.3 on Python 3.14, a MacBook Pro (M5 Pro) on AC power; only compare numbers from the same machine. Django’s own backends were given <code>MAX_ENTRIES</code> of 100,000 so none of them culls during the run. <a href="../reference/DjangoCache.html#diskcache_oxide.DjangoCache" class="gdls-link gdls-code">DjangoCache</a> adds about 0.27 µs to a <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">Cache.get</a> for Django’s key making and validation.</p>
-<p><strong>Reads, one thread.</strong> p50 of a <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> that hits, in µs. The 50 KiB and 100 KiB values are what <code>cache_page</code> stores: a pickled <code>HttpResponse</code>.</p>
+<p>Measured with <code>bench/django.py</code>, which reaches every backend through <code>django.core.cache.caches</code>, so each pays the same framework cost. Django 6.1.3 on Python 3.14, a MacBook Pro (M5 Pro) on AC power; only compare numbers from the same machine. Django’s own backends were given <code>MAX_ENTRIES</code> of 100,000 so none of them culls during the run. <a href="../reference/DjangoCache.html#diskcache_oxide.DjangoCache" class="gdls-link gdls-code">DjangoCache</a> adds about 0.27 µs to a <a href="../reference/diskcache_oxide.Cache.get.html" class="gdls-link gdls-code">Cache.get</a> for Django’s key making and validation.</p>
+<p><strong>Reads, one thread.</strong> p50 of a <code>get</code> that hits, in µs. The 50 KiB and 100 KiB values are what <code>cache_page</code> stores: a pickled <code>HttpResponse</code>.</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -986,7 +989,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>Redis (Django’s <code>RedisCache</code>) was measured too, in a container on the same Mac, but its numbers aren’t shown: at over 100 µs a read, they mostly measure the port forwarding into the container’s VM rather than Redis.</p>
 <section id="async-reads" class="level2">
 <h2 class="anchored" data-anchor-id="async-reads">Async reads</h2>
-<p>Every async method, <a href="../reference/DjangoCache.aget.html#diskcache_oxide.DjangoCache.aget" class="gdls-link gdls-code">aget</a> included, runs its sync form on a thread through <code>sync_to_async</code>, as Django’s own backends do. That hop costs more than the read:</p>
+<p>Every async method, <a href="../reference/diskcache_oxide.DjangoCache.aget.html" class="gdls-link gdls-code">aget</a> included, runs its sync form on a thread through <code>sync_to_async</code>, as Django’s own backends do. That hop costs more than the read:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -1013,7 +1016,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 </tbody>
 </table>
-<p>Reading a small value inline would be about 20 times faster (3.6 times for the 100 KiB response), and the hop stays anyway, because an <code>await</code> on a coroutine that never suspends doesn’t give the event loop a turn. An inline <a href="../reference/DjangoCache.aget.html#diskcache_oxide.DjangoCache.aget" class="gdls-link gdls-code">aget</a> in a loop over a million keys would hold every other request on that worker until the loop ended, however fast each read was, and that breaks what an <code>await</code> promises. On a thread, the loop runs other work while each read happens, and a rare slow read (a cold disk, a busy moment) delays only the request that made it. Where 60 µs a read matters, call <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get()</a> directly from the async view and accept that it holds the loop for the read.</p>
+<p>Reading a small value inline would be about 20 times faster (3.6 times for the 100 KiB response), and the hop stays anyway, because an <code>await</code> on a coroutine that never suspends doesn’t give the event loop a turn. An inline <a href="../reference/diskcache_oxide.DjangoCache.aget.html" class="gdls-link gdls-code">aget</a> in a loop over a million keys would hold every other request on that worker until the loop ended, however fast each read was, and that breaks what an <code>await</code> promises. On a thread, the loop runs other work while each read happens, and a rare slow read (a cold disk, a busy moment) delays only the request that made it. Where 60 µs a read matters, call <code>get()</code> directly from the async view and accept that it holds the loop for the read.</p>
 </section>
 </section>
 <section id="in-tests" class="level1">
@@ -1022,7 +1025,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="coming-from-diskcaches-djangocache" class="level1">
 <h1>Coming from diskcache’s DjangoCache</h1>
-<p>Change <code>'BACKEND': 'diskcache.DjangoCache'</code> to <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code>, then the settings: <code>SHARDS</code> becomes <code>OPTIONS['shards']</code> (diskcache’s backend is always a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, 8 shards by default; this one is a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> unless you ask), <code>DATABASE_TIMEOUT</code> becomes <code>OPTIONS['timeout']</code>, and <code>MAX_ENTRIES</code> goes (use <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>). The cache starts cold: diskcache-oxide doesn’t read diskcache’s files. Give it a new <code>LOCATION</code>: on the old one, diskcache’s <code>000</code> to <code>007</code> shard folders stay, untouched and uncounted by <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a>, until you delete them. The calls take Django’s arguments, so diskcache’s extra keywords raise <code>TypeError</code>: <code>retry=</code> on any call, <code>read=</code> on <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>, <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> and <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a>, <code>expire_time=</code> and <code>tag=</code> on <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> and <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop</a>, and <code>default=</code> on <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a>. <code>deque()</code>, <code>index()</code>, <code>cache(name)</code>, <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> and the tag-index calls aren’t here. Any value diskcache’s backend stored is stored here, but for one: an int over 4,300 digits raises <code>ValueError</code> (D-063). A <code>str</code> holding a lone surrogate raises <code>UnicodeEncodeError</code> as the whole value, as in diskcache, and is pickled when it’s inside one. Finally, diskcache’s 10 ms timeout with silent retries, which wait for as long as the lock is held, is replaced by errors that raise, or <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a>. <a href="../user-guide/divergences.html">Divergences</a> has the full list under D-062.</p>
+<p>Change <code>'BACKEND': 'diskcache.DjangoCache'</code> to <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code>, then the settings: <code>SHARDS</code> becomes <code>OPTIONS['shards']</code> (diskcache’s backend is always a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, 8 shards by default; this one is a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> unless you ask), <code>DATABASE_TIMEOUT</code> becomes <code>OPTIONS['timeout']</code>, and <code>MAX_ENTRIES</code> goes (use <code>size_limit</code>). The cache starts cold: diskcache-oxide doesn’t read diskcache’s files. Give it a new <code>LOCATION</code>: on the old one, diskcache’s <code>000</code> to <code>007</code> shard folders stay, untouched and uncounted by <code>size_limit</code>, until you delete them. The calls take Django’s arguments, so diskcache’s extra keywords raise <code>TypeError</code>: <code>retry=</code> on any call, <code>read=</code> on <code>get</code>, <code>set</code> and <code>add</code>, <code>expire_time=</code> and <code>tag=</code> on <code>get</code> and <code>pop</code>, and <code>default=</code> on <code>incr</code>. <code>deque()</code>, <code>index()</code>, <code>cache(name)</code>, <code>memoize</code> and the tag-index calls aren’t here. Any value diskcache’s backend stored is stored here, but for one: an int over 4,300 digits raises <code>ValueError</code> (D-063). A <code>str</code> holding a lone surrogate raises <code>UnicodeEncodeError</code> as the whole value, as in diskcache, and is pickled when it’s inside one. Finally, diskcache’s 10 ms timeout with silent retries, which wait for as long as the lock is held, is replaced by errors that raise, or <code>durable</code>. <a href="../user-guide/divergences.html">Divergences</a> has the full list under D-062.</p>
 
 
 </section>
@@ -1457,28 +1460,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

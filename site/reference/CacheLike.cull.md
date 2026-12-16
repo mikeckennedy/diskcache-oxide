@@ -1,10 +1,10 @@
-## CacheLike.cull()
+# CacheLike.cull()
 
-
-Remove expired entries, then evict until under [size_limit](Cache.size_limit.md#diskcache_oxide.Cache.size_limit). Returns how many.
-
+Remove expired entries, then evict until under `size_limit`. Returns how many.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L228-L229)
 
 ``` python
 CacheLike.cull(

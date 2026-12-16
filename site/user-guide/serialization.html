@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="msgpack and JSON with exact type tags, registering your own types, why pickle is off by default, and how keys and tags are stored.">
 
-<title>Serialization – diskcache-oxide | diskcache-oxide</title>
+<title>Serialization | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/serialization.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/serialization.html">
+<link rel="alternate" type="text/markdown" href="serialization.md">
 
 
-  <link rel="alternate" type="text/markdown" href="serialization.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/serialization.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Serialization – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="msgpack and JSON with exact type tags, registering your own types, why pickle is off by default, and how keys and tags are stored.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/serialization.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Serialization – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="msgpack and JSON with exact type tags, registering your own types, why pickle is off by default, and how keys and tags are stored.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Serialization | diskcache-oxide">
+<meta property="og:description" content="msgpack and JSON with exact type tags, registering your own types, why pickle is off by default, and how keys and tags are stored.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Serialization | diskcache-oxide">
+<meta name="twitter:description" content="msgpack and JSON with exact type tags, registering your own types, why pickle is off by default, and how keys and tags are stored.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -735,7 +738,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>json</strong> is human-readable: open <code>diskcache-oxide.sqlite</code> in any SQLite browser and read your values. It uses <code>serde_json</code> with exact float round-tripping. Keys aren’t JSON: <code>str</code> keys show as text, and keys of other types as a short binary encoding (see <a href="#keys-and-tags">Keys and tags</a>).</li>
 </ul>
 <p>Plain <code>str</code> and <code>bytes</code> values skip both and are stored raw. Every row records how it was encoded, so if you change a cache’s <code>serializer</code>, existing entries stay readable.</p>
-<p>Everything stored as a value goes through the same encoder: what you pass to <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a>, <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> and <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push()</a>, and what a <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>d function returns.</p>
+<p>Everything stored as a value goes through the same encoder: what you pass to <code>set()</code>, <code>add()</code> and <code>push()</code>, and what a <code>memoize</code>d function returns.</p>
 </section>
 <section id="exact-types" class="level1">
 <h1>Exact types</h1>
@@ -743,7 +746,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>diskcache-oxide’s encoder, written in Rust, notices anything its format would change and tags it instead, so it decodes back to the same type:</p>
 <ul>
 <li><strong><code>tuple</code></strong>: a <code>tuple</code>, not a list</li>
-<li><strong><a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a></strong>: a <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a></li>
+<li><strong><code>set</code></strong>: a <code>set</code></li>
 <li><strong><code>frozenset</code></strong>: a <code>frozenset</code></li>
 <li><strong><code>datetime.datetime</code></strong>: a <code>datetime</code>, with its timezone and microseconds</li>
 <li><strong><code>datetime.date</code></strong>: a <code>date</code></li>
@@ -770,11 +773,11 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="what-isnt-stored" class="level1">
 <h1>What isn’t stored</h1>
-<p>A value that neither format can represent exactly, such as an instance of your own class, raises <code>TypeError</code> at <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a>:</p>
+<p>A value that neither format can represent exactly, such as an instance of your own class, raises <code>TypeError</code> at <code>set()</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="st">'service'</span>, MyService())</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># TypeError: values of type MyService can't be stored without pickle (only exact built-in types round-trip)</span></span></code></pre></div>
-<p>Only exact built-in types count. A subclass of <code>dict</code> or <code>str</code> isn’t stored as its base type, because it wouldn’t come back as the class you stored. Failing at <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> time means you find out where the value was created, not three requests later when something reads it. For a type of your own, or one from a library, <a href="#your-own-types">register it</a>.</p>
-<p>A <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>d function that returns such a value raises the same <code>TypeError</code>, after the function has run, when the result is stored. Nothing is cached, so the next call runs it again and raises again. Register the type, or have the function return something storable.</p>
+<p>Only exact built-in types count. A subclass of <code>dict</code> or <code>str</code> isn’t stored as its base type, because it wouldn’t come back as the class you stored. Failing at <code>set()</code> time means you find out where the value was created, not three requests later when something reads it. For a type of your own, or one from a library, <a href="#your-own-types">register it</a>.</p>
+<p>A <code>memoize</code>d function that returns such a value raises the same <code>TypeError</code>, after the function has run, when the result is stored. Nothing is cached, so the next call runs it again and raises again. Register the type, or have the function return something storable.</p>
 </section>
 <section id="your-own-types" class="level1">
 <h1>Your own types</h1>
@@ -796,13 +799,13 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>diskcache_oxide.register_type(Episode, name<span class="op">=</span><span class="st">'tp.Episode'</span>)</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="st">'episode:491'</span>, Episode(<span class="dv">491</span>, <span class="st">'Rust and Python'</span>))</span></code></pre></div>
-<p>The write path skips <code>dataclasses.asdict()</code>, which deep-copies: on a 20-field dataclass a <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> goes from about 23 µs to 18. A read still builds one keyword dict and calls the constructor, so it saves almost nothing (4.0 µs against 3.8), and that’s fine: a cache is mostly reads, and what you gain is the call sites.</p>
+<p>The write path skips <code>dataclasses.asdict()</code>, which deep-copies: on a 20-field dataclass a <code>set()</code> goes from about 23 µs to 18. A read still builds one keyword dict and calls the constructor, so it saves almost nothing (4.0 µs against 3.8), and that’s fine: a cache is mostly reads, and what you gain is the call sites.</p>
 <p>What the registry guarantees:</p>
 <ul>
 <li><strong>Nothing is imported by name.</strong> A registered value is stored as <code>{"$t:bson.ObjectId": "..."}</code>, and a reader looks that name up in its own registry. A process that hasn’t registered it gets <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a>, and the row stays for one that has. That is the whole difference from pickle.</li>
 <li><strong>The name is yours.</strong> Rename or move the class and the stored rows still read, because the tag is the name you chose, not the class’s path.</li>
 <li><strong>Lookup is by exact type.</strong> A subclass of a registered class is its own registration. The codec’s own types (<code>str</code>, <code>dict</code>, <code>datetime</code> and the rest) can’t be registered, since their wire form is a contract across versions; their subclasses can, which is how a namedtuple or a <code>str</code> subclass gets in.</li>
-<li><strong>A registered type is never pickled</strong>, even on a cache with <code>pickle=True</code>. Once the encoder has used a registration for any part of a value, that value is stored through it or <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> raises: if its <code>encode</code> raises, or returns something the codec can’t store. You registered it to stay off pickle, and a silent fallback would hide the bug. The encoder reads a value in order, so on a cache with <code>pickle=True</code>, <code>[Registered(), Unstorable()]</code> raises while <code>[Unstorable(), Registered()]</code> is pickled whole, since the second list fails on its first item, before any registration is used. A lone surrogate in a nested <code>str</code> counts as unstorable here, as diskcache stores it by pickling.</li>
+<li><strong>A registered type is never pickled</strong>, even on a cache with <code>pickle=True</code>. Once the encoder has used a registration for any part of a value, that value is stored through it or <code>set()</code> raises: if its <code>encode</code> raises, or returns something the codec can’t store. You registered it to stay off pickle, and a silent fallback would hide the bug. The encoder reads a value in order, so on a cache with <code>pickle=True</code>, <code>[Registered(), Unstorable()]</code> raises while <code>[Unstorable(), Registered()]</code> is pickled whole, since the second list fails on its first item, before any registration is used. A lone surrogate in a nested <code>str</code> counts as unstorable here, as diskcache stores it by pickling.</li>
 <li><strong>Last registration wins</strong>, by class and by name, so a module that a dev server reloads can register its new class object again.</li>
 <li><strong>A decode function’s errors are classified as a pickle hook’s would be.</strong> A <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> or <code>OSError</code> raises with the row kept (a miss under <code>durable=True</code>). An error about the row, such as a <code>TypeError</code> from a dataclass row written before a field was removed, becomes <a href="../reference/CorruptValueError.html#diskcache_oxide.CorruptValueError" class="gdls-link gdls-code">CorruptValueError</a> with yours as <code>__cause__</code>, and <code>on_decode_error='miss'</code> deletes that row so the writer replaces it. Decode runs while the cache holds a connection, as unpickling does, so a slow <code>decode</code> delays forks and checkpoints for as long as it runs; one that re-enters the cache is fine.</li>
 </ul>
@@ -810,7 +813,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>reg <span class="op">=</span> diskcache_oxide.TypeRegistry()</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>reg.register(ObjectId, name<span class="op">=</span><span class="st">'bson.ObjectId'</span>, encode<span class="op">=</span><span class="kw">lambda</span> o: o.binary, decode<span class="op">=</span>ObjectId)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>cache <span class="op">=</span> Cache(<span class="st">'/var/cache/my-app-binary-ids'</span>, types<span class="op">=</span>reg)</span></code></pre></div>
-<p>Give a class its own name in that registry. If it uses a name the global registry has for a different class, a value of the global class can’t be stored through that cache: it would be written under the shared name and read back as the other class, so <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> raises <code>TypeError</code> and names both. Reading has no such check: a row another handle stored under that name is decoded by whatever this handle’s registry has for it.</p>
+<p>Give a class its own name in that registry. If it uses a name the global registry has for a different class, a value of the global class can’t be stored through that cache: it would be written under the shared name and read back as the other class, so <code>set()</code> raises <code>TypeError</code> and names both. Reading has no such check: a row another handle stored under that name is decoded by whatever this handle’s registry has for it.</p>
 <p>Two processes with different registrations on one directory write rows the other can’t read, the same way two processes with different <code>serializer=</code> settings would. Register at import time, the same way everywhere.</p>
 </section>
 <section id="why-pickle-is-off-by-default" class="level1">
@@ -828,7 +831,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>A good habit is to give pickled values their own cache directory, and keep everything else in a cache without pickle.</p>
 </section>
 <section id="reading-safely-unsafevalueerror" class="level1">
-<h1>Reading safely: <a href="../reference/UnsafeValueError.html#diskcache_oxide.UnsafeValueError" class="gdls-link gdls-code">UnsafeValueError</a></h1>
+<h1>Reading safely: <code>UnsafeValueError</code></h1>
 <p>Several processes can open one directory with different settings. A handle opened without <code>pickle=True</code> never unpickles. If it reads a value that a <code>pickle=True</code> handle stored, it raises <a href="../reference/UnsafeValueError.html#diskcache_oxide.UnsafeValueError" class="gdls-link gdls-code">diskcache_oxide.UnsafeValueError</a> (a <code>TypeError</code> subclass) and leaves the row in place, so the <code>pickle=True</code> handle can still read it.</p>
 <p>A value whose stored bytes can’t be decoded at all raises <a href="../reference/CorruptValueError.html#diskcache_oxide.CorruptValueError" class="gdls-link gdls-code">CorruptValueError</a> (a <code>ValueError</code> subclass).</p>
 </section>
@@ -846,8 +849,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="dv">42</span>, <span class="st">'the answer'</span>)</span></code></pre></div>
 <p>Anything else raises <code>TypeError</code>, even on a <code>pickle=True</code> cache: a <code>list</code>, a <code>dict</code>, a <code>bytearray</code>, an object, a registered type, and subclasses such as an <code>IntEnum</code>, a <code>StrEnum</code> or a namedtuple. If your key is an enum member, use its <code>.value</code>; if it’s a namedtuple, pass <code>tuple(point)</code>.</p>
 <p>Keys compare by exact type, so <code>1</code>, <code>1.0</code> and <code>True</code> are three different keys. Python’s <code>==</code> says they’re equal, and diskcache treats <code>1</code> and <code>1.0</code> as one key, so code that mixes them finds nothing where it expected a hit. The exception is <code>-0.0</code>, which is the same key as <code>0.0</code>, as it is in a dict.</p>
-<p>A <code>str</code> key is stored as plain text. Every other key is stored in a compact binary encoding that sorts the way the values do, which is why <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> can walk them in order: every <code>str</code> key first, then <code>None</code>, the bools, ints, floats, bytes and tuples, each group sorted. <code>iterkeys(prefix=...)</code> matches <code>str</code> keys only, so if you plan to list or delete a group of keys by prefix, make them strings (<code>'user:42:profile'</code>, not <code>('user', 42, 'profile')</code>).</p>
-<p>A <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>d function’s key is a tuple built from its name and its arguments, so every argument it’s called with must be one of these types. A call with a list or an object raises <code>TypeError</code> before the function runs. Leave arguments like a database connection out of the key with <code>ignore=</code>.</p>
+<p>A <code>str</code> key is stored as plain text. Every other key is stored in a compact binary encoding that sorts the way the values do, which is why <code>iterkeys()</code> can walk them in order: every <code>str</code> key first, then <code>None</code>, the bools, ints, floats, bytes and tuples, each group sorted. <code>iterkeys(prefix=...)</code> matches <code>str</code> keys only, so if you plan to list or delete a group of keys by prefix, make them strings (<code>'user:42:profile'</code>, not <code>('user', 42, 'profile')</code>).</p>
+<p>A <code>memoize</code>d function’s key is a tuple built from its name and its arguments, so every argument it’s called with must be one of these types. A call with a list or an object raises <code>TypeError</code> before the function runs. Leave arguments like a database connection out of the key with <code>ignore=</code>.</p>
 <p>Tags, from <code>set(..., tag=...)</code> and <code>memoize(tag=...)</code>, follow the same rules as keys and are stored the same way. <code>evict(1)</code> removes entries tagged <code>1</code> and leaves the ones tagged <code>1.0</code> or <code>True</code>.</p>
 
 
@@ -1283,28 +1286,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

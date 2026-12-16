@@ -1,10 +1,10 @@
-## NullCache.decr()
+# NullCache.decr()
 
-
-Return `default - delta`. See [incr()](Cache.incr.md#diskcache_oxide.Cache.incr).
-
+Return `default - delta`. See `incr()`.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L593-L596)
 
 ``` python
 NullCache.decr(

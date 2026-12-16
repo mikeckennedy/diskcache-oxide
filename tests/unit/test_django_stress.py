@@ -232,7 +232,7 @@ def chunk_groups(backend: DjangoCache, keys: list[str]) -> list[list[str]]:
         return [keys]
     groups: dict[int, list[str]] = {}
     for made_key, key in made.items():
-        groups.setdefault(cache.shard_of(made_key), []).append(key)  # ty: ignore[call-non-callable]
+        groups.setdefault(cache.shard_of(made_key), []).append(key)  # ty: ignore[not-callable]
     return list(groups.values())
 
 

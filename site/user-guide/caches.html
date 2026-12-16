@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="A registry of named caches under one base directory: each opens on first use, a NullCache stands in while one can’t open, any can be switched off by name, and an admin page gets counts and sizes.">
 
-<title>Caches: named caches – diskcache-oxide | diskcache-oxide</title>
+<title>Caches: named caches | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/caches.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/caches.html">
+<link rel="alternate" type="text/markdown" href="caches.md">
 
 
-  <link rel="alternate" type="text/markdown" href="caches.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/caches.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Caches: named caches – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="A registry of named caches under one base directory: each opens on first use, a NullCache stands in while one can’t open, any can be switched off by name, and an admin page gets counts and sizes.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/caches.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Caches: named caches – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="A registry of named caches under one base directory: each opens on first use, a NullCache stands in while one can’t open, any can be switched off by name, and an admin page gets counts and sizes.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Caches: named caches | diskcache-oxide">
+<meta property="og:description" content="A registry of named caches under one base directory: each opens on first use, a NullCache stands in while one can’t open, any can be switched off by name, and an admin page gets counts and sizes.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Caches: named caches | diskcache-oxide">
+<meta name="twitter:description" content="A registry of named caches under one base directory: each opens on first use, a NullCache stands in while one can’t open, any can be switched off by name, and an admin page gets counts and sizes.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -737,8 +740,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>caches[<span class="st">'general'</span>].<span class="bu">set</span>(<span class="st">'greeting'</span>, <span class="st">'hello'</span>)</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>caches[<span class="st">'pages'</span>].get(<span class="st">'/about'</span>)</span></code></pre></div>
-<p>Settings passed to <a href="../reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> apply to every cache, and <a href="../reference/Caches.register.html#diskcache_oxide.Caches.register" class="gdls-link gdls-code">register</a> can override them for one. That includes <code>maintenance_interval</code>: <code>Caches(base_dir, maintenance_interval=600)</code> gives every cache’s <a href="../user-guide/storage-and-wal.html#background-maintenance">background maintenance</a> a 10-minute interval, and <code>register('pages', maintenance_interval=0)</code> turns it off for that cache, unless another handle on it in the process asked for an interval. Each cache lives in a directory named after it under the base directory, unless you pass <code>directory=</code>. The base directory holds caches; it isn’t one itself, so don’t open a <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> on it.</p>
-<p>A registry is for caches: data you can rebuild, where an outage should mean a miss. That’s why the examples here pass <code>durable=True</code> and a short <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>. Sessions, job claims, locks and work queues are state, and they don’t belong in a registry: see <a href="#state-isnt-cache">State isn’t cache</a> below.</p>
+<p>Settings passed to <a href="../reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> apply to every cache, and <code>register</code> can override them for one. That includes <code>maintenance_interval</code>: <code>Caches(base_dir, maintenance_interval=600)</code> gives every cache’s <a href="../user-guide/storage-and-wal.html#background-maintenance">background maintenance</a> a 10-minute interval, and <code>register('pages', maintenance_interval=0)</code> turns it off for that cache, unless another handle on it in the process asked for an interval. Each cache lives in a directory named after it under the base directory, unless you pass <code>directory=</code>. The base directory holds caches; it isn’t one itself, so don’t open a <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> on it.</p>
+<p>A registry is for caches: data you can rebuild, where an outage should mean a miss. That’s why the examples here pass <code>durable=True</code> and a short <code>timeout</code>. Sessions, job claims, locks and work queues are state, and they don’t belong in a registry: see <a href="#state-isnt-cache">State isn’t cache</a> below.</p>
 <p>One setting works differently here: a function passed as <code>on_decode_error</code> is called as <code>report(name, key, exc)</code>, with the cache’s name first, so one reporter can serve every cache. (On a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> it’s <code>report(key, exc)</code>.) A function that doesn’t take three arguments is rejected when you create the registry or register the cache.</p>
 <section id="lookups" class="level1">
 <h1>Lookups</h1>
@@ -788,11 +791,11 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> etag_cache() <span class="op">-&gt;</span> TransactionalCacheLike:</span>
 <span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> cache(<span class="st">'etags'</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>html <span class="op">=</span> site_caches.pages_cache().get(url)</span></code></pre></div>
-<p>The functions look the cache up on every call rather than keeping it in a variable, which is what lets a cache that failed to open come back, and <a href="../reference/Caches.disable.html#diskcache_oxide.Caches.disable" class="gdls-link gdls-code">disable()</a> take effect. The recipe <a href="../recipes/site-caches.html">One typed module for your caches</a> has the whole module, with shutdown, <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>, tests and where the pattern stops.</p>
+<p>The functions look the cache up on every call rather than keeping it in a variable, which is what lets a cache that failed to open come back, and <a href="../reference/diskcache_oxide.Caches.disable.html" class="gdls-link gdls-code">disable()</a> take effect. The recipe <a href="../recipes/site-caches.html">One typed module for your caches</a> has the whole module, with shutdown, <code>memoize</code>, tests and where the pattern stops.</p>
 </section>
 <section id="when-a-cache-cant-open" class="level1">
 <h1>When a cache can’t open</h1>
-<p>A cache can fail to open: a permissions problem, a disk that went away, a directory that holds the other kind of cache, or another process holding the lock for longer than <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>. (A cache in another on-disk format isn’t one of them: it opens in its versioned subdirectory, below.) A lookup then returns a <a href="../user-guide/null-cache.html">NullCache</a> instead of raising, so the request carries on without the cache. The error goes to <code>on_open_error(name, exc)</code>, which logs it at <code>ERROR</code> on the <code>diskcache_oxide</code> logger by default. Pass your own function to send it to Sentry or your logging setup.</p>
+<p>A cache can fail to open: a permissions problem, a disk that went away, a directory that holds the other kind of cache, or another process holding the lock for longer than <code>timeout</code>. (A cache in another on-disk format isn’t one of them: it opens in its versioned subdirectory, below.) A lookup then returns a <a href="../user-guide/null-cache.html">NullCache</a> instead of raising, so the request carries on without the cache. The error goes to <code>on_open_error(name, exc)</code>, which logs it at <code>ERROR</code> on the <code>diskcache_oxide</code> logger by default. Pass your own function to send it to Sentry or your logging setup.</p>
 <p>The failure is remembered for <code>retry_open_after</code> seconds (10 by default), so a broken cache costs one failed open every 10 seconds, not one per request, and the lookup after that tries again. A cache that recovers is picked up without a restart. Under load, several threads may make that retry at the same moment, and each one that fails reports it.</p>
 <p><code>MemoryError</code> isn’t an open failure, so it raises from the lookup, as it would from <code>Cache(...)</code>. That includes SQLite running out of memory while opening (<code>SQLITE_NOMEM</code>), which used to be an <code>OSError</code> and got a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>.</p>
 <p><a href="../reference/ForkedInsideTransactionError.html#diskcache_oxide.ForkedInsideTransactionError" class="gdls-link gdls-code">ForkedInsideTransactionError</a> isn’t one either, and raises from the lookup too: a child process forked while a connection to the cache was open can never use it (<a href="../user-guide/concurrency-and-forks.html#forking-from-inside-your-own-transaction">Concurrency and forks</a>), so a retry can’t help, and a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> would hide a fork in the wrong place for the life of the worker.</p>
@@ -800,32 +803,32 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>A bad <em>setting</em> (<code>size_limit=True</code>, <code>serializer='yaml'</code>) is a bug, not an outage, so it raises on lookup instead. What each open error means, and the fix, is in <a href="../user-guide/errors.html">Errors and what to do about them</a>.</p>
 <section id="after-an-upgrade-that-changes-the-format" class="level2">
 <h2 class="anchored" data-anchor-id="after-an-upgrade-that-changes-the-format">After an upgrade that changes the format</h2>
-<p>When a release changes the on-disk format, a registered cache whose directory holds the old format opens a new, empty cache in the subdirectory <code>diskcache-oxide-format-N</code> and logs a warning, as a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> does: no <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, no retry, and <code>on_open_error</code> isn’t called. <code>caches.directory(name)</code> still gives the registered directory, and the handle’s <a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a> says where the cache really is. Once the old workers are gone, <code>caches.remove_old_formats()</code> removes every registered cache’s old files and returns what it removed, by name. It doesn’t check for old workers: read <a href="../recipes/upgrading.html">Upgrading across a format change</a> before you call it.</p>
+<p>When a release changes the on-disk format, a registered cache whose directory holds the old format opens a new, empty cache in the subdirectory <code>diskcache-oxide-format-N</code> and logs a warning, as a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> does: no <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, no retry, and <code>on_open_error</code> isn’t called. <code>caches.directory(name)</code> still gives the registered directory, and the handle’s <code>directory</code> says where the cache really is. Once the old workers are gone, <code>caches.remove_old_formats()</code> removes every registered cache’s old files and returns what it removed, by name. It doesn’t check for old workers: read <a href="../recipes/upgrading.html">Upgrading across a format change</a> before you call it.</p>
 </section>
 </section>
 <section id="sharded-caches" class="level1">
 <h1>Sharded caches</h1>
-<p>Pass <code>shards=</code> to <a href="../reference/Caches.register.html#diskcache_oxide.Caches.register" class="gdls-link gdls-code">register</a> to open a <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> instead of a <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. It takes the same settings, and <code>max_connections</code> is then a total across the shards.</p>
+<p>Pass <code>shards=</code> to <code>register</code> to open a <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> instead of a <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. It takes the same settings, and <code>max_connections</code> is then a total across the shards.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>caches.register(<span class="st">'rate_limits'</span>, shards<span class="op">=</span><span class="dv">8</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>caches.fanout(<span class="st">'rate_limits'</span>).incr(<span class="st">'ip:203.0.113.7'</span>)</span></code></pre></div>
-<p>A plain cache is read with <code>caches[name]</code> and a sharded one with <code>caches.fanout(name)</code>, typed <code>FanoutCache | NullCache</code>, because its <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact</a> takes a key. Reading a name the wrong way raises <code>TypeError</code>. Passing <a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> at all picks the kind, even <code>shards=None</code>, so a config file that writes <code>shards: null</code> for “none” would register a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>: leave it out. A directory that holds the other kind of cache fails to open with <a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="gdls-link gdls-code">LayoutMismatchError</a>, and the lookup returns a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> like any failed open.</p>
+<p>A plain cache is read with <code>caches[name]</code> and a sharded one with <code>caches.fanout(name)</code>, typed <code>FanoutCache | NullCache</code>, because its <code>transact</code> takes a key. Reading a name the wrong way raises <code>TypeError</code>. Passing <a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a> at all picks the kind, even <code>shards=None</code>, so a config file that writes <code>shards: null</code> for “none” would register a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>: leave it out. A directory that holds the other kind of cache fails to open with <a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="gdls-link gdls-code">LayoutMismatchError</a>, and the lookup returns a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> like any failed open.</p>
 <p>A sharded cache keeps the shard count it was created with. Every process then routes keys by the same count, so a deploy that changes <code>shards=</code> keeps working while old and new workers overlap. When the folder already has another count than the registration:</p>
 <ul>
 <li>The cache opens with the count on disk. The registry logs a <code>WARNING</code> saying so and how to apply the new count, and one <code>ERROR</code> per process so an error tracker hears of it.</li>
 <li>To apply the new count, delete the folder with every worker stopped, for example at deploy. A folder deleted while old workers still run is re-created by whichever process opens it first, with that process’s count.</li>
-<li>A <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> or <code>max_connections</code> that fits the registered count but can’t be split over the folder’s (each shard needs at least one connection and 1 MiB) fails with <a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="gdls-link gdls-code">LayoutMismatchError</a> naming both counts, and the lookup returns a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. A setting that’s wrong for the registered count itself still raises <code>ValueError</code> from the lookup, as any bad setting does.</li>
+<li>A <code>size_limit</code> or <code>max_connections</code> that fits the registered count but can’t be split over the folder’s (each shard needs at least one connection and 1 MiB) fails with <a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="gdls-link gdls-code">LayoutMismatchError</a> naming both counts, and the lookup returns a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. A setting that’s wrong for the registered count itself still raises <code>ValueError</code> from the lookup, as any bad setting does.</li>
 <li><code>register(..., raise_on_mismatch=True)</code> makes any other count an open failure instead, so the lookup returns a reported <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. A direct <code>FanoutCache(path, shards=16)</code> behaves the same way: the stored count with a <code>WARNING</code>, or <a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="gdls-link gdls-code">LayoutMismatchError</a> with <code>raise_on_mismatch=True</code>.</li>
 </ul>
 <div class="sourceCode" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>caches.register(<span class="st">'rate_limits'</span>, shards<span class="op">=</span><span class="dv">16</span>)  <span class="co"># the folder has 8: opens with 8, and warns</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>caches.fanout(<span class="st">'rate_limits'</span>).shards        <span class="co"># 8</span></span></code></pre></div>
-<p>Everything else on this page (<a href="../reference/Caches.disable.html#diskcache_oxide.Caches.disable" class="gdls-link gdls-code">disable</a>, <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats</a>, <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear</a>, <a href="../reference/Caches.expire_all.html#diskcache_oxide.Caches.expire_all" class="gdls-link gdls-code">expire_all</a>, <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats</a>, <a href="../reference/Caches.close_all.html#diskcache_oxide.Caches.close_all" class="gdls-link gdls-code">close_all</a>) works the same for both kinds.</p>
+<p>Everything else on this page (<a href="../reference/diskcache_oxide.Caches.disable.html" class="gdls-link gdls-code">disable</a>, <code>stats</code>, <code>clear</code>, <a href="../reference/diskcache_oxide.Caches.expire_all.html" class="gdls-link gdls-code">expire_all</a>, <code>remove_old_formats</code>, <a href="../reference/diskcache_oxide.Caches.close_all.html" class="gdls-link gdls-code">close_all</a>) works the same for both kinds.</p>
 </section>
 <section id="switching-caches-off" class="level1">
 <h1>Switching caches off</h1>
 <div class="sourceCode" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>caches.disable(<span class="st">'pages'</span>)   <span class="co"># later lookups return NullCache(invalidate=real)</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>caches.enable(<span class="st">'pages'</span>)</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>caches.enabled(<span class="st">'pages'</span>)   <span class="co"># False while it's off</span></span></code></pre></div>
-<p>While a cache is disabled, its lookups return <code>NullCache(invalidate=real)</code>: reads miss and writes are dropped, but <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> and <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear</a> still reach the real cache, so entries you invalidate by removing them aren’t served stale when it comes back on. Invalidating by writing doesn’t survive: an overwriting <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> or a version-bump <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> is dropped like any other write, and the old value is served again (see <a href="../user-guide/null-cache.html#keep-invalidating-while-caching-is-off-invalidate">Keep invalidating while caching is off</a>). Switches only change later lookups. Code that already holds the real <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> keeps using it, so set them at startup, before you hand caches out.</p>
+<p>While a cache is disabled, its lookups return <code>NullCache(invalidate=real)</code>: reads miss and writes are dropped, but <code>delete</code> and <code>clear</code> still reach the real cache, so entries you invalidate by removing them aren’t served stale when it comes back on. Invalidating by writing doesn’t survive: an overwriting <code>set</code> or a version-bump <code>incr</code> is dropped like any other write, and the old value is served again (see <a href="../user-guide/null-cache.html#keep-invalidating-while-caching-is-off-invalidate">Keep invalidating while caching is off</a>). Switches only change later lookups. Code that already holds the real <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> keeps using it, so set them at startup, before you hand caches out.</p>
 <p>If your app has its own names for what it caches (Talk Python calls them purposes), map them onto registered caches in your own code. It’s a few lines:</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>PURPOSES <span class="op">=</span> {<span class="st">'rss_feed'</span>: <span class="st">'general'</span>, <span class="st">'episode_html'</span>: <span class="st">'episodes'</span>}</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>off <span class="op">=</span> {<span class="st">'rss_feed'</span>}  <span class="co"># from your settings file</span></span>
@@ -836,7 +839,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>Build the wrapper on each call rather than memoizing it: <code>caches[...]</code> is already cheap, and a memoized <code>NullCache(invalidate=...)</code> wrapped around a cache that had failed to open would never pick up its recovery.</p>
 </section>
 <section id="memoize-on-a-registered-cache" class="level1">
-<h1><a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> on a registered cache</h1>
+<h1><code>memoize</code> on a registered cache</h1>
 <p><code>@caches['episodes'].memoize()</code> does the lookup once, when the module is imported, and the decorated function keeps whatever came back. If the cache couldn’t open at that moment, the function holds a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and runs uncached until the process restarts, even after the cache recovers. <code>disable('episodes')</code> never reaches it either, because switches only change later lookups.</p>
 <p>If that matters to you, look the cache up on each call instead. A small decorator does it:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> functools</span>
@@ -865,15 +868,15 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>sessions <span class="op">=</span> Cache(STATE <span class="op">/</span> <span class="st">'sessions'</span>, timeout<span class="op">=</span><span class="fl">3.0</span>, eviction_policy<span class="op">=</span><span class="st">'none'</span>)</span>
 <span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>coordination <span class="op">=</span> Cache(STATE <span class="op">/</span> <span class="st">'coordination'</span>, timeout<span class="op">=</span><span class="fl">3.0</span>, eviction_policy<span class="op">=</span><span class="st">'none'</span>)</span>
 <span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>jobs <span class="op">=</span> Cache(STATE <span class="op">/</span> <span class="st">'jobs'</span>, timeout<span class="op">=</span><span class="fl">3.0</span>, eviction_policy<span class="op">=</span><span class="st">'none'</span>)</span></code></pre></div>
-<p>Why not the registry: a registry hands out a <a href="../user-guide/null-cache.html"><code>NullCache</code></a> whenever a cache can’t open, and while one is disabled, whatever <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a> says. On a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>:</p>
+<p>Why not the registry: a registry hands out a <a href="../user-guide/null-cache.html"><code>NullCache</code></a> whenever a cache can’t open, and while one is disabled, whatever <code>durable</code> says. On a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>:</p>
 <ul>
-<li><a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> always returns <code>True</code>, so every worker wins a job claim and the job runs once per worker.</li>
-<li><a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push()</a> returns a key and stores nothing, so a queued job is gone.</li>
-<li><a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> returns <code>True</code>, so a login “succeeds” and the next request is logged out.</li>
+<li><code>add()</code> always returns <code>True</code>, so every worker wins a job claim and the job runs once per worker.</li>
+<li><code>push()</code> returns a key and stores nothing, so a queued job is gone.</li>
+<li><code>set()</code> returns <code>True</code>, so a login “succeeds” and the next request is logged out.</li>
 <li>The <a href="../user-guide/coordination.html">coordination recipes</a> (<a href="../reference/Lock.html#diskcache_oxide.Lock" class="gdls-link gdls-code">Lock</a>, <a href="../reference/RLock.html#diskcache_oxide.RLock" class="gdls-link gdls-code">RLock</a>, <a href="../reference/BoundedSemaphore.html#diskcache_oxide.BoundedSemaphore" class="gdls-link gdls-code">BoundedSemaphore</a>, <a href="../reference/throttle.html#diskcache_oxide.throttle" class="gdls-link gdls-code">throttle</a>, <a href="../reference/barrier.html#diskcache_oxide.barrier" class="gdls-link gdls-code">barrier</a>, <a href="../reference/Averager.html#diskcache_oxide.Averager" class="gdls-link gdls-code">Averager</a>) raise <code>TypeError</code>, on purpose: a lock that every caller holds at once is worse than an error.</li>
 </ul>
-<p>Why not <code>durable=True</code>: a durable handle drops a write it can’t make and reports it later. For a claim that means <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> returns <code>False</code>, so nobody runs the job; for a session, a login that silently didn’t happen. The coordination recipes refuse a durable cache with <code>TypeError</code> for the same reason. Without <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a>, the failure raises (<a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, <code>OSError</code>) and the app decides: a 503 page in a request, a retry in a worker.</p>
-<p>Why <code>eviction_policy='none'</code>: eviction removes the least recently stored entries first, and a long-lived session or a claim that’s still live is exactly that. With eviction off, an entry goes only when it expires or you delete it, so give claims and locks an <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a>.</p>
+<p>Why not <code>durable=True</code>: a durable handle drops a write it can’t make and reports it later. For a claim that means <code>add()</code> returns <code>False</code>, so nobody runs the job; for a session, a login that silently didn’t happen. The coordination recipes refuse a durable cache with <code>TypeError</code> for the same reason. Without <code>durable</code>, the failure raises (<a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, <code>OSError</code>) and the app decides: a 503 page in a request, a retry in a worker.</p>
+<p>Why <code>eviction_policy='none'</code>: eviction removes the least recently stored entries first, and a long-lived session or a claim that’s still live is exactly that. With eviction off, an entry goes only when it expires or you delete it, so give claims and locks an <code>expire</code>.</p>
 <p>The registry’s directory check can’t see caches you open yourself, so keep state out of the registry’s base directory: a later <code>register('sessions')</code> would otherwise share a store with the one you opened. The <a href="../recipes/web-workers.html#the-recommended-setup">recommended setup</a> puts state in a sibling <code>state/</code> directory for that reason.</p>
 <p>The <a href="../recipes/work-queues.html">queue calls</a> are on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> only, so a queue’s cache is never a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>.</p>
 </section>
@@ -884,11 +887,11 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>caches.expire_all(timeout<span class="op">=</span><span class="dv">10</span>)       <span class="co"># {name: removed, or None if it failed}</span></span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>caches.close_all()                  <span class="co"># at shutdown; `with Caches(...) as caches:` does it too</span></span></code></pre></div>
 <ul>
-<li><a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a> opens every registered cache and never raises: a cache that can’t be read has its <code>error</code> set.</li>
-<li>Hit and miss counts come from each cache’s own <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>: <code>caches['pages'].stats()</code> turns counting on for this process, and later calls return <code>(hits, misses)</code> for this process’s lookups. A disabled cache, or one that couldn’t open, returns <code>(0, 0)</code>.</li>
+<li><code>stats()</code> opens every registered cache and never raises: a cache that can’t be read has its <code>error</code> set.</li>
+<li>Hit and miss counts come from each cache’s own <code>stats()</code>: <code>caches['pages'].stats()</code> turns counting on for this process, and later calls return <code>(hits, misses)</code> for this process’s lookups. A disabled cache, or one that couldn’t open, returns <code>(0, 0)</code>.</li>
 <li><code>clear(name)</code> raises if the cache can’t be opened, so an admin page doesn’t report “0 cleared” for a failure.</li>
-<li><a href="../reference/Caches.expire_all.html#diskcache_oxide.Caches.expire_all" class="gdls-link gdls-code">expire_all()</a> runs every cache, logging and reporting <code>None</code> for one that fails. Background maintenance already does this on its own; <a href="../reference/Caches.expire_all.html#diskcache_oxide.Caches.expire_all" class="gdls-link gdls-code">expire_all()</a> is for when you want it done now. Run it from a job rather than inside a request: a large expire takes seconds.</li>
-<li>Each <a href="../reference/CacheStats.html#diskcache_oxide.CacheStats" class="gdls-link gdls-code">CacheStats</a> carries the cache’s <a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a> as <code>maintenance</code>, for an admin page.</li>
+<li><a href="../reference/diskcache_oxide.Caches.expire_all.html" class="gdls-link gdls-code">expire_all()</a> runs every cache, logging and reporting <code>None</code> for one that fails. Background maintenance already does this on its own; <a href="../reference/diskcache_oxide.Caches.expire_all.html" class="gdls-link gdls-code">expire_all()</a> is for when you want it done now. Run it from a job rather than inside a request: a large expire takes seconds.</li>
+<li>Each <a href="../reference/CacheStats.html#diskcache_oxide.CacheStats" class="gdls-link gdls-code">CacheStats</a> carries the cache’s <code>maintenance_stats()</code> as <code>maintenance</code>, for an admin page.</li>
 <li>Maintenance calls hold the write lock once per chunk, so give them a longer <code>timeout=</code> than the request path’s.</li>
 </ul>
 </section>
@@ -899,18 +902,18 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong><code>bool()</code> is always True</strong>: <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> is always truthy (D-009); <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> is falsy</li>
 <li><strong><code>CacheProtocol</code></strong>: <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a></li>
 <li><strong><a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, <code>PerfTestNullCache</code></strong>: <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, and <code>NullCache(invalidate=real)</code></li>
-<li><strong><a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> that logs, deletes and misses on any error</strong>: <code>Cache(on_decode_error='miss')</code> or a reporting function (<a href="../user-guide/getting-started.html#values-that-cant-be-read">details</a>)</li>
-<li><strong>A cache that can’t take a request down</strong>: <code>Caches(base_dir, durable=True)</code>, which also covers <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, whose failures such a wrapper usually raises (<a href="../user-guide/getting-started.html#a-cache-that-cant-take-a-request-down">details</a>)</li>
+<li><strong><code>get</code> that logs, deletes and misses on any error</strong>: <code>Cache(on_decode_error='miss')</code> or a reporting function (<a href="../user-guide/getting-started.html#values-that-cant-be-read">details</a>)</li>
+<li><strong>A cache that can’t take a request down</strong>: <code>Caches(base_dir, durable=True)</code>, which also covers <code>set</code>, whose failures such a wrapper usually raises (<a href="../user-guide/getting-started.html#a-cache-that-cant-take-a-request-down">details</a>)</li>
 <li><strong><code>create_cache(name, size_limit)</code></strong>: <code>caches.register(name, size_limit=...)</code>, then <code>caches[name]</code></li>
 <li><strong><code>timeout=1.0</code> on every open</strong>: <code>Caches(base_dir, timeout=1.0)</code></li>
 <li><strong>A <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> when opening fails</strong>: the same, reported through <code>on_open_error</code> and retried after 10 s</li>
 <li><strong><code>get_all_caches()</code>, <code>clear_*()</code>, <code>close_all_caches()</code></strong>: <code>caches.stats()</code>, <code>caches.clear(name, timeout=...)</code>, <code>caches.close_all()</code></li>
-<li><strong>A separate maintenance handle with a 10 s timeout</strong>: <code>timeout=</code> on <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> and <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a></li>
+<li><strong>A separate maintenance handle with a 10 s timeout</strong>: <code>timeout=</code> on <code>clear()</code>, <code>expire()</code> and <code>cull()</code></li>
 <li><strong>Hourly <code>expire_all_caches()</code> inside <code>create_cache</code></strong>: nothing; background maintenance does it</li>
 </ul>
 <p>The library’s self-healing read is safer than the wrapper’s in three ways:</p>
 <ul>
-<li><strong>It deletes only what failed.</strong> The wrapper’s <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>-then-<a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> can remove a fresh value another process wrote in between. The library deletes exactly the stored version it couldn’t read.</li>
+<li><strong>It deletes only what failed.</strong> The wrapper’s <code>get</code>-then-<code>delete</code> can remove a fresh value another process wrote in between. The library deletes exactly the stored version it couldn’t read.</li>
 <li><strong>It never waits to clean up.</strong> If the write lock is busy, the bad row stays and a later read tries again.</li>
 <li><strong>It doesn’t hide outages.</strong> The wrapper catches every exception, so a lock <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> also became a silent miss. In the library, <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, I/O errors and <code>MemoryError</code> still raise by default, and so does reading a pickled value from a cache without <code>pickle=True</code>, which is a configuration mistake. <code>durable=True</code> is how you choose a miss for an outage, and it counts each one and logs them, at most once a minute, rather than staying silent; <code>MemoryError</code> and that mistake raise regardless.</li>
 </ul>
@@ -1349,28 +1352,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

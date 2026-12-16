@@ -1,11 +1,14 @@
-## ValueReader.read1()
+# ValueReader.read1()
 
-
-The same as [read()](Cache.read.md#diskcache_oxide.Cache.read).
-
+The same as `read()`.
 
 Usage
 
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L230-L231)
+
 ``` python
-ValueReader.read1(size=None)
+ValueReader.read1(
+    size=None,
+    /,
+)
 ```

@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="One-time codes, reset links and idempotency keys: pop() hands a value to exactly one caller, and add() accepts a key exactly once.">
 
-<title>Single-use keys – diskcache-oxide | diskcache-oxide</title>
+<title>Single-use keys | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/single-use-keys.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/single-use-keys.html">
+<link rel="alternate" type="text/markdown" href="single-use-keys.md">
 
 
-  <link rel="alternate" type="text/markdown" href="single-use-keys.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/single-use-keys.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Single-use keys – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="One-time codes, reset links and idempotency keys: pop() hands a value to exactly one caller, and add() accepts a key exactly once.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/single-use-keys.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Single-use keys – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="One-time codes, reset links and idempotency keys: pop() hands a value to exactly one caller, and add() accepts a key exactly once.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Single-use keys | diskcache-oxide">
+<meta property="og:description" content="One-time codes, reset links and idempotency keys: pop() hands a value to exactly one caller, and add() accepts a key exactly once.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Single-use keys | diskcache-oxide">
+<meta name="twitter:description" content="One-time codes, reset links and idempotency keys: pop() hands a value to exactly one caller, and add() accepts a key exactly once.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="35" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -746,11 +749,11 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </header>
 
 
-<p>At 2 a.m. a tired user double-clicks a password reset link, and two requests arrive on two workers a few milliseconds apart. Both find the token. Both accept it. Some things must happen exactly once however many times they’re asked for: a reset link is good for one click, a verification code for one entry, a payment request for one charge even when the client retries. Two cache calls are atomic across every worker on the machine, <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> and <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a>, and between them they cover all of these.</p>
+<p>At 2 a.m. a tired user double-clicks a password reset link, and two requests arrive on two workers a few milliseconds apart. Both find the token. Both accept it. Some things must happen exactly once however many times they’re asked for: a reset link is good for one click, a verification code for one entry, a payment request for one charge even when the client retries. Two cache calls are atomic across every worker on the machine, <code>pop()</code> and <code>add()</code>, and between them they cover all of these.</p>
 <section id="one-time-tokens-with-pop" class="level1">
-<h1>One-time tokens with <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a></h1>
-<p>Store the token when you issue it, with the lifetime the link should have. To redeem it, <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> it: the value comes back and the entry is gone in one step, so two requests presenting the same token can’t both succeed, whichever workers they land on.</p>
-<div id="38d933e7" class="cell" data-execution_count="1">
+<h1>One-time tokens with <code>pop()</code></h1>
+<p>Store the token when you issue it, with the lifetime the link should have. To redeem it, <code>pop()</code> it: the value comes back and the entry is gone in one step, so two requests presenting the same token can’t both succeed, whichever workers they land on.</p>
+<div id="ce5ee99e" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> secrets</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
@@ -793,8 +796,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>A few details that matter:</p>
 <ul>
 <li><strong>The token is the key, and it’s random.</strong> <code>secrets.token_urlsafe(32)</code> can’t be guessed, so a key that exists is proof the link was issued. Never build the key from the user id alone.</li>
-<li><strong>Unknown, expired and used all look the same.</strong> <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> returns <code>None</code> for each, which is what the user should see too: one message, with no hint about which it was.</li>
-<li><strong>Issuing a new link should cancel the old one.</strong> Keep a pointer from the user to their current token, <code>reset-for:{user_id}</code>, and <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> it (then delete the token it names) before issuing a new one.</li>
+<li><strong>Unknown, expired and used all look the same.</strong> <code>pop()</code> returns <code>None</code> for each, which is what the user should see too: one message, with no hint about which it was.</li>
+<li><strong>Issuing a new link should cancel the old one.</strong> Keep a pointer from the user to their current token, <code>reset-for:{user_id}</code>, and <code>pop()</code> it (then delete the token it names) before issuing a new one.</li>
 </ul>
 <section id="short-codes-need-an-attempt-limit" class="level2">
 <h2 class="anchored" data-anchor-id="short-codes-need-an-attempt-limit">Short codes need an attempt limit</h2>
@@ -809,12 +812,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> tokens.get(code_key) <span class="op">!=</span> entered:</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">False</span></span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> tokens.pop(code_key) <span class="op">==</span> entered        <span class="co"># right, and good for one entry only</span></span></code></pre></div>
-<p>The last line uses <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> so that two requests entering the right code at the same moment can’t both pass: only one of them gets the code back.</p>
+<p>The last line uses <code>pop()</code> so that two requests entering the right code at the same moment can’t both pass: only one of them gets the code back.</p>
 </section>
 </section>
 <section id="idempotency-keys-with-add" class="level1">
-<h1>Idempotency keys with <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a></h1>
-<p>A client that times out on a <code>POST</code> retries it, and the second attempt must not charge the card twice. The client sends the same idempotency key with both, and <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> makes the first one to arrive the only one that does the work:</p>
+<h1>Idempotency keys with <code>add()</code></h1>
+<p>A client that times out on a <code>POST</code> retries it, and the second attempt must not charge the card twice. The client sends the same idempotency key with both, and <code>add()</code> makes the first one to arrive the only one that does the work:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> charge(idempotency_key: <span class="bu">str</span>, amount_cents: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    key <span class="op">=</span> <span class="ss">f'idem:</span><span class="sc">{</span>idempotency_key<span class="sc">}</span><span class="ss">'</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> requests_seen.add(key, {<span class="st">'status'</span>: <span class="st">'in-progress'</span>}, expire<span class="op">=</span><span class="dv">10</span> <span class="op">*</span> <span class="dv">60</span>):</span>
@@ -830,18 +833,18 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span></span>
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    requests_seen.<span class="bu">set</span>(key, {<span class="st">'status'</span>: <span class="st">'done'</span>, <span class="st">'result'</span>: result}, expire<span class="op">=</span><span class="dv">24</span> <span class="op">*</span> <span class="dv">3600</span>)</span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span></code></pre></div>
-<p>The sequence: <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> claims the key, and exactly one caller gets <code>True</code>. A retry that arrives while the first attempt is still running sees <code>in-progress</code> and is told to come back; one that arrives after it finished gets the stored result, which should carry everything needed to send the same response again (the status code too). If the work fails, the claim is deleted so that a retry really retries. If the worker dies mid-charge, nothing deletes it, so the claim’s own expiry (ten minutes here) is how long retries are turned away; keep it longer than your slowest charge, or a retry could charge while the first attempt is still running. <code>previous is None</code> covers the rare case where the entry expired, or was evicted, between the <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> and the <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get()</a>.</p>
+<p>The sequence: <code>add()</code> claims the key, and exactly one caller gets <code>True</code>. A retry that arrives while the first attempt is still running sees <code>in-progress</code> and is told to come back; one that arrives after it finished gets the stored result, which should carry everything needed to send the same response again (the status code too). If the work fails, the claim is deleted so that a retry really retries. If the worker dies mid-charge, nothing deletes it, so the claim’s own expiry (ten minutes here) is how long retries are turned away; keep it longer than your slowest charge, or a retry could charge while the first attempt is still running. <code>previous is None</code> covers the rare case where the entry expired, or was evicted, between the <code>add()</code> and the <code>get()</code>.</p>
 <p>The stored result has to be something the cache can hold: a dict of built-in types, or a type you’ve <a href="../recipes/custom-types.html">registered</a>.</p>
 </section>
 <section id="keep-them-out-of-your-main-cache" class="level1">
 <h1>Keep them out of your main cache</h1>
 <p>Tokens and idempotency keys aren’t a copy of something you can recompute, so two things that are fine for cached values are wrong for them:</p>
 <ul>
-<li><strong>Eviction.</strong> A cache at its <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> evicts the least recently stored entries, and an unused token is a tiny, old entry, exactly what goes first. An evicted reset link is a dead link; an evicted idempotency key is a double charge.</li>
-<li><strong>Switching caching off.</strong> A <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> never stores, so <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> returns <code>None</code> and no token can ever be redeemed, and its <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> always returns <code>True</code>, so every retry charges again.</li>
+<li><strong>Eviction.</strong> A cache at its <code>size_limit</code> evicts the least recently stored entries, and an unused token is a tiny, old entry, exactly what goes first. An evicted reset link is a dead link; an evicted idempotency key is a double charge.</li>
+<li><strong>Switching caching off.</strong> A <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> never stores, so <code>pop()</code> returns <code>None</code> and no token can ever be redeemed, and its <code>add()</code> always returns <code>True</code>, so every retry charges again.</li>
 </ul>
 <p>They’re state, so treat them as the <a href="../recipes/web-workers.html#the-recommended-setup">recommended setup</a> treats sessions and claims: a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> in a directory of its own, such as <code>Cache('/var/lib/my-app/state/tokens', timeout=3.0, eviction_policy='none')</code>, opened directly rather than through a <a href="../user-guide/caches.html"><code>Caches</code></a> registry, which hands out a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> when a cache can’t open. Eviction is off, so nothing goes for size, and tokens still expire. <a href="../user-guide/caches.html#state-isnt-cache">State isn’t cache</a> has the reasoning, and the <a href="../recipes/run-once.html#give-claims-their-own-small-cache">job claims</a> recipe does the same.</p>
-<p>Don’t make it durable either. A durable handle drops a write it can’t make instead of raising: a dropped <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> returns <code>False</code>, so a reset link goes out that was never stored, a <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop()</a> whose delete fails returns <code>None</code>, so a valid click is turned away, and a failed <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> returns <code>False</code>, so the first attempt at a charge is turned away as if another were already running. Without <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a>, each of these raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> or <code>OSError</code>, and the app can show an error or retry. See <a href="../user-guide/errors.html">errors</a>.</p>
+<p>Don’t make it durable either. A durable handle drops a write it can’t make instead of raising: a dropped <code>set()</code> returns <code>False</code>, so a reset link goes out that was never stored, a <code>pop()</code> whose delete fails returns <code>None</code>, so a valid click is turned away, and a failed <code>add()</code> returns <code>False</code>, so the first attempt at a charge is turned away as if another were already running. Without <code>durable</code>, each of these raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> or <code>OSError</code>, and the app can show an error or retry. See <a href="../user-guide/errors.html">errors</a>.</p>
 
 
 </section>
@@ -1276,28 +1279,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 
