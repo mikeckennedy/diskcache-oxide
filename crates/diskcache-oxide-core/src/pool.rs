@@ -401,7 +401,7 @@ mod tests {
     // Generations are only bumped by a real fork, which cargo test never does, so the stale paths
     // are exercised through reset_if_stale and hand-tagged connections.
 
-    /// No test here opens a real file, so the pools share a made-up id.
+    /// None of these tests depends on which file it is, so the pools share a made-up id.
     const FILE: FileId = (0, 0);
 
     fn memory() -> Result<Connection> {

@@ -446,7 +446,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="./diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -497,7 +497,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <h2 id="toc-title">Releases</h2>
    
   <ul>
-  <li><a href="#v0.6.10" id="toc-v0.6.10" class="nav-link active" data-scroll-target="#v0.6.10">v0.6.10</a></li>
+  <li><a href="#v0.6.11-unreleased" id="toc-v0.6.11-unreleased" class="nav-link active" data-scroll-target="#v0.6.11-unreleased">v0.6.11 (unreleased)</a></li>
+  <li><a href="#v0.6.10" id="toc-v0.6.10" class="nav-link" data-scroll-target="#v0.6.10">v0.6.10</a></li>
   <li><a href="#v0.5.8" id="toc-v0.5.8" class="nav-link" data-scroll-target="#v0.5.8">v0.5.8</a></li>
   <li><a href="#v0.4.7" id="toc-v0.4.7" class="nav-link" data-scroll-target="#v0.4.7">v0.4.7</a></li>
   <li><a href="#v0.4.6" id="toc-v0.4.6" class="nav-link" data-scroll-target="#v0.4.6">v0.4.6</a></li>
@@ -530,6 +531,25 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 
 
 <p>This changelog is the repository's <a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">CHANGELOG.md</a>, rendered at build time.</p>
+<section id="v0.6.11-unreleased" class="level1 changelog-version">
+<h1 class="changelog-version">v0.6.11 (unreleased)</h1>
+<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">GitHub</a></p>
+<p>No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.</p>
+<section id="changed" class="level3">
+<h3 class="anchored" data-anchor-id="changed">Changed</h3>
+<ul>
+<li>The bundled SQLite is 3.55.0 (from 3.54.1), through <code>rusqlite</code> 0.44.0. The write-ahead log’s format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.</li>
+<li>Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with <code>getrandom</code> at 0.4.4 and <code>base64</code> at 0.23.1; nothing they write to a cache changed.</li>
+</ul>
+</section>
+<section id="documentation" class="level3">
+<h3 class="anchored" data-anchor-id="documentation">Documentation</h3>
+<ul>
+<li>A method’s reference page has a new address: <code>reference/Cache.get.html</code> is now <code>reference/diskcache_oxide.Cache.get.html</code>. The old addresses redirect.</li>
+<li>The roadmap lists free-threaded performance and large values as done. The README, the home page and the performance and concurrency pages no longer call free-threaded scaling the next thing to build: they say how far threads scale on Linux and on macOS, and why.</li>
+</ul>
+</section>
+</section>
 <section id="v0.6.10" class="level1 changelog-version">
 <h1 class="changelog-version">v0.6.10</h1>
 <p><em>2026-12-16</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.10">GitHub</a></p>
@@ -541,8 +561,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>zstd compression for value files.</strong> A value stored from a source is compressed in its file at the cache’s <code>compress</code> level (1 to 9, default 3; 0 or <code>False</code> for none) when its first MiB shrinks by at least a fifth, and stored as it is otherwise, so already-compressed data costs nothing extra. 1 GiB of JSON lines took 220 MiB on disk and went in at about 550 MiB a second; source code shrank 19 times. <code>compress_all=True</code> also compresses every other value that goes to a file (a <code>str</code>, <code>bytes</code>, or serialized value of 64 KiB or more, from <code>set</code>, <code>add</code>, <code>push</code> or <code>memoize</code>); it’s off by default because it makes those writes slower. <code>compress=</code> on <code>set</code> and <code>add</code> decides for one call. Both settings are stored in the cache, like <code>size_limit</code>, and are constructor arguments, properties and <code>reset()</code> keys. Every read returns what was stored; a <code>ValueReader</code> over a compressed value reads forwards only (<code>seekable()</code> is False); <code>volume()</code> and <code>size_limit</code> count bytes on disk; a damaged file fails its checksum and raises <code>CorruptValueError</code> (D-068). A running process writes by the settings it read when it first opened the cache, until it restarts or calls <code>reset('compress')</code>. The files are plain zstd frames.</li>
 </ul>
 </section>
-<section id="changed" class="level3">
-<h3 class="anchored" data-anchor-id="changed">Changed</h3>
+<section id="changed-1" class="level3">
+<h3 class="anchored" data-anchor-id="changed-1">Changed</h3>
 <ul>
 <li>A slow disk no longer stops other Python threads. Every filesystem call on a value file (create, write, rename, open, stat, unlink) runs with the interpreter released, and a large <code>set</code>, <code>add</code> or <code>push</code> releases it once around the whole write. On macOS a metadata call can stall for a second or more under heavy I/O. Before, a stall like that held the interpreter, so every other thread in the process stopped with it (on 3.14t, a fork or a garbage collection did). Now only the call that stalls waits.</li>
 <li>A <code>delete</code>, overwrite, <code>pop</code>, <code>incr</code> or culling <code>set</code> of a large value returns before its old file is gone. The file is unlinked by one native thread per process, which stops for every <code>fork()</code> (CPython never warns about forking a multi-threaded process) and starts again after it. The row is gone when the call returns, so the value is never read again; a directory listing can show the file for a moment (D-070). <code>close()</code>, <code>clear()</code>, <code>check()</code> and interpreter exit wait for a cache’s queued unlinks, with a deadline. A spilled <code>delete</code> behind four busy threads took 27 ms when it had to win the interpreter back after its unlink, and now takes 0.04 ms.</li>
@@ -559,8 +579,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>In a process forked without Python’s at-fork hooks (a C-level <code>fork()</code>: uWSGI’s workers by default, or an extension’s own), background maintenance never ran, since the child took its parent’s thread for its own, and an <code>os.fork()</code> or a <code>multiprocessing</code> start in that child then crashed it (<code>SIGTRAP</code> on macOS) trying to stop a thread that wasn’t there. The library’s threads now record the process they belong to, and such a child starts its own. In every release since 0.3.5, which brought background maintenance.</li>
 </ul>
 </section>
-<section id="documentation" class="level3">
-<h3 class="anchored" data-anchor-id="documentation">Documentation</h3>
+<section id="documentation-1" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-1">Documentation</h3>
 <ul>
 <li>Corrected: why a plain <code>Cache</code> slows past two or three worker processes is now measured, not guessed. The operating system serializes the shared lock every WAL read takes on the <code>-shm</code> file when several processes take it on one file: a loop that only takes and releases that lock falls the same way, and so do Python’s <code>sqlite3</code> module and diskcache’s plain <code>Cache</code>. It’s severe on macOS; on an x86-64 Linux host a plain <code>Cache</code> keeps climbing and only bends past 4 processes. <code>FanoutCache</code> is still the answer (<code>bench/results/read-sentinel-2026-11-24.md</code>).</li>
 </ul>
@@ -570,8 +590,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.5.8</h1>
 <p><em>2026-11-21</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.5.8">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are. One behavior change, for a child process forked at the wrong moment, and fixes from the same review as 0.4.7 that touch the engine’s core.</p>
-<section id="changed-1" class="level3">
-<h3 class="anchored" data-anchor-id="changed-1">Changed</h3>
+<section id="changed-2" class="level3">
+<h3 class="anchored" data-anchor-id="changed-2">Changed</h3>
 <ul>
 <li><strong>A child forked inside a transaction, or from inside a cache call that has its connection out, can’t use that cache at all.</strong> Every call on it in that child raises the new <code>ForkedInsideTransactionError</code>, a <code>RuntimeError</code>, at once, reads included, for the life of the process, on a <code>durable=True</code> handle too; <code>close()</code> still works, other caches are unaffected, and on a <code>FanoutCache</code> only the shard involved is refused. Before, a child forked inside <code>with cache.transact():</code> could still read, and one forked from a pickle hook or a <code>decode</code> function reading a small value inside a call could read and write. Both were unsafe: such a child holds none of the file locks SQLite believes it holds, so once the parent closed, its reads went stale and its <code>set</code> calls returned <code>True</code> and were lost, with no error and nothing for <code>check()</code> to find. Fork before or after the block, or start workers with <code>spawn</code> or <code>forkserver</code> (D-020; see <a href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/concurrency-and-forks.html#forking-from-inside-your-own-transaction">Concurrency and forks</a>). The child logs one warning on the <code>diskcache_oxide</code> logger naming the directories.</li>
 <li>A <code>Caches</code> lookup and a <code>durable=True</code> Django alias raise <code>ForkedInsideTransactionError</code> in such a child, where any other failed open hands out a <code>NullCache</code> and retries. No retry can help that child, and a silent <code>NullCache</code> would hide a fork in the wrong place for the life of the worker.</li>
@@ -632,8 +652,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>A value holding a lone surrogate inside it, such as <code>{'q': '\ud800'}</code> (one can arrive in a JSON body and end up in a session), is now pickled under <code>pickle=True</code>, as diskcache stores it, instead of raising <code>UnicodeEncodeError</code> at <code>set</code>. Without pickle it still raises, and a lone surrogate in a top-level <code>str</code> still raises either way, as it does in diskcache. Values the serializer could already store are written exactly as before.</li>
 </ul>
 </section>
-<section id="documentation-1" class="level3">
-<h3 class="anchored" data-anchor-id="documentation-1">Documentation</h3>
+<section id="documentation-2" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-2">Documentation</h3>
 <ul>
 <li>An “Example apps” section: walkthroughs of the FastAPI example (<code>examples/webapp</code>) and the Django example (<code>examples/django</code>), file by file.</li>
 <li>The Django page has measured numbers: reads, writes, worker processes and threads against diskcache’s backend and Django’s own <code>FileBasedCache</code>, <code>DatabaseCache</code> and <code>LocMemCache</code> (<code>bench/django.py</code>), and why <code>aget</code> hops to a thread though the read is faster than the hop.</li>
@@ -657,8 +677,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><p>Windows on x86_64, with wheels for CPython 3.14, 3.14t, 3.15 and 3.15t. The API and the on-disk format are the same; caches made on macOS or Linux aren’t affected. Windows has no <code>fork()</code>, so the fork guarantees are Unix-only. Getting started has a new Windows section: an open cache’s directory can’t be deleted, new directories inherit their parent’s permissions, and a value file another program holds past about 50 ms of retries is left until <code>check(fix=True)</code> removes it, an hour after it was written. SQLite uses its own Win32 mutexes there (<code>_sqlite_mutex_status()</code> reports <code>'native'</code>).</p></li>
 </ul>
 </section>
-<section id="changed-2" class="level3">
-<h3 class="anchored" data-anchor-id="changed-2">Changed</h3>
+<section id="changed-3" class="level3">
+<h3 class="anchored" data-anchor-id="changed-3">Changed</h3>
 <ul>
 <li><p>The <code>CacheLike</code> protocol gained <code>maintenance_stats()</code>, so a hand-written fake checked with <code>isinstance(x, CacheLike)</code> needs it too.</p></li>
 <li><p>An explicit <code>expire()</code> or <code>cull()</code> can return less than it did, since background maintenance may have removed the rows first, and <code>volume()</code> and the write-ahead log’s size can change between calls.</p></li>
@@ -677,8 +697,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>iter(cache)</code> and <code>reversed(cache)</code> no longer sort the whole table for every page of keys. Without SQLite statistics, the planner read insertion order through the key index and sorted it, so walking a large cache took time in proportion to its size for every 512 keys (about 2 s for 200,000 entries on an M5 Max, now 22 ms); each page now seeks on the row id.</li>
 </ul>
 </section>
-<section id="documentation-2" class="level3">
-<h3 class="anchored" data-anchor-id="documentation-2">Documentation</h3>
+<section id="documentation-3" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-3">Documentation</h3>
 <ul>
 <li>An example app in <code>examples/webapp</code>: a FastAPI app with gunicorn, a background worker and Docker Compose, built the way the docs recommend, with tests that run it as real processes. Every page shows which cache reads served it.</li>
 <li>One recommended production setup throughout the docs: a durable <code>Caches</code> registry with <code>timeout=1.0</code> for data that can be rebuilt, and state (sessions, job claims, locks, queues) in plain caches opened directly, with eviction off, under one <code>/var/lib/my-app</code> directory. The Caches guide explains why state never goes through the registry.</li>
@@ -710,8 +730,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>retry=True</code> (keyword-only) on <code>get</code>, <code>set</code>, <code>add</code>, <code>delete</code>, <code>pop</code>, <code>touch</code>, <code>incr</code>, <code>decr</code>, <code>expire</code>, <code>cull</code>, <code>clear</code> and <code>evict</code>: this cache’s own <code>Timeout</code> is retried until the call gets through, even on a <code>durable=True</code> handle; one raised by your code (a hook, a <code>clock</code>) is not. A retried <code>expire</code>, <code>cull</code>, <code>clear</code> or <code>evict</code> returns everything it removed.</li>
 </ul>
 </section>
-<section id="changed-3" class="level3">
-<h3 class="anchored" data-anchor-id="changed-3">Changed</h3>
+<section id="changed-4" class="level3">
+<h3 class="anchored" data-anchor-id="changed-4">Changed</h3>
 <ul>
 <li>Iterating a cache is typed <code>Iterator[Key]</code> rather than <code>Iterator[str]</code>, since keys can now be other types; <code>iterkeys(prefix=...)</code> is still <code>Iterator[str]</code>. Type-checked code that treats every iterated key as a <code>str</code> needs a narrowing (<code>isinstance(key, str)</code>).</li>
 <li>The <code>TypeError</code> for a key of the wrong type now names the types that are accepted.</li>

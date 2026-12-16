@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.6.10"
+version = "0.6.11"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
@@ -19,7 +19,7 @@ arc-swap = "1.9.3"
 # The JSON codec's nested `bytes`, on-disk format. No default features: 0.23's `simd-unsafe` adds engines of
 # unsafe SIMD code that the codec doesn't use (plan 38, decision 4).
 base64 = { version = "0.23.1", default-features = false, features = ["std"] }
-# Value-file names (spill.rs): the OS's random source on every platform, so no /dev/urandom path.
+# Value-file names (spill.rs): the OS's own random source on every platform (spill.rs names each one).
 getrandom = { version = "0.4.4", features = ["std"] }
 libc = "0.2.191"
 pyo3 = "0.30.1"

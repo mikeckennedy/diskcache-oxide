@@ -2,6 +2,22 @@
 
 This changelog is generated automatically from [GitHub Releases](https://github.com/mikeckennedy/diskcache-oxide/releases).
 
+## v0.6.11 (unreleased)
+
+[GitHub](https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md)
+
+No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.
+
+#### Changed
+
+- The bundled SQLite is 3.55.0 (from 3.54.1), through `rusqlite` 0.44.0. The write-ahead log's format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.
+- Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with `getrandom` at 0.4.4 and `base64` at 0.23.1; nothing they write to a cache changed.
+
+#### Documentation
+
+- A method's reference page has a new address: `reference/Cache.get.html` is now `reference/diskcache_oxide.Cache.get.html`. The old addresses redirect.
+- The roadmap lists free-threaded performance and large values as done. The README, the home page and the performance and concurrency pages no longer call free-threaded scaling the next thing to build: they say how far threads scale on Linux and on macOS, and why.
+
 ## v0.6.10
 
 *2026-12-16* · [GitHub](https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.10)
