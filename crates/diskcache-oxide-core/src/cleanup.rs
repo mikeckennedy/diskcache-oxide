@@ -203,19 +203,17 @@ fn remove_fanout(
     // The count from the manifest when this build can read it; otherwise every shard-named entry.
     let mut shards: Vec<(usize, PathBuf)> = match manifest {
         Some(manifest) => (0..manifest.shards() as usize).map(|i| (i, root.join(shard_dirname(i)))).collect(),
-        None => std::fs::read_dir(root)
-            .map(|entries| {
-                entries
-                    .filter_map(std::result::Result::ok)
-                    .filter_map(|e| {
-                        let name = e.file_name().into_string().ok()?;
-                        let digits = name.len() == 3 && name.bytes().all(|b| b.is_ascii_digit());
-                        let index = name.parse::<usize>().ok().filter(|_| digits)?;
-                        Some((index, e.path()))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
+        None => std::fs::read_dir(root).map_or_default(|entries| {
+            entries
+                .filter_map(std::result::Result::ok)
+                .filter_map(|e| {
+                    let name = e.file_name().into_string().ok()?;
+                    let digits = name.len() == 3 && name.bytes().all(|b| b.is_ascii_digit());
+                    let index = name.parse::<usize>().ok().filter(|_| digits)?;
+                    Some((index, e.path()))
+                })
+                .collect()
+        }),
     };
     shards.sort_by_key(|shard| std::cmp::Reverse(shard.0));
     let mut complete = true;

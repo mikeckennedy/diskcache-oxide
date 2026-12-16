@@ -13,7 +13,7 @@ The engine is Rust, and it bundles its own copy of SQLite, written in C. So a bu
 
 ## 1. Install the tools
 
-Rust comes from [rustup](https://rustup.rs/), the official installer, on every platform. diskcache-oxide tracks the latest stable Rust (the minimum is in `rust-version` in `Cargo.toml`, 1.99 today), and a Rust packaged by your OS is usually older than that, so use rustup even where your package manager offers Rust.
+Rust comes from [rustup](https://rustup.rs/), the official installer, on every platform. diskcache-oxide tracks the latest stable Rust (the minimum is in `rust-version` in `Cargo.toml`, 1.100 today), and a Rust packaged by your OS is usually older than that, so use rustup even where your package manager offers Rust.
 
 ::: {.panel-tabset group="os"}
 
@@ -219,7 +219,7 @@ The code and the on-disk format are the same, so a cache written by a source bui
 
 ## When the build fails
 
-- **`cannot be built because it requires rustc 1.99 or newer`**: your Rust is older than the minimum. Run `rustup update`.
+- **`cannot be built because it requires rustc 1.100 or newer`**: your Rust is older than the minimum. Run `rustup update`.
 - **`cargo` or `rustc` not found**: the shell started before rustup finished. Open a new one, or run `source "$HOME/.cargo/env"` (Windows: open a new terminal).
 - **``linker `cc` not found``, or `failed to run custom build command for libsqlite3-sys` with `Failed to find tool`**: there's no C compiler. Install the tools in [step 1](#install-the-tools) for your platform.
 - **`link.exe` not found** (Windows): the MSVC build tools are missing. Install the **Desktop development with C++** workload, then open a new terminal.

@@ -182,7 +182,7 @@ pub fn read_role(conn: &Connection, timeout: Duration) -> Result<Role> {
 
 /// The file `conn` has open, for error messages.
 fn database_path(conn: &Connection) -> PathBuf {
-    conn.path().map(PathBuf::from).unwrap_or_default()
+    conn.path().map_or_default(PathBuf::from)
 }
 
 /// The database file inside `directory`.

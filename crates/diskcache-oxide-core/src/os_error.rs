@@ -14,8 +14,8 @@ pub(crate) fn is_storage_full(error: &io::Error) -> bool {
 }
 
 /// Codes from `link()` on a filesystem without hard links (FAT, exFAT, SMB, some FUSE), besides
-/// [`ErrorKind::Unsupported`]: `EPERM`, and on macOS `ENOTSUP` (45), which std reports as
-/// uncategorized (only `EOPNOTSUPP` is `Unsupported`).
+/// [`ErrorKind::Unsupported`]: `EPERM`, and on macOS `ENOTSUP` (45), which std maps to
+/// `Unsupported` only since Rust 1.100 (before that, only `EOPNOTSUPP`).
 #[cfg(target_os = "macos")]
 pub(crate) const LINK_UNSUPPORTED: &[i32] = &[1, 45];
 #[cfg(all(unix, not(target_os = "macos")))]

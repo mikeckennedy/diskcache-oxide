@@ -41,7 +41,7 @@ use crate::durable::{Failures, Op};
 use crate::to_py_err;
 
 mod fanout;
-pub(crate) use fanout::{_open_fanout_keeping_stored, FanoutCache};
+pub(crate) use fanout::{FanoutCache, open_fanout_keeping_stored};
 mod stream;
 pub use stream::ValueReader;
 
@@ -251,7 +251,8 @@ impl Cache {
     }
 
     /// Test hook: what forced WAL checkpoints have done on this cache's store.
-    fn _wal_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+    #[pyo3(name = "_wal_stats")]
+    fn wal_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
         let s = self.handle.store.wal_stats();
         let d = pyo3::types::PyDict::new(py);
         for (k, v) in [
@@ -275,7 +276,8 @@ impl Cache {
 
     /// Test hook: every failure `durable=True` has swallowed on this handle, by bucket (`busy`,
     /// `broken`, `lost_deletes`) and then by operation. Empty on a handle that isn't durable.
-    fn _durable_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+    #[pyo3(name = "_durable_stats")]
+    fn durable_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
         match &self.config.failures {
             Some(failures) => failures.stats(py),
             None => Ok(pyo3::types::PyDict::new(py)),
@@ -283,13 +285,15 @@ impl Cache {
     }
 
     /// Test hook: how many open handles this cache's store counts, deferred releases included.
-    fn _handle_count(&self) -> isize {
+    #[pyo3(name = "_handle_count")]
+    fn handle_count(&self) -> isize {
         self.handle.store.handles()
     }
 
     /// Test hook: value files this cache's store's unlinks couldn't remove (a Windows program
     /// holding one past the retries, plan 25 R-M7). Each stays until `check(fix=True)`.
-    fn _left_value_files(&self) -> u64 {
+    #[pyo3(name = "_left_value_files")]
+    fn left_value_files(&self) -> u64 {
         self.handle.store.left_files()
     }
 
@@ -319,7 +323,8 @@ impl Cache {
 
     /// For the recipes: whether this thread holds a transaction on this cache, inside which a recipe
     /// that waited would hold the write lock and could never be released by another process.
-    fn _in_transaction(&self) -> bool {
+    #[pyo3(name = "_in_transaction")]
+    fn in_transaction(&self) -> bool {
         self.handle.store.held_by_this_thread()
     }
 

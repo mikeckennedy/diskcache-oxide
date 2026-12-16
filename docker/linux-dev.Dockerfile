@@ -5,7 +5,7 @@
 #   docker build -f docker/linux-dev.Dockerfile -t dco-linux-dev docker/
 FROM ubuntu:26.04
 
-ARG RUST_TOOLCHAIN=1.99.1
+ARG RUST_TOOLCHAIN=1.100.1
 ARG CARGO_DENY_VERSION=0.20.2
 ARG PYTHONS="3.14 3.14t 3.15 3.15t"
 # The sanitizer lanes (plan 14): the pinned nightly with rust-src for -Zbuild-std, and the clang whose

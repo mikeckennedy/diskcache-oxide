@@ -204,7 +204,8 @@ fn detached_wait(wait: &mut (dyn FnMut() + Send)) {
 /// on another thread's cache call, can keep this waiting: that other call gets `Timeout` at its
 /// `timeout`, and the fork proceeds once the first thread lets go.
 #[pyfunction]
-fn _before_fork(py: Python<'_>) {
+#[pyo3(name = "_before_fork")]
+fn before_fork(py: Python<'_>) {
     if gate::GATE.own_depth() > 0 {
         // CPython ignores exceptions from before-fork hooks, so the fork can't be refused; the
         // child sees the held transaction as poisoned. Ignore a warnings-as-errors failure too.
@@ -222,13 +223,15 @@ fn _before_fork(py: Python<'_>) {
 }
 
 #[pyfunction]
-fn _after_fork_in_parent(py: Python<'_>) {
+#[pyo3(name = "_after_fork_in_parent")]
+fn after_fork_in_parent(py: Python<'_>) {
     gate::end_fork_parent();
     drain_deferred_releases(py);
 }
 
 #[pyfunction]
-fn _after_fork_in_child(py: Python<'_>) {
+#[pyo3(name = "_after_fork_in_child")]
+fn after_fork_in_child(py: Python<'_>) {
     gate::end_fork_child();
     warn_unusable(py);
     drain_deferred_releases(py);
@@ -274,7 +277,8 @@ fn drain_deferred_releases(py: Python<'_>) {
 /// volume holds it. Zero turns it off. Process-wide; ships in release builds so tests and the soak can
 /// stall a real build. Not part of the public API.
 #[pyfunction]
-fn _set_io_delay_for_tests(call: &str, seconds: f64) -> PyResult<()> {
+#[pyo3(name = "_set_io_delay_for_tests")]
+fn set_io_delay_for_tests(call: &str, seconds: f64) -> PyResult<()> {
     let Some(kind) = diskcache_oxide_core::fsio::Call::named(call) else {
         let names: Vec<&str> = diskcache_oxide_core::fsio::Call::ALL.iter().map(|c| c.name()).collect();
         return Err(pyo3::exceptions::PyValueError::new_err(format!(
@@ -294,7 +298,8 @@ fn _set_io_delay_for_tests(call: &str, seconds: f64) -> PyResult<()> {
 /// that list value directories right after a delete, and for the package's `atexit`. Not part of
 /// the public API.
 #[pyfunction]
-fn _wait_for_deletes(py: Python<'_>, seconds: f64) -> PyResult<bool> {
+#[pyo3(name = "_wait_for_deletes")]
+fn wait_for_deletes(py: Python<'_>, seconds: f64) -> PyResult<bool> {
     if !seconds.is_finite() || seconds < 0.0 {
         return Err(pyo3::exceptions::PyValueError::new_err("seconds must be zero or a positive number"));
     }
@@ -305,7 +310,8 @@ fn _wait_for_deletes(py: Python<'_>, seconds: f64) -> PyResult<bool> {
 /// Test hook: lets `maintenance_interval` go below a second, so tests can watch maintenance run. Not
 /// part of the public API.
 #[pyfunction]
-fn _set_maintenance_floor(seconds: f64) -> PyResult<()> {
+#[pyo3(name = "_set_maintenance_floor")]
+fn set_maintenance_floor(seconds: f64) -> PyResult<()> {
     if !seconds.is_finite() || seconds <= 0.0 {
         return Err(pyo3::exceptions::PyValueError::new_err("the floor must be a positive number of seconds"));
     }
@@ -319,7 +325,8 @@ fn _set_maintenance_floor(seconds: f64) -> PyResult<()> {
 /// test run can have maintenance running on a short interval beside every test. Not part of the
 /// public API.
 #[pyfunction]
-fn _set_default_maintenance_interval(seconds: f64) -> PyResult<()> {
+#[pyo3(name = "_set_default_maintenance_interval")]
+fn set_default_maintenance_interval(seconds: f64) -> PyResult<()> {
     if !seconds.is_finite() || seconds < 0.0 || (seconds > 0.0 && seconds < 0.001) {
         return Err(pyo3::exceptions::PyValueError::new_err("the interval must be 0 or at least a millisecond"));
     }
@@ -332,20 +339,23 @@ fn _set_default_maintenance_interval(seconds: f64) -> PyResult<()> {
 /// Test hook: `(turns, rows removed)` by background maintenance in this process, every cache's, so a
 /// test run can prove it ran. Not part of the public API.
 #[pyfunction]
-fn _maintenance_totals() -> (u64, u64) {
+#[pyo3(name = "_maintenance_totals")]
+fn maintenance_totals() -> (u64, u64) {
     diskcache_oxide_core::background::totals()
 }
 
 /// Test hook: the next `turns` background maintenance turns in this process fail, so tests can check
 /// failures are counted and logged. Not part of the public API.
 #[pyfunction]
-fn _fail_next_maintenance_turns(turns: u64) {
+#[pyo3(name = "_fail_next_maintenance_turns")]
+fn fail_next_maintenance_turns(turns: u64) {
     diskcache_oxide_core::background::fail_next_turns_for_tests(turns);
 }
 
 /// Test hook: the fork gate's state and counters. Not part of the public API.
 #[pyfunction]
-fn _gate_stats(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
+#[pyo3(name = "_gate_stats")]
+fn gate_stats(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     let s = gate::GATE.stats();
     let d = PyDict::new(py);
     d.set_item("pending", s.pending)?;
@@ -359,7 +369,8 @@ fn _gate_stats(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 /// Test hook: how many stores in this process have a held transaction (the count `FanoutCache`'s
 /// other-shard check reads first). Not part of the public API.
 #[pyfunction]
-fn _held_stores() -> usize {
+#[pyo3(name = "_held_stores")]
+fn held_stores() -> usize {
     store::Store::held_stores_in_process()
 }
 
@@ -401,16 +412,17 @@ fn register_fork_hooks(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let _ = py.import("logging");
     let _ = py.import("concurrent.futures.thread");
     let hooks = PyDict::new(py);
-    hooks.set_item("before", wrap_pyfunction!(_before_fork, m)?)?;
-    hooks.set_item("after_in_parent", wrap_pyfunction!(_after_fork_in_parent, m)?)?;
-    hooks.set_item("after_in_child", wrap_pyfunction!(_after_fork_in_child, m)?)?;
+    hooks.set_item("before", wrap_pyfunction!(before_fork, m)?)?;
+    hooks.set_item("after_in_parent", wrap_pyfunction!(after_fork_in_parent, m)?)?;
+    hooks.set_item("after_in_child", wrap_pyfunction!(after_fork_in_child, m)?)?;
     os.call_method("register_at_fork", (), Some(&hooks))?;
     Ok(())
 }
 
 /// Test hook: the exception a SQLite result code becomes, as a store call would raise it.
 #[pyfunction]
-fn _sqlite_error(code: i32) -> PyErr {
+#[pyo3(name = "_sqlite_error")]
+fn sqlite_error(code: i32) -> PyErr {
     let failure = rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
     to_py_err(Error::from_sqlite(failure, Duration::ZERO))
 }
@@ -420,7 +432,8 @@ fn _sqlite_error(code: i32) -> PyErr {
 #[pyfunction]
 #[pyo3(signature = (reset = false))]
 #[allow(unsafe_code)]
-fn _sqlite_memory(reset: bool) -> (i64, i64) {
+#[pyo3(name = "_sqlite_memory")]
+fn sqlite_memory(reset: bool) -> (i64, i64) {
     // SAFETY: both functions only read (and optionally reset) SQLite's global memory counters;
     // they take no pointers and are safe to call from any thread at any time.
     unsafe { (rusqlite::ffi::sqlite3_memory_used(), rusqlite::ffi::sqlite3_memory_highwater(i32::from(reset))) }
@@ -432,7 +445,8 @@ fn _sqlite_memory(reset: bool) -> (i64, i64) {
 #[cfg(coverage)]
 #[pyfunction]
 #[allow(unsafe_code)]
-fn _write_coverage() -> i32 {
+#[pyo3(name = "_write_coverage")]
+fn write_coverage() -> i32 {
     unsafe extern "C" {
         fn __llvm_profile_write_file() -> std::ffi::c_int;
     }
@@ -446,7 +460,8 @@ fn _write_coverage() -> i32 {
 /// installs nothing). Live: `init_failed` becomes
 /// `installed` once a later initialization ran them. Not part of the public API.
 #[pyfunction]
-fn _sqlite_mutex_status() -> &'static str {
+#[pyo3(name = "_sqlite_mutex_status")]
+fn sqlite_mutex_status() -> &'static str {
     sqlite_mutex::status().map_or("not_attempted", MutexStatus::as_str)
 }
 
@@ -511,7 +526,8 @@ fn pep440(version: &str) -> String {
 }
 
 #[pymodule(gil_used = false)]
-fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_core")]
+fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
     // First, before anything here can reach SQLite (`_sqlite_memory` takes its MEM static mutex).
     install_sqlite_mutex(py)?;
@@ -534,23 +550,23 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("CorruptKeyError", py.get_type::<CorruptKeyError>())?;
     m.add_function(wrap_pyfunction!(sqlite_version, m)?)?;
     #[cfg(coverage)]
-    m.add_function(wrap_pyfunction!(_write_coverage, m)?)?;
+    m.add_function(wrap_pyfunction!(write_coverage, m)?)?;
     m.add_function(wrap_pyfunction!(sqlite_compile_options, m)?)?;
     // Test hooks for the value codec; not part of the public API.
-    m.add_function(wrap_pyfunction!(codec::_encode, m)?)?;
-    m.add_function(wrap_pyfunction!(codec::_decode, m)?)?;
-    m.add_function(wrap_pyfunction!(_sqlite_memory, m)?)?;
-    m.add_function(wrap_pyfunction!(_gate_stats, m)?)?;
-    m.add_function(wrap_pyfunction!(_set_maintenance_floor, m)?)?;
-    m.add_function(wrap_pyfunction!(_set_io_delay_for_tests, m)?)?;
-    m.add_function(wrap_pyfunction!(_wait_for_deletes, m)?)?;
-    m.add_function(wrap_pyfunction!(_fail_next_maintenance_turns, m)?)?;
-    m.add_function(wrap_pyfunction!(_set_default_maintenance_interval, m)?)?;
-    m.add_function(wrap_pyfunction!(_maintenance_totals, m)?)?;
-    m.add_function(wrap_pyfunction!(cache::_open_fanout_keeping_stored, m)?)?;
-    m.add_function(wrap_pyfunction!(_sqlite_error, m)?)?;
-    m.add_function(wrap_pyfunction!(_held_stores, m)?)?;
-    m.add_function(wrap_pyfunction!(_sqlite_mutex_status, m)?)?;
+    m.add_function(wrap_pyfunction!(codec::encode_hook, m)?)?;
+    m.add_function(wrap_pyfunction!(codec::decode_hook, m)?)?;
+    m.add_function(wrap_pyfunction!(sqlite_memory, m)?)?;
+    m.add_function(wrap_pyfunction!(gate_stats, m)?)?;
+    m.add_function(wrap_pyfunction!(set_maintenance_floor, m)?)?;
+    m.add_function(wrap_pyfunction!(set_io_delay_for_tests, m)?)?;
+    m.add_function(wrap_pyfunction!(wait_for_deletes, m)?)?;
+    m.add_function(wrap_pyfunction!(fail_next_maintenance_turns, m)?)?;
+    m.add_function(wrap_pyfunction!(set_default_maintenance_interval, m)?)?;
+    m.add_function(wrap_pyfunction!(maintenance_totals, m)?)?;
+    m.add_function(wrap_pyfunction!(cache::open_fanout_keeping_stored, m)?)?;
+    m.add_function(wrap_pyfunction!(sqlite_error, m)?)?;
+    m.add_function(wrap_pyfunction!(held_stores, m)?)?;
+    m.add_function(wrap_pyfunction!(sqlite_mutex_status, m)?)?;
     m.add("FormatMismatchError", py.get_type::<FormatMismatchError>())?;
     m.add("LayoutMismatchError", layout_mismatch_type(py)?)?;
     m.add("ForkedInsideTransactionError", py.get_type::<ForkedInsideTransactionError>())?;
