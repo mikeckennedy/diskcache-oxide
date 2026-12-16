@@ -542,6 +542,9 @@ def _postprocess(dest: Path) -> None:
 def _check_outputs(dest: Path) -> list[str]:
     """What's missing or wrong in the mirrored site. Empty when the build is good."""
     problems = [f'{name} is missing from {dest}' for name in REQUIRED if not (dest / name).is_file()]
+    if not any((dest / 'reference').glob(f'{MEMBER_PAGE_PREFIX}*.html')):
+        # Without this, another rename would leave no redirects and no methods in llms.txt, and nothing to check.
+        problems.append(f'no member page is named reference/{MEMBER_PAGE_PREFIX}*.html: Great Docs renamed them again')
     llms = (dest / 'llms.txt').read_text(encoding='utf-8') if (dest / 'llms.txt').is_file() else ''
     problems += [
         f'llms.txt does not list reference/{page.name}'

@@ -35,11 +35,17 @@ pytestmark = [
 # The same program on both sides. Every value says who wrote it and carries its own digest, so a page read from
 # the wrong place in the WAL can't pass for a value.
 WORKER = """
-import hashlib, json, random, sys, time
+import hashlib, json, os, random, sys, time
 import diskcache_oxide
 from diskcache_oxide import Cache
 
 directory, name, seconds = sys.argv[1], sys.argv[2], float(sys.argv[3])
+# One byte for every commit, written once the commit has returned. The kernel keeps it when this process is
+# killed, so the files' sizes say how many commits the cache must still hold.
+incr_log, pair_log = (
+    os.open(f'{directory}.{name}.{os.getpid()}.{kind}', os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    for kind in ('incr', 'pair')
+)
 rng = random.Random(name)
 
 def make(n, size):
@@ -61,6 +67,7 @@ n = 0
 while time.monotonic() < deadline:
     n += 1
     cache.incr('total')
+    os.write(incr_log, b'.')
     done['incr'] += 1
     # Small values in the WAL, and now and then one in a value file.
     cache.set(f'shared{rng.randrange(200)}', make(n, 100_000 if n % 50 == 0 else rng.randrange(2_000)))
@@ -74,6 +81,7 @@ while time.monotonic() < deadline:
         assert left == right, ('torn transaction', left, right)
         cache.set('left', left + 1)
         cache.set('right', right + 1)
+    os.write(pair_log, b'.')
     done['pairs'] += 1
     if n % 7 == 0:
         cache.delete(f'shared{rng.randrange(200)}')
@@ -121,6 +129,20 @@ def assert_sound(directory: Path, first: str = 'old') -> None:
         assert json.loads(done.stdout) == [], side
 
 
+def assert_commits_kept(directory: Path, kills: int) -> int:
+    """Every commit a worker saw return is still there, and nothing else but one more per killed process: the
+    commit it died after making and before recording. Returns the number recorded."""
+
+    def recorded(kind: str) -> int:
+        return sum(log.stat().st_size for log in directory.parent.glob(f'{directory.name}.*.{kind}'))
+
+    with Cache(directory) as cache:
+        assert recorded('incr') <= cache.get('total', 0) <= recorded('incr') + kills
+        assert cache.get('left', 0) == cache.get('right', 0)
+        assert recorded('pair') <= cache.get('left', 0) <= recorded('pair') + kills
+    return recorded('incr')
+
+
 def test_two_sqlites_lose_no_update_and_tear_no_transaction(tmp_path: Path) -> None:
     directory = tmp_path / 'c'
     Cache(directory).close()
@@ -143,10 +165,13 @@ def test_two_sqlites_lose_no_update_and_tear_no_transaction(tmp_path: Path) -> N
     assert versions['new0'] == diskcache_oxide.__version__, versions
     totals = {name: last for name, (_, last) in reports.items()}
     assert all(last['seen'] and last['opens'] > 1 for last in totals.values()), totals
+    for side in sides():
+        assert sum(last['checkpoints'] for name, last in totals.items() if name.startswith(side)), (side, totals)
     print(totals)
     with Cache(directory) as cache:
         assert cache['total'] == sum(last['incr'] for last in totals.values()), totals
         assert cache['left'] == cache['right'] == sum(last['pairs'] for last in totals.values()), totals
+    assert_commits_kept(directory, kills=0)
     assert_sound(directory)
 
 
@@ -155,31 +180,33 @@ def test_either_sqlite_recovers_a_wal_the_other_was_killed_writing(tmp_path: Pat
     Cache(directory).close()
     rng = random.Random(38)
     deadline = time.monotonic() + SECONDS
-    kills = recoveries = 0
+    rounds = kills = recoveries = 0
     workers = {side: start(python, directory, side, 600) for side, python in sides().items()}
     try:
         while time.monotonic() < deadline:
             time.sleep(rng.uniform(0.2, 0.5))
             # Every other round both die, so whoever opens next recovers the WAL from its file alone.
-            victims = list(workers) if kills % 2 else [rng.choice(list(workers))]
+            victims = list(workers) if rounds % 2 else [rng.choice(list(workers))]
             for side in victims:
                 assert workers[side].poll() is None, (side, workers[side].communicate()[1])
                 workers[side].kill()
             for side in victims:
                 workers[side].communicate()
-            kills += 1
+            rounds += 1
+            kills += len(victims)
             if len(victims) == len(workers):
                 recoveries += 1
                 assert_sound(directory, first='new' if recoveries % 2 else 'old')
+                assert_commits_kept(directory, kills)
             for side in victims:
                 workers[side] = start(sides()[side], directory, side, 600)
     finally:
         for worker in workers.values():
             worker.kill()
             worker.communicate()
-    print(f'{kills} kills, {recoveries} recoveries with no process left')
+    kills += len(workers)
+    commits = assert_commits_kept(directory, kills)
+    print(f'{kills} processes killed, {recoveries} recoveries with no process left, {commits} increments kept')
     assert recoveries >= 2, 'too short a run for each side to recover once'
-    with Cache(directory) as cache:
-        assert cache['left'] == cache['right'] > 0
-        assert cache['total'] >= cache['left']
+    assert commits > 0
     assert_sound(directory)
