@@ -1,6 +1,6 @@
 # Plan 36: streamed values with zstd compression (the build of plan 35)
 
-Status: in progress (2026-12-08), reviewed once by the-rust-architect (ready with changes, all folded in; see the Log). Michael's go came the same day (plan 35, step 7): streamed values and compression are built together and ship as one release, 0.6.10, and handing out a value's path is left for later.
+Status: done, released as 0.6.10 on 2026-12-16 after [plan 37](37-file-io-off-the-interpreter.md), whose last log entry has the final soak. Started 2026-12-08, reviewed once by the-rust-architect (ready with changes, all folded in; see the Log). Michael's go came the same day (plan 35, step 7): streamed values and compression are built together and ship as one release, 0.6.10, and handing out a value's path is left for later.
 
 ## The goal
 

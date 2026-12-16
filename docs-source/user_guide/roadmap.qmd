@@ -17,7 +17,7 @@ Keep diskcache's API, fix what's wrong underneath it, and make it fast. With 0.2
 
 ### Stage 2: the complete local caching toolkit (in progress)
 
-The things a modern Python stack needs that diskcache never had. Sharding that doesn't lock every shard for a transaction and coordination recipes that hold across every process are already in. So is a [Django cache backend](django.qmd). Still to come are threads that scale on free-threaded Python, and an async API.
+The things a modern Python stack needs that diskcache never had. Sharding that doesn't lock every shard for a transaction and coordination recipes that hold across every process are already in. So are a [Django cache backend](django.qmd) and [large values](large-values.qmd) that stream in and out, compressed. What's left is to find out whether an async API earns its place.
 
 ### Stage 3: a cache server
 
@@ -87,17 +87,24 @@ A cache looks after itself, with no `expire()` to schedule. One small Rust threa
 
 `'BACKEND': 'diskcache_oxide.DjangoCache'` runs Django's cache framework (the low-level API, the per-view and per-site cache, template fragments and the cache session engines) on diskcache-oxide, every worker sharing one cache on disk, with `add()` and `incr()` atomic across processes. It passes Django's own cache tests from the source of Django 5.2, 6.0 and 6.1, on every Python each supports. See [Django cache backend](django.qmd).
 
+### Done: free-threaded performance (0.6.10)
+
+Threads were measured on 3.14t and 3.15t, on a Mac and on an x86-64 Linux host, to find what keeps them from scaling. On Linux they do scale: at 1,000 reads to 1 write, 8 threads on one plain `Cache` do 3.1 times the work of one, and on a `FanoutCache` 3.9 times. On a Mac they gain up to about 4 threads and then fall back, because macOS serializes the file locks SQLite takes for every read. Nothing in the library's own Python layer was holding threads back. The one change that would have gone further, keeping a connection inside a read transaction so reads skip that lock, was prototyped and turned down as too complicated for what it gains. The work also made a memoized hit about 20% faster. See [Performance](performance.qmd#free-threaded-scaling).
+
+### Done: large values (0.6.10)
+
+`set(key, source, read=True)` stores a value from a file or a stream of chunks, and `read()` hands one back a piece at a time, so neither side holds the whole value in memory. Values stored that way are compressed with zstd when they shrink, and `compress_all=True` extends that to every large value. See [Large values](large-values.qmd).
+
 ### Next
 
-In roughly this order:
 
-- **Free-threaded performance**: Make throughput scale with threads on 3.14t and 3.15t. Today a cached read spends about 60% of its time in one system call SQLite makes for its shared-memory lock, and that's the first target.
 - **`AsyncCache`**: An async API for asyncio frameworks that can't slow down the sync one, including `transact_async()`. It starts as an experiment and ships only if it earns its place; if it doesn't, this page will say why.
 - **Network server**: Stage 3, above. Speculative, and a separate product if it happens.
 
 ### Decided against, and why
 
 - **Least-recently-used and least-frequently-used eviction.** diskcache implements them by writing to the database on every `get`. Reads that never write are what let many processes read at once without queueing, so these stay out unless a design keeps reads write-free. Least-recently-stored stays the default, and `eviction_policy='none'` turns eviction off.
+- **An in-memory layer in front of the cache.** Each process would keep its own copies of hot values and skip SQLite when reading them. Every other process would then have to notice, at once, that a copy had gone stale, and a mistake there serves old data with no error. Correctness comes before speed, and a small cached read already takes about a microsecond.
 - **`Deque` and `Index`, until someone asks.** If you need one, open an issue. An `Index` is only as general as the key types, and both default to a temporary directory, which diskcache-oxide doesn't do.
 - **`disk=` and `Disk` subclasses.** A Python class on every read and write would undo the Rust engine; `serializer=` and `register_type()` cover what people used them for.
 - **Pickled keys.** Keys are never pickled, so listing keys never runs pickle and a key's identity doesn't depend on pickle's bytes.
@@ -107,7 +114,7 @@ In roughly this order:
 
 Ideas being considered, not yet committed to:
 
-- **Handing out a value file's path**, for code that needs a real file on disk (`sendfile`, a subprocess, `mmap`). [`read=True` and `read()`](large-values.qmd) stream a value in and out today; a path would have to stay valid while the cache evicts, which is the part still being designed.
+- **Handing out a value file's path**, for code that needs a real file on disk (`sendfile`, a subprocess, `mmap`). [`read=True` and `read()`](large-values.qmd) stream a value in and out today; a path would have to stay valid while the cache evicts, so it waits until someone needs it.
 - **Encryption at rest**, if a real need appears: SQLCipher for the database, authenticated encryption for spill files.
 
 ## Non-goals

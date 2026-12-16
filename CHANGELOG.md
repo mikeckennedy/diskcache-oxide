@@ -4,6 +4,10 @@ All notable changes to diskcache-oxide are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+### Documentation
+
+- The roadmap lists free-threaded performance and large values as done. The README, the home page and the performance and concurrency pages no longer call free-threaded scaling the next thing to build: they say how far threads scale on Linux and on macOS, and why.
+
 ## [0.6.10] - 2026-12-16
 
 No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html). 0.5.9 was tagged but never published to PyPI; its changes (the faster memoized call and the corrected multi-process explanation) are listed here.

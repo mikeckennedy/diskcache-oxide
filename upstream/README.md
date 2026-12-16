@@ -2,7 +2,7 @@
 
 Bugs and gotchas in [python-diskcache](https://github.com/grantjenks/python-diskcache) 5.6.3, found while writing the diskcache-oxide conformance suite. Each has a standalone repro in `repros/`. The repros exit with 1 when the bug reproduces and print what they observed. Run them with an environment that has `diskcache==5.6.3` installed, e.g. `venv/bin/python upstream/repros/<name>.py` from the repo root.
 
-None of these has been filed yet. Filing them upstream is Michael's call. Where to file: [upstream](https://github.com/grantjenks/python-diskcache/issues) is largely unmaintained; the [diskcache-community](https://github.com/secondwindoss/diskcache-community) fork (as of 2026-10-27) has no issues filed but is actively merging fixes.
+We keep these as documentation and don't file them upstream (Michael, 2026-12-16): diskcache's maintainer isn't interested. They record why diskcache-oxide behaves differently, and `tests/DIVERGENCES.md` and the docs refer to them by number.
 
 Status checked on 2026-10-27, against open and closed issues and PRs in both repos.
 

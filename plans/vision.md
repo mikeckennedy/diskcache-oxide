@@ -11,7 +11,7 @@ Ideas that aren't ready to plan: worth remembering, not committed to. When one b
 
 **The idea:** expire on a timer, so "expires at noon" means gone at noon everywhere, not just for lookups. Pieces, roughly in the order they'd be worth doing:
 
-**Status (2026-11-13):** items 1 and 3 and the refinement below shipped in 0.3.5 as D-060. The sweeper (2) grew into background maintenance, [plan 28](28-background-maintenance.md): one thread per process doing all of a cache's housekeeping, with the stores spread across the interval (Michael), instead of a thread per store.
+**Status (2026-11-13):** items 1 and 3 and the refinement below shipped in 0.3.5 as D-060. The sweeper (2) grew into background maintenance, [plan 28](28-background-maintenance.md), also shipped in 0.3.5: one thread per process doing all of a cache's housekeeping, with the stores spread across the interval (Michael), instead of a thread per store.
 
 1. **Filter listings at query time:** `__iter__`/`iterkeys()` skip rows with `expire_time <= now`. It's cheap (the keyset pages already run a query) and exact, with no thread. It diverges from diskcache, so it would need a divergence entry.
 2. **A background sweeper per store** (also the home of WAL checkpointing, Phase 2.5 item 10 in the roadmap, so this thread is now planned rather than only an idea): a Rust thread, so no Python and no interpreter involvement, that runs the existing chunked `expire()` every interval (say once a minute; configurable, off-able).
@@ -35,13 +35,15 @@ Ideas that aren't ready to plan: worth remembering, not committed to. When one b
 
 ## In-process near-cache
 
-Not planned; recorded so it isn't re-derived (Michael, 2026-10-28: "interesting, but a little fraught"). The idea is a per-process memory layer that `get` checks before SQLite. Each value's encoded bytes are stored with a generation counter from a shared-memory file of per-key-hash counters that writers bump after each commit. A hit skips SQLite (and its `-shm` lock) entirely. Writes stay synchronous.
+**Declined (Michael, 2026-12-16):** we prioritize correctness over speed at this point, and a mistake here serves stale data silently. Recorded so it isn't re-derived (2026-10-28: "interesting, but a little fraught"). The idea was a per-process memory layer that `get` checks before SQLite. Each value's encoded bytes are stored with a generation counter from a shared-memory file of per-key-hash counters that writers bump after each commit. A hit skips SQLite (and its `-shm` lock) entirely. Writes stay synchronous.
 
-- **Why it's on hold:** an `mmap`'d counter file and its cross-process memory ordering are hard to get right, and harder across platforms (Windows is on the roadmap).
+- **The hard part:** an `mmap`'d counter file and its cross-process memory ordering are hard to get right, and harder across platforms (Windows is on the roadmap).
 - **Rejected variant, buffering writes in memory and flushing them periodically:** it breaks cross-process `add()`/`incr()` atomicity (the rate limiter), makes writes invisible to other processes until the flush, loses them on a crash, and duplicates them across `fork()`.
 
 
 ## A large-file cache
+
+**Status (2026-12-16):** built in 0.6.10 in a narrower form, as streamed values on `Cache` and `FanoutCache` rather than a sibling class: `set(key, source, read=True)`, `read(key)` and zstd compression ([plan 35](35-large-value-streaming.md), [plan 36](36-streamed-values-build.md)). What's left of the idea below is handing out a value's path (`get_path`, a move-in `set`), which waits until someone needs it and gets its own plan then. The rest is the original idea, kept for the record.
 
 Pure speculation (Michael, 2026-10-28): "a complicated feature, but it also might be neat". A sibling of `Cache`, as `NullCache` is, for caching whole files: rendered images, downloads, generated PDFs, model outputs. Each file is stored **unmodified** in a files folder inside the cache directory (compression is possible, but probably not), and the database holds only its key and metadata: size, store and access times, expiry, content type, perhaps a checksum. Everything the cache already does for keys then manages real files: `expire`, `cull` and `size_limit`, eviction, `delete`, the cross-process write lock, `add()` atomicity.
 

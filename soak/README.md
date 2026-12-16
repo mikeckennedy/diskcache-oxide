@@ -66,3 +66,7 @@ Two things to keep in mind when comparing runs:
 
 - **`wal_ckpt_max_pause_us` and "worst pause" now sum every `TRUNCATE` try in a round** (plan 09, step 2b), so they aren't comparable with soaks before commit `5b2ea85`, which timed one try.
 - **Several writers in several processes are a documented limit, not a failure** (D-024: `wal_size_limit` is a target). `--auto-writers 2` runs that shape: its rate and peak WAL are reported, and its rate isn't judged. A very large peak still raises the existing WAL flag, which makes the verdict WARN.
+
+## The stuck timed wait on macOS
+
+Two soaks on macOS 27.2 failed on one `lane-stall` each, where a wait of a few milliseconds in the standard library didn't return for minutes (plan 37's Log). `soak/macos_timed_wait_repro.py` hunts for it without the library loaded. `--self-test` proves it catches a stuck thread. For a real run, on the mini with no soak beside it: `caffeinate -i nice -n 20 python soak/macos_timed_wait_repro.py --hours 24`. Results go to `soak-results/stuck-waits/`.

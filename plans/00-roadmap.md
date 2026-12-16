@@ -56,7 +56,9 @@ A clean-room, pure-Rust reimplementation of [python-diskcache](https://grantjenk
 1. **0.1.2** ([plan 23](23-over-eviction-and-deferred-tests.md)): the over-eviction fix and the tests held behind 0.1.1's freeze, then PGO wheels on the Studio and htz, and Talk Python moves from 0.1.1 to 0.1.2.
 2. **Phase 6, all of it, before Phase 4**, starting with `memoize` and non-`str` keys: they are what a diskcache user meets first, and each group that lands is something new to release to PyPI. Its decisions (Michael, 2026-11-10) and its four releases are in [plan 24](24-phase-6-parity.md).
 2a. **A Django cache backend**, an oxide backend of its own, as its own phase right after Phase 6 (Michael, 2026-11-10: "it's going to be a big job"). diskcache's `DjangoCache` class stays out. Done in plan 31 ([plans/31-django-cache-backend.md](31-django-cache-backend.md)), released in 0.4.6.
-3. **Phase 4** (free-threaded performance). Its measurements run on the mini if it's free, otherwise on the Studio.
+3. **Phase 4** (free-threaded performance). Done in [plan 34](34-free-threaded-performance.md) (2026-11-28), after the [plan 33](33-cross-process-read-scaling.md) spike; tagged 0.5.9 and published in 0.6.10.
+3a. **Large values** (from the vision's large-file cache): streamed values and zstd compression. Done in plans [35](35-large-value-streaming.md), [36](36-streamed-values-build.md) and [37](37-file-io-off-the-interpreter.md), released in 0.6.10 (2026-12-16).
+3b. **Dependency and toolchain updates**, [plan 38](38-dependency-updates.md), not started: 0.6.11, under the full gate.
 4. **Phase 5** (`AsyncCache`), as speculative spikes: it ships only if it earns its keep, and if it doesn't, the reasons are written down (in its plan and in the user guide's roadmap page), so the question isn't reopened without new evidence.
 
 ### Phase 0: Behavior spec and conformance harness
@@ -165,6 +167,8 @@ Swap diskcache-oxide in behind the existing `DurableCache`/`cache_service` facto
 
 ### Phase 4: Free-threaded performance
 
+**Status (2026-11-28):** done, see [plan 34](34-free-threaded-performance.md). What follows is the phase as it was planned.
+
 Throughput and contention tuning on 3.14t/3.15t: many threads and processes on one directory, pool sizing, and hot-path profiling (`get` especially). The benchmark check is `bench.gate`, run by hand on Michael's machines with no CI service (Michael, 2026-11-22): latency and the threaded mixes against diskcache on GIL and free-threaded builds, and, since plan 34, oxide's own scaling (a plain `Cache` and a `FanoutCache(8)` at 2 and 4 threads and processes, as a ratio to one, against floors recorded per machine).
 
 
@@ -214,7 +218,7 @@ Each item gets conformance tests against diskcache first. Candidate groups, each
 From [vision.md](vision.md#expiry-that-keeps-itself-accurate-michael-2026-10-28), in two steps:
 
 1. **Done (0.3.5): hide expired rows everywhere (D-060).** `len()`, `iterkeys()`, `iter()` and `reversed()` leave out an entry the moment it expires, by the cache's clock, as lookups always did. `len()` is the stored total less the expired rows not yet removed, counted through the partial `cache_expire` index. After this, when a row is physically removed affects only disk space, never what a caller reads.
-2. **Next, after 0.3.5 and before the Django backend (Michael): background maintenance (plan 28, draft, reviewed once).** One Rust thread per process, not one per cache (Michael, 2026-11-13), doing a cache's housekeeping rather than only expiry: expire and cull, the WAL checkpoint, the value-folder sweep (FanoutCache shards included), and perhaps idle connection trimming. It serves every open store, each `Cache` and each `FanoutCache` shard, spread evenly over the interval: with the default 300 s and four caches, at 0:00, 1:15, 2:30 and 3:45. `maintenance_interval=` is set when the cache is created (0 for off). A `settings` row holding the last sweep time lets the processes sharing a cache take turns, and a tidy cache is only read, never locked. Failures are counted in `stats()` and logged once from the next Python call. It's the Full release tier: maintenance, locks, the fork gate and a new thread.
+2. **Done (0.3.5): background maintenance (plan 28).** One Rust thread per process, not one per cache (Michael, 2026-11-13), doing a cache's housekeeping rather than only expiry: expire and cull, the WAL checkpoint, the value-folder sweep (FanoutCache shards included), and perhaps idle connection trimming. It serves every open store, each `Cache` and each `FanoutCache` shard, spread evenly over the interval: with the default 300 s and four caches, at 0:00, 1:15, 2:30 and 3:45. `maintenance_interval=` is set when the cache is created (0 for off). A `settings` row holding the last sweep time lets the processes sharing a cache take turns, and a tidy cache is only read, never locked. Failures are counted in `stats()` and logged once from the next Python call. It's the Full release tier: maintenance, locks, the fork gate and a new thread.
 
 ### Phase 7 (very speculative): A cache server, as a separate product
 
