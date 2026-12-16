@@ -83,7 +83,7 @@ impl Drop for AttachedWindow {
 /// operation has been retrying. Must be called with no gate level, connection or transaction held.
 pub fn backoff(waited: Duration) {
     let pause = if waited < LONG_AFTER { SHORT_BACKOFF } else { LONG_BACKOFF };
-    gate::run_blocking(&|| std::thread::sleep(pause));
+    gate::run_blocking(|| std::thread::sleep(pause));
 }
 
 /// The longest wait a deadline can represent; longer timeouts wait this long.

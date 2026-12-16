@@ -27,6 +27,8 @@ __all__ = [  # noqa: RUF022 (PyO3's order, checked by test_stubs.py)
     '_sqlite_memory',
     '_gate_stats',
     '_set_maintenance_floor',
+    '_set_io_delay_for_tests',
+    '_wait_for_deletes',
     '_fail_next_maintenance_turns',
     '_set_default_maintenance_interval',
     '_maintenance_totals',
@@ -119,6 +121,13 @@ def _gate_stats() -> dict[str, Any]:
 
 def _set_maintenance_floor(seconds: float) -> None:
     """Test hook: lets `maintenance_interval` go below a second, so tests can watch maintenance run."""
+
+def _set_io_delay_for_tests(call: str, seconds: float) -> None:
+    """Test hook: every value-file call of kind `call` (create, rename, open, stat, touch, remove, close) sleeps
+    `seconds` first, with the interpreter released."""
+
+def _wait_for_deletes(seconds: float) -> bool:
+    """Test hook: waits up to `seconds` for this process's queued value-file unlinks; whether the queue emptied."""
 
 def _fail_next_maintenance_turns(turns: int) -> None:
     """Test hook: the next `turns` background maintenance turns in this process fail."""
@@ -714,9 +723,12 @@ class Cache:
             compress: The zstd level for this value's file, as for `set()`.
 
         Returns:
-            True if the value was stored, False if the key already held a live value. With
-            `durable=True`, also False if the write failed, so a claim fails closed. A `NullCache`
-            returns True, so use a non-durable handle for claims and locks.
+            True if the value was stored, False if the key already held a live value. A value of
+            64 KiB or more (not read from a source) is checked first without waiting, so on a live
+            key that's False at once, with no file written, even while another thread or process
+            holds the write lock (D-069). With `durable=True`, also False if the write failed, so a
+            claim fails closed. A `NullCache` returns True, so use a non-durable handle for claims
+            and locks.
 
         Raises:
             TypeError: The value can't be stored exactly without pickle, or `expire` is a `bool`.

@@ -20,6 +20,7 @@ from diskcache_oxide import (
     ShardedCacheLike,
     StreamingCacheLike,
     TransactionalCacheLike,
+    _core,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -240,6 +241,8 @@ _BIG = 70_000  # over the 64 KiB spill threshold
 
 
 def _value_files(directory: Path) -> set[Path]:
+    # Queued unlinks first: a replaced or deleted value's file is the deleter thread's (plan 37, D-070).
+    _core._wait_for_deletes(5.0)
     return set(directory.rglob('*.val'))
 
 
@@ -321,6 +324,8 @@ def test_held_maintenance_unlinks_value_files_only_once_it_commits(tmp_path: Pat
                     raise RuntimeError('abort')
         except RuntimeError:
             assert not commit
+        # The commit's unlinks are the deleter's (plan 37).
+        _core._wait_for_deletes(5)
         after = _value_files(tmp_path / 'c')
         if commit:
             assert after < before and len(before) - len(after) == removed

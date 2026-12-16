@@ -4,7 +4,9 @@ All notable changes to diskcache-oxide are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
-This will be 0.6.10. No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html).
+## [0.6.10] - 2026-12-16
+
+No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html). 0.5.9 was tagged but never published to PyPI; its changes (the faster memoized call and the corrected multi-process explanation) are listed here.
 
 ### Added
 
@@ -13,10 +15,17 @@ This will be 0.6.10. No format change: caches made by 0.3.5 and later open as th
 
 ### Changed
 
+- A slow disk no longer stops other Python threads. Every filesystem call on a value file (create, write, rename, open, stat, unlink) runs with the interpreter released, and a large `set`, `add` or `push` releases it once around the whole write. On macOS a metadata call can stall for a second or more under heavy I/O. Before, a stall like that held the interpreter, so every other thread in the process stopped with it (on 3.14t, a fork or a garbage collection did). Now only the call that stalls waits.
+- A `delete`, overwrite, `pop`, `incr` or culling `set` of a large value returns before its old file is gone. The file is unlinked by one native thread per process, which stops for every `fork()` (CPython never warns about forking a multi-threaded process) and starts again after it. The row is gone when the call returns, so the value is never read again; a directory listing can show the file for a moment (D-070). `close()`, `clear()`, `check()` and interpreter exit wait for a cache's queued unlinks, with a deadline. A spilled `delete` behind four busy threads took 27 ms when it had to win the interpreter back after its unlink, and now takes 0.04 ms.
+- A large `add` (64 KiB or more) on a key that's already there returns `False` without writing a file, and without waiting for another thread's or process's write transaction, where it used to wait for the lock and could raise `Timeout` (D-069).
 - `get` and `pop` read a large `bytes` value straight into the object they return, so it is in memory once where it used to be there twice for a moment.
 - `FanoutCache` has `read()` and `read=` (D-039 no longer lists them as missing).
 - The extension bundles zstd 1.6.0 (through the `zstd` crate, built from source, never a system library) and exports none of its symbols. `serde_json` moves to 1.0.157 for three advisories against 1.0.154 (RUSTSEC-2026-0649, -0650, -0659).
 - A memoized call with positional arguments only, on a function decorated without `typed` or `ignore`, builds its key directly: a cache hit spends about 100 ns in the wrapper instead of about 400 (1.19 µs a hit against 1.50 on 3.14, on an Apple M5 Max). The key is the same tuple as before, so entries memoized by earlier versions are still found. Calls with keyword arguments build their key as before.
+
+### Fixed
+
+- In a process forked without Python's at-fork hooks (a C-level `fork()`: uWSGI's workers by default, or an extension's own), background maintenance never ran, since the child took its parent's thread for its own, and an `os.fork()` or a `multiprocessing` start in that child then crashed it (`SIGTRAP` on macOS) trying to stop a thread that wasn't there. The library's threads now record the process they belong to, and such a child starts its own. In every release since 0.3.5, which brought background maintenance.
 
 ### Documentation
 
@@ -184,7 +193,8 @@ The first release: diskcache's `Cache` API on a Rust engine and SQLite storage, 
 
 Development before this release, including the `0.1.0.dev` builds (`0.1.0.dev1` was yanked from PyPI), is in the git history. A `0.1.0` and a `0.1.1` were built and verified but never published: new tests found two bugs just before the first upload and a third (a size-limited cache evicting entries it had room for) just before the second, each fixed first, so `0.1.2` is the first release on PyPI. `0.1.1` ran in production at Talk Python in the meantime. The `0.0.1` on PyPI is a name placeholder with no code.
 
-[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.5.8...HEAD
+[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.10...HEAD
+[0.6.10]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.5.8...v0.6.10
 [0.5.8]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.7...v0.5.8
 [0.4.7]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.3.5...v0.4.6

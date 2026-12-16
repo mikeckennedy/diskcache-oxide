@@ -2,6 +2,8 @@
 //! writer decides, what each read path gives back, and what damage looks like.
 //!
 //! Not under Miri, which can't run the C library.
+// Tests set up and inspect directories directly; the plan 37 bans are for the library.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 #![cfg(not(miri))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 // Values here are megabytes long: `assert!(a == b)` keeps a failure from printing both, and the

@@ -27,6 +27,8 @@
 //! inserted, never in `Drop`. The registry mutex is only taken under the gate, so a child never
 //! inherits it locked. Across `fork()`, the `Store` is reset in place: its pool, write lock and
 //! slot counter all recognize the new [process generation](crate::gate::generation).
+// Plan 37: every filesystem call here goes through `crate::fsio` (clippy.toml lists the rest).
+#![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -194,9 +196,10 @@ pub struct Store {
     deferred_releases: AtomicUsize,
     /// Background maintenance's state on this store (plan 28): the turns in flight and the claims.
     upkeep: crate::background::Upkeep,
-    /// Value files an unlink couldn't remove, even after retrying a Windows sharing violation (plan 25,
-    /// R-M7): each is left with no row, outside the totals, until `check(fix=True)`.
-    left_files: AtomicU64,
+    /// This store's unlinks: the deleter's tickets, and the value files an unlink couldn't remove,
+    /// even after retrying a Windows sharing violation (plan 25, R-M7), each left with no row, outside
+    /// the totals, until `check(fix=True)` (plan 37, `crate::deleter`).
+    deletes: Arc<crate::deleter::Deletes>,
     /// Cached copies of the persisted settings.
     limits: CachedLimits,
     /// A write transaction held across calls (`transact()`): its owner thread's operations run on
@@ -307,6 +310,10 @@ impl BackgroundTurn<'_> {
 #[must_use = "a retiring release waits for background turns, or says why it doesn't"]
 pub(crate) struct Retirement<'a>(Option<&'a Store>);
 
+/// The least a retiring release waits for the store's queued unlinks (plan 37), whatever is left of
+/// its budget: enough for the deleter's one unlink in hand on a healthy volume.
+pub(crate) const RELEASE_DELETES_FLOOR: Duration = Duration::from_millis(100);
+
 impl Retirement<'_> {
     /// Waits, with no gate level held, until `deadline` (but at least [`TURN_DRAIN_FLOOR`]) for
     /// background turns on a store this release retired. Returns whether it retired the store.
@@ -337,7 +344,8 @@ struct Pinned {
 }
 
 /// A held transaction's value files, relative to the cache directory. The ones it replaced or
-/// deleted are unlinked once it commits; the ones it created, once it rolls back.
+/// deleted are unlinked once it commits; the ones it created, once it rolls back (both through
+/// [`Store::unlink`], so on a Python thread by the deleter).
 #[derive(Debug, Default)]
 struct HeldFiles {
     removed: Vec<String>,
@@ -475,9 +483,6 @@ struct Abandoned {
     hold: Option<HoldGuard<'static>>,
     share: Option<HeldShare<'static>>,
 }
-
-/// How many value files [`Store::unlink`] deletes before it releases the interpreter to do it.
-const UNLINK_DETACH_AT: usize = 8;
 
 /// How long releasing a handle (`close()`, `del`) waits behind a pending fork before it defers. A
 /// flat budget of its own: `min(timeout, 1 s)` would defer on ordinary forks with small timeouts, and
@@ -766,7 +771,7 @@ impl Store {
             handles: AtomicIsize::new(1),
             deferred_releases: AtomicUsize::new(0),
             upkeep: Self::new_upkeep(&gate, &stores, options.maintenance),
-            left_files: AtomicU64::new(0),
+            deletes: Arc::default(),
             limits: CachedLimits::new(limits),
             pinned: Mutex::new(PinnedSlot::Empty),
             pinned_active: AtomicBool::new(false),
@@ -1126,6 +1131,9 @@ impl Store {
                 let retirement = self.release_under(&gate);
                 drop(gate);
                 if retirement.wait_for_turns(deadline) {
+                    // The last handle: its files go before `close()` returns (plan 37), so a caller
+                    // that removes the directory next doesn't race the deleter.
+                    self.settle_deletes(deadline.max(Instant::now() + RELEASE_DELETES_FLOOR));
                     self.sweep_value_dirs(spill::SWEEP_MIN_AGE);
                 }
             }
@@ -1145,7 +1153,7 @@ impl Store {
         }
         let deadline = lockwait::deadline_after(Instant::now(), spill::SWEEP_BUDGET);
         let start = spill::sweep_start();
-        gate::run_blocking(&|| spill::sweep(&self.directory, deadline, min_age, start));
+        gate::run_blocking(|| spill::sweep(&self.directory, deadline, min_age, start));
     }
 
     /// The release itself, on a level the caller holds. Returns whether it retired the store (this
@@ -1184,7 +1192,7 @@ impl Store {
                 self.deferred_releases.fetch_add(1, Ordering::SeqCst);
                 DEFERRED_OWNERS.push(Arc::clone(self));
             },
-            || gate::run_blocking(&drain_deferred_releases),
+            || gate::run_blocking(drain_deferred_releases),
         );
     }
 
@@ -1329,7 +1337,7 @@ impl Store {
             return;
         }
         let deadline = deadline.max(lockwait::deadline_after(Instant::now(), TURN_DRAIN_FLOOR));
-        gate::run_blocking(&|| {
+        gate::run_blocking(|| {
             while self.upkeep.turns_in_flight.in_use() != 0 && self.is_retired() && Instant::now() < deadline {
                 std::thread::sleep(TURN_DRAIN_POLL);
             }
@@ -1370,17 +1378,8 @@ impl Store {
         if let Some(result) = self.on_pinned(|pinned| read(pinned.conn.conn())) {
             return result.map(|value| (value, None));
         }
-        // Fast path: one attempt with no busy wait, no deadline and no clock read. WAL readers almost
-        // never meet a lock; if this one does (or the pool is full), fall through to the full loop.
-        // That includes the lease: a new connection reads the schema when its settings are applied.
-        if GATE.own_depth() == 0
-            && let Some(_permit) = self.slots.try_acquire(self.max_connections.load(Ordering::Acquire))
-            && let Some(gate) = GATE.try_enter_shared()
-        {
-            match self.lease(&gate, timeout).and_then(|lease| read(lease.conn())) {
-                Err(Error::Timeout { .. }) => {}
-                done => return done.map(|value| (value, None)),
-            }
+        if let Some(done) = self.read_now(timeout, &mut read) {
+            return done.map(|value| (value, None));
         }
         let mut taken = None;
         let value = lockwait::retry(timeout, |deadline| {
@@ -1391,6 +1390,36 @@ impl Store {
             read(lease.conn())
         })?;
         Ok((value, taken))
+    }
+
+    /// A read that waits for nothing: on this thread's held transaction if it has one, else one
+    /// attempt on [`Store::read`]'s fast path. `None` when that can't answer at once (a pending fork,
+    /// a full pool, a lock, or a level this thread already holds), with no timeout counted anywhere:
+    /// for a caller that only wants to know whether it can skip work (plan 37, decision 4).
+    /// `timeout` is only for opening a new connection, as on the fast path.
+    pub(crate) fn try_read<T>(
+        &self,
+        timeout: Duration,
+        mut read: impl FnMut(&Connection) -> Result<T>,
+    ) -> Option<Result<T>> {
+        self.on_pinned(|pinned| read(pinned.conn.conn())).or_else(|| self.read_now(timeout, &mut read))
+    }
+
+    /// The fast path: one attempt with no busy wait, no deadline and no clock read. WAL readers
+    /// almost never meet a lock; if this one does (or the pool is full, or a fork is pending), `None`,
+    /// and [`Store::read`] goes on to its full loop. That includes the lease: a new connection reads
+    /// the schema when its settings are applied.
+    #[inline]
+    fn read_now<T>(&self, timeout: Duration, read: &mut impl FnMut(&Connection) -> Result<T>) -> Option<Result<T>> {
+        if GATE.own_depth() != 0 {
+            return None;
+        }
+        let _permit = self.slots.try_acquire(self.max_connections.load(Ordering::Acquire))?;
+        let gate = GATE.try_enter_shared()?;
+        match self.lease(&gate, timeout).and_then(|lease| read(lease.conn())) {
+            Err(Error::Timeout { .. }) => None,
+            done => Some(done),
+        }
     }
 
     /// Runs `write` inside one `BEGIN IMMEDIATE` transaction and commits it. Like [`Store::read`],
@@ -1406,7 +1435,8 @@ impl Store {
     }
 
     /// [`Store::write`] for a write that replaces, deletes or creates value files: `write`
-    /// returns them in a [`Changed`]. Committed on its own, the replaced files are unlinked at once.
+    /// returns them in a [`Changed`]. Committed on its own, the replaced files are handed to
+    /// [`Store::unlink`] at once (the deleter thread's queue on a Python thread, `crate::deleter`).
     /// Inside a held transaction, nothing is final until it ends: they are recorded on it, while
     /// the operation still has its connection, and settled when it commits or rolls back.
     pub(crate) fn write_files<T>(
@@ -1460,54 +1490,45 @@ impl Store {
     }
 
     /// Unlinks value files, by their path relative to the cache directory. One already gone is fine.
-    /// Many (the end of a held transaction, a `set` that culls) run with the interpreter released. A
-    /// few stay attached: each unlink takes microseconds, while on a GIL build getting the
-    /// interpreter back can wait out the switch interval behind busy threads (a one-file `delete`
-    /// measured 27 ms detached against 4 spinning threads).
+    /// Under Python, a caller's thread only queues them for the deleter ([`crate::deleter`]) and
+    /// returns: an unlink can stall in the kernel for seconds on a busy volume, so it must run with
+    /// the interpreter released, and winning the interpreter back after even a fast one cost a GIL
+    /// build 27 ms behind 4 spinning threads (plan 37). The maintenance thread, and the core's own
+    /// tests, unlink inline. [`Store::wait_for_deletes`] waits for them.
     /// A name that isn't one `spill` writes (a damaged row) unlinks nothing ([`spill::value_path`]).
     ///
     /// Windows: another program holding a file for a moment (antivirus, the indexer, a backup) makes
-    /// its unlink a sharing violation. Those are tried again, together, within about 50 ms for the whole call, always with the
-    /// interpreter released (R-M7). A file still left, there or for any other reason, is counted
+    /// its unlink a sharing violation. Those are tried again, together, within about 50 ms for the
+    /// whole call (R-M7). A file still left, there or for any other reason, is counted
     /// ([`Store::left_files`]).
     pub(crate) fn unlink(&self, files: impl IntoIterator<Item = String>) {
         let paths: Vec<PathBuf> =
             files.into_iter().filter_map(|relative| spill::value_path(&self.directory, &relative)).collect();
-        let blocked = Mutex::new(Vec::new());
-        let work = || {
-            for path in &paths {
-                match std::fs::remove_file(path) {
-                    Err(e) if crate::os_error::is_sharing_violation(&e) => {
-                        blocked.lock().unwrap_or_else(PoisonError::into_inner).push(path);
-                    }
-                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => self.count_left_file(),
-                    _ => {}
-                }
-            }
-        };
-        if paths.len() < UNLINK_DETACH_AT {
-            work();
-        } else {
-            gate::run_blocking(&work);
+        if paths.is_empty() {
+            return;
         }
-        let blocked = blocked.into_inner().unwrap_or_else(PoisonError::into_inner);
-        if !blocked.is_empty() {
-            // One budget for the whole batch: a `clear()` over many held files waits about 50 ms, not
-            // 50 ms for each.
-            gate::run_blocking(&|| {
-                for (_, e) in
-                    crate::os_error::retry_sharing_violations_each(&blocked, |path| std::fs::remove_file(path))
-                {
-                    if e.kind() != std::io::ErrorKind::NotFound {
-                        self.count_left_file();
-                    }
-                }
-            });
-        }
+        crate::deleter::unlink(paths, &self.deletes);
     }
 
-    fn count_left_file(&self) {
-        self.left_files.fetch_add(1, Ordering::Relaxed);
+    /// This store's unlinks (plan 37): the deleter's tickets and the files left.
+    pub(crate) fn deletes(&self) -> &crate::deleter::Deletes {
+        &self.deletes
+    }
+
+    /// Waits until the files this store's earlier calls unlinked are gone (or tried), up to
+    /// `deadline`, with the interpreter released. Must be called holding no gate level. Returns
+    /// whether they all were. On a thread with nothing queued for this store it returns at once.
+    pub fn wait_for_deletes(&self, deadline: Instant) -> bool {
+        self.deletes.settled() || crate::deleter::wait(&self.deletes, deadline)
+    }
+
+    /// [`Store::wait_for_deletes`] for a call that waits only when it can: never under a gate level
+    /// (a held transaction's included, whose deletes go at its commit anyway), where a pending fork
+    /// would wait on this wait and the stopped deleter on the fork.
+    pub(crate) fn settle_deletes(&self, deadline: Instant) {
+        if GATE.own_depth() == 0 {
+            let _ = self.wait_for_deletes(deadline);
+        }
     }
 
     /// How many value files this store's unlinks couldn't remove: on Windows, another program still
@@ -1515,7 +1536,7 @@ impl Store {
     /// left with no row until `check(fix=True)`.
     #[must_use]
     pub fn left_files(&self) -> u64 {
-        self.left_files.load(Ordering::Relaxed)
+        self.deletes.left()
     }
 
     /// The write path outside a held transaction, after step 0 of `Store::write_files`.
@@ -1612,8 +1633,8 @@ impl Store {
     }
 
     /// The `-wal` file's size in bytes (0 if it doesn't exist).
-    fn wal_bytes(&self) -> u64 {
-        std::fs::metadata(&self.wal_path).map_or(0, |m| m.len())
+    pub(crate) fn wal_bytes(&self) -> u64 {
+        crate::fsio::path_metadata(&self.wal_path).map_or(0, |m| m.len())
     }
 
     /// Checkpoints the WAL and truncates it to zero (D-024): retries busy rounds, waiting with the
@@ -1851,7 +1872,7 @@ impl Store {
         let mut timings = None;
         {
             let cell = std::sync::Mutex::new((lease.pooled_mut(), &mut timings));
-            gate::run_blocking(&|| {
+            gate::run_blocking(|| {
                 let Ok(mut guard) = cell.lock() else { return };
                 let (pooled, out) = &mut *guard;
                 let conn = pooled.conn();
@@ -2389,7 +2410,7 @@ impl HeldTransaction {
                     drop(slot);
                     drop(gate);
                     let left = deadline.saturating_duration_since(Instant::now());
-                    gate::run_blocking(&|| std::thread::sleep(LENT_POLL.min(left)));
+                    gate::run_blocking(|| std::thread::sleep(LENT_POLL.min(left)));
                 }
                 _ => {
                     self.store.set_pinned_active(false);
@@ -2461,7 +2482,7 @@ impl HeldTransaction {
         // First, and before anything that detaches (the drain below does): see the note at the
         // tail of `end`.
         drop(parked.share.take());
-        GATE.defer(|| DEFERRED_ENDS.push(parked), || gate::run_blocking(&drain_deferred_releases));
+        GATE.defer(|| DEFERRED_ENDS.push(parked), || gate::run_blocking(drain_deferred_releases));
     }
 
     /// Leaves the rollback to the operation the connection is lent to (see [`PinnedSlot::Lent`]),
@@ -2599,16 +2620,14 @@ fn file_id(path: &Path) -> std::io::Result<FileId> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        let metadata = std::fs::metadata(path)?;
+        let metadata = crate::fsio::path_metadata(path)?;
         Ok((metadata.dev(), metadata.ino()))
     }
     #[cfg(windows)]
     {
-        use std::os::windows::fs::OpenOptionsExt;
         // Opened as std's `metadata` opens it: no data access, so no sharing conflict with SQLite's
         // handles, and std shares delete, so this never blocks one.
-        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
-        let file = std::fs::OpenOptions::new().access_mode(0).custom_flags(FILE_FLAG_BACKUP_SEMANTICS).open(path)?;
+        let file = crate::fsio::open_for_identity(path)?;
         let info = winapi_util::file::information(&file)?;
         Ok((info.volume_serial_number(), info.file_index()))
     }
@@ -2662,7 +2681,7 @@ fn directory_check(canonical: &Path) -> Option<&Path> {
 /// absolute path first: some filesystems there can't canonicalize at all (some RAM disks, VM shared
 /// folders, network redirectors), and a store and its lookups must still agree on one spelling.
 fn canonical_directory(directory: &Path) -> PathBuf {
-    std::fs::canonicalize(directory)
+    crate::fsio::canonicalize(directory)
         .or_else(|e| if cfg!(windows) { std::path::absolute(directory) } else { Err(e) })
         .unwrap_or_else(|_| directory.to_path_buf())
 }
@@ -2759,15 +2778,19 @@ mod shards;
 pub use shards::split_size_limit;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod fork_timeout;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod shard_identity;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod open_race;
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 mod tests {
     use super::*;
     use crate::rows::{NewRow, Stored};
@@ -2874,9 +2897,9 @@ mod tests {
         let _forks = crate::testutil::one_global_fork_at_a_time();
         let tmp = TempDir::new("store-turn-files");
         let store = Store::open(&options(tmp.path())).unwrap();
-        // Past UNLINK_DETACH_AT, so the unlink goes through `run_blocking`: on the maintenance
-        // thread, marked native, it must never reach the installed blocker (decision 2).
-        let paths = put_files(&store, tmp.path(), 0xab, UNLINK_DETACH_AT + 2);
+        // Every unlink goes through `run_blocking` (plan 37): on the maintenance thread, marked
+        // native, it must never reach the installed blocker (plan 28, decision 2).
+        let paths = put_files(&store, tmp.path(), 0xab, 10);
         let _ = gate::set_blocker(|work| work());
         std::thread::scope(|s| {
             s.spawn(|| {
@@ -3635,6 +3658,42 @@ mod tests {
         fork_thread.join().unwrap();
         assert!(forked.load(Ordering::Acquire));
         assert_eq!(count(&store), 1, "committed");
+    }
+
+    #[test]
+    fn a_read_that_waits_for_nothing_answers_or_steps_aside_uncounted() {
+        let _forks = crate::testutil::one_global_fork_at_a_time();
+        let tmp = TempDir::new("store-try-read");
+        let store = Arc::new(Store::open(&options(tmp.path())).unwrap());
+        put(&store, "live", b"v");
+        assert_eq!(store.contains_now(T, "live", 0.0), Some(true));
+        assert_eq!(store.contains_now(T, "missing", 0.0), Some(false));
+        // Behind another thread's held transaction it reads the committed rows; on its own, it sees
+        // the transaction's uncommitted writes.
+        let held = store.begin_hold(T).unwrap();
+        assert!(store.delete(T, "live", 0.0).unwrap());
+        assert_eq!(store.contains_now(T, "live", 0.0), Some(false), "its own uncommitted delete");
+        let other = Arc::clone(&store);
+        let seen = std::thread::spawn(move || other.contains_now(T, "live", 0.0)).join().unwrap();
+        assert_eq!(seen, Some(true), "another thread reads the committed row");
+        held.finish(false).unwrap();
+        // Behind a pending fork: `None` at once, and no fork timeout counted.
+        let before = GATE.stats().fork_timeouts;
+        gate::begin_fork();
+        let other = Arc::clone(&store);
+        let (seen, took) = std::thread::spawn(move || {
+            let start = Instant::now();
+            (other.contains_now(T, "live", 0.0), start.elapsed())
+        })
+        .join()
+        .unwrap();
+        gate::end_fork_parent();
+        assert_eq!(seen, None);
+        if !cfg!(miri) {
+            assert!(took < Duration::from_millis(500), "waited {took:?} behind the fork");
+        }
+        assert_eq!(GATE.stats().fork_timeouts, before, "a read that asked to wait for nothing counted a timeout");
+        assert_eq!(store.contains_now(T, "live", 0.0), Some(true));
     }
 
     #[test]

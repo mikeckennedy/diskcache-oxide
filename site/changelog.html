@@ -442,7 +442,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="./diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -474,7 +474,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -494,7 +494,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <h2 id="toc-title">On this page</h2>
    
   <ul class="collapse">
-  <li><a href="#v0.6.10-unreleased" id="toc-v0.6.10-unreleased" class="nav-link active" data-scroll-target="#v0.6.10-unreleased">v0.6.10 (unreleased)</a></li>
+  <li><a href="#v0.6.10" id="toc-v0.6.10" class="nav-link active" data-scroll-target="#v0.6.10">v0.6.10</a></li>
   <li><a href="#v0.5.8" id="toc-v0.5.8" class="nav-link" data-scroll-target="#v0.5.8">v0.5.8</a></li>
   <li><a href="#v0.4.7" id="toc-v0.4.7" class="nav-link" data-scroll-target="#v0.4.7">v0.4.7</a></li>
   <li><a href="#v0.4.6" id="toc-v0.4.6" class="nav-link" data-scroll-target="#v0.4.6">v0.4.6</a></li>
@@ -527,10 +527,10 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 
 
 <p>This changelog is the repository's <a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">CHANGELOG.md</a>, rendered at build time.</p>
-<section id="v0.6.10-unreleased" class="level1 changelog-version">
-<h1 class="changelog-version">v0.6.10 (unreleased)</h1>
-<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">GitHub</a></p>
-<p>This will be 0.6.10. No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. <strong>One thing to plan for:</strong> a worker on 0.5.8 or earlier can’t read a value this release stores compressed. It raises <a href="reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> for that key (a miss under <code>on_decode_error='miss'</code> or <code>durable=True</code>), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with <code>read=True</code>, <code>compress_all=True</code>, or <code>compress=</code> on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with <code>compress=False</code> and pass no <code>compress=</code> on a call until they’re gone, then open with <code>compress=3</code> again. See <a href="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html">Upgrading</a>.</p>
+<section id="v0.6.10" class="level1 changelog-version">
+<h1 class="changelog-version">v0.6.10</h1>
+<p><em>2026-12-16</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.10">GitHub</a></p>
+<p>No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. <strong>One thing to plan for:</strong> a worker on 0.5.8 or earlier can’t read a value this release stores compressed. It raises <a href="reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> for that key (a miss under <code>on_decode_error='miss'</code> or <code>durable=True</code>), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with <code>read=True</code>, <code>compress_all=True</code>, or <code>compress=</code> on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with <code>compress=False</code> and pass no <code>compress=</code> on a call until they’re gone, then open with <code>compress=3</code> again. See <a href="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html">Upgrading</a>. 0.5.9 was tagged but never published to PyPI; its changes (the faster memoized call and the corrected multi-process explanation) are listed here.</p>
 <section id="added" class="level3">
 <h3 class="anchored" data-anchor-id="added">Added</h3>
 <ul>
@@ -541,10 +541,19 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <section id="changed" class="level3">
 <h3 class="anchored" data-anchor-id="changed">Changed</h3>
 <ul>
+<li>A slow disk no longer stops other Python threads. Every filesystem call on a value file (create, write, rename, open, stat, unlink) runs with the interpreter released, and a large <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, <a href="reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> or <a href="reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push</a> releases it once around the whole write. On macOS a metadata call can stall for a second or more under heavy I/O. Before, a stall like that held the interpreter, so every other thread in the process stopped with it (on 3.14t, a fork or a garbage collection did). Now only the call that stalls waits.</li>
+<li>A <a href="reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a>, overwrite, <a href="reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop</a>, <a href="reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> or culling <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> of a large value returns before its old file is gone. The file is unlinked by one native thread per process, which stops for every <code>fork()</code> (CPython never warns about forking a multi-threaded process) and starts again after it. The row is gone when the call returns, so the value is never read again; a directory listing can show the file for a moment (D-070). <a href="reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a>, <a href="reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, <a href="reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> and interpreter exit wait for a cache’s queued unlinks, with a deadline. A spilled <a href="reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> behind four busy threads took 27 ms when it had to win the interpreter back after its unlink, and now takes 0.04 ms.</li>
+<li>A large <a href="reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> (64 KiB or more) on a key that’s already there returns <code>False</code> without writing a file, and without waiting for another thread’s or process’s write transaction, where it used to wait for the lock and could raise <a href="reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> (D-069).</li>
 <li><a href="reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> and <a href="reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop</a> read a large <code>bytes</code> value straight into the object they return, so it is in memory once where it used to be there twice for a moment.</li>
 <li><a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> has <a href="reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a> and <code>read=</code> (D-039 no longer lists them as missing).</li>
 <li>The extension bundles zstd 1.6.0 (through the <code>zstd</code> crate, built from source, never a system library) and exports none of its symbols. <code>serde_json</code> moves to 1.0.157 for three advisories against 1.0.154 (RUSTSEC-2026-0649, -0650, -0659).</li>
 <li>A memoized call with positional arguments only, on a function decorated without <code>typed</code> or <code>ignore</code>, builds its key directly: a cache hit spends about 100 ns in the wrapper instead of about 400 (1.19 µs a hit against 1.50 on 3.14, on an Apple M5 Max). The key is the same tuple as before, so entries memoized by earlier versions are still found. Calls with keyword arguments build their key as before.</li>
+</ul>
+</section>
+<section id="fixed" class="level3">
+<h3 class="anchored" data-anchor-id="fixed">Fixed</h3>
+<ul>
+<li>In a process forked without Python’s at-fork hooks (a C-level <code>fork()</code>: uWSGI’s workers by default, or an extension’s own), background maintenance never ran, since the child took its parent’s thread for its own, and an <code>os.fork()</code> or a <code>multiprocessing</code> start in that child then crashed it (<code>SIGTRAP</code> on macOS) trying to stop a thread that wasn’t there. The library’s threads now record the process they belong to, and such a child starts its own. In every release since 0.3.5, which brought background maintenance.</li>
 </ul>
 </section>
 <section id="documentation" class="level3">
@@ -567,8 +576,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>The error <code>this database can't be written in a process forked inside a transaction</code> is gone: that child now gets the error above for every call.</li>
 </ul>
 </section>
-<section id="fixed" class="level3">
-<h3 class="anchored" data-anchor-id="fixed">Fixed</h3>
+<section id="fixed-1" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-1">Fixed</h3>
 <ul>
 <li>Another library’s before-fork hook that used a cache (one registered before <code>diskcache_oxide</code> was imported, so it runs after ours) left its connection open across the fork, and the child then lost its writes once the parent closed. A connection given back between the fork hooks is closed now, and that child works.</li>
 <li>A child forked while another thread was leaving the forking thread’s transaction (<a href="reference/Cache.__exit__.html#diskcache_oxide.Cache.__exit__" class="gdls-link gdls-code">__exit__</a> called from a second thread) kept a lock level nothing could release: <code>os.fork()</code> from another thread of that child hung, and leaving the block there waited out the timeout. It raises <code>RuntimeError</code> at once now, and later forks go ahead.</li>
@@ -590,8 +599,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.4.7</h1>
 <p><em>2026-11-19</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.4.7">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are. Fixes from a bug, race and security review of 0.4.6.</p>
-<section id="fixed-1" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-1">Fixed</h3>
+<section id="fixed-2" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-2">Fixed</h3>
 <ul>
 <li><a href="reference/DjangoCache.delete_many.html#diskcache_oxide.DjangoCache.delete_many" class="gdls-link gdls-code">DjangoCache.delete_many</a> under <code>durable=True</code> no longer stops at a missing key once the batch has run for half a lock wait, which left every key after it undeleted on a healthy cache (with the default 1.0 s lock wait, any missing key after the first half second of a long batch; with a lock wait of 0, the first missing key). <a href="reference/DjangoCache.set_many.html#diskcache_oxide.DjangoCache.set_many" class="gdls-link gdls-code">set_many</a> had the same flaw for a key that failed at once: it and every key after it were returned as not stored without being tried. Both now stop only at a call that itself waited half a lock wait, which is what a held lock looks like, and with a lock wait of 0 they try every key.</li>
 <li><a href="reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull()</a> on a <code>timeout=0</code> handle with <code>on_decode_error='miss'</code> raised <a href="reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> after removing an unreadable item from the front of the queue, although nothing held the lock, and so did any handle whose timeout ran out just as the item was removed. It now goes on to the next item, as documented; only a puller that loses a race with no time left raises <a href="reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>.</li>
@@ -614,8 +623,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>examples/django/</code>, a Django project on two aliases (pages durable, sessions and counters plain) under gunicorn, with its tests.</li>
 </ul>
 </section>
-<section id="fixed-2" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-2">Fixed</h3>
+<section id="fixed-3" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-3">Fixed</h3>
 <ul>
 <li>A value holding a lone surrogate inside it, such as <code>{'q': '\ud800'}</code> (one can arrive in a JSON body and end up in a session), is now pickled under <code>pickle=True</code>, as diskcache stores it, instead of raising <code>UnicodeEncodeError</code> at <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>. Without pickle it still raises, and a lone surrogate in a top-level <code>str</code> still raises either way, as it does in diskcache. Values the serializer could already store are written exactly as before.</li>
 </ul>
@@ -656,8 +665,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><p><code>len()</code>, <a href="reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a>, <code>iter()</code> and <code>reversed()</code> leave out an entry the moment it expires, as <a href="reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> and <code>in</code> already did, on <a href="reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> (D-060). Before, an expired entry was counted and listed until a <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a>, <a href="reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> removed its row, so a cache that’s mostly read could report entries nobody could read. Nothing is written by the check; the rows and their space, in <a href="reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a>, stay until something removes them: a <a href="reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a>, <a href="reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a>, or background maintenance, which frees a mostly-read cache’s space within its interval (D-061). <code>len()</code> now also counts the expired rows not yet removed, through the expiry index, so it costs a little more while such rows are waiting.</p></li>
 </ul>
 </section>
-<section id="fixed-3" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-3">Fixed</h3>
+<section id="fixed-4" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-4">Fixed</h3>
 <ul>
 <li><code>import diskcache_oxide</code> no longer calls <code>os.register_at_fork</code> where it doesn’t exist.</li>
 <li>A value file that hits a full quota (<code>EDQUOT</code>) now raises <code>OSError</code> with <code>errno.ENOSPC</code>, as a full disk does, since a full disk is recognized by the error’s kind rather than one Unix error number.</li>

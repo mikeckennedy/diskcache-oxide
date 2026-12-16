@@ -3,11 +3,11 @@
 This changelog is generated automatically from [GitHub Releases](https://github.com/mikeckennedy/diskcache-oxide/releases).
 
 
-# v0.6.10 (unreleased)
+# v0.6.10
 
-[GitHub](https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md)
+*2026-12-16* · [GitHub](https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.10)
 
-This will be 0.6.10. No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises [ForeignValueError](reference/ForeignValueError.html#diskcache_oxide.ForeignValueError) for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html).
+No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. **One thing to plan for:** a worker on 0.5.8 or earlier can't read a value this release stores compressed. It raises [ForeignValueError](reference/ForeignValueError.html#diskcache_oxide.ForeignValueError) for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with `compress=False` and pass no `compress=` on a call until they're gone, then open with `compress=3` again. See [Upgrading](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html). 0.5.9 was tagged but never published to PyPI; its changes (the faster memoized call and the corrected multi-process explanation) are listed here.
 
 
 ### Added
@@ -18,10 +18,18 @@ This will be 0.6.10. No format change: caches made by 0.3.5 and later open as th
 
 ### Changed
 
+- A slow disk no longer stops other Python threads. Every filesystem call on a value file (create, write, rename, open, stat, unlink) runs with the interpreter released, and a large [set](reference/Cache.set.html#diskcache_oxide.Cache.set), [add](reference/Cache.add.html#diskcache_oxide.Cache.add) or [push](reference/Cache.push.html#diskcache_oxide.Cache.push) releases it once around the whole write. On macOS a metadata call can stall for a second or more under heavy I/O. Before, a stall like that held the interpreter, so every other thread in the process stopped with it (on 3.14t, a fork or a garbage collection did). Now only the call that stalls waits.
+- A [delete](reference/Cache.delete.html#diskcache_oxide.Cache.delete), overwrite, [pop](reference/Cache.pop.html#diskcache_oxide.Cache.pop), [incr](reference/Cache.incr.html#diskcache_oxide.Cache.incr) or culling [set](reference/Cache.set.html#diskcache_oxide.Cache.set) of a large value returns before its old file is gone. The file is unlinked by one native thread per process, which stops for every `fork()` (CPython never warns about forking a multi-threaded process) and starts again after it. The row is gone when the call returns, so the value is never read again; a directory listing can show the file for a moment (D-070). [close()](reference/Cache.close.html#diskcache_oxide.Cache.close), [clear()](reference/Cache.clear.html#diskcache_oxide.Cache.clear), [check()](reference/Cache.check.html#diskcache_oxide.Cache.check) and interpreter exit wait for a cache's queued unlinks, with a deadline. A spilled [delete](reference/Cache.delete.html#diskcache_oxide.Cache.delete) behind four busy threads took 27 ms when it had to win the interpreter back after its unlink, and now takes 0.04 ms.
+- A large [add](reference/Cache.add.html#diskcache_oxide.Cache.add) (64 KiB or more) on a key that's already there returns `False` without writing a file, and without waiting for another thread's or process's write transaction, where it used to wait for the lock and could raise [Timeout](reference/Timeout.html#diskcache_oxide.Timeout) (D-069).
 - [get](reference/Cache.get.html#diskcache_oxide.Cache.get) and [pop](reference/Cache.pop.html#diskcache_oxide.Cache.pop) read a large `bytes` value straight into the object they return, so it is in memory once where it used to be there twice for a moment.
 - [FanoutCache](reference/FanoutCache.html#diskcache_oxide.FanoutCache) has [read()](reference/Cache.read.html#diskcache_oxide.Cache.read) and `read=` (D-039 no longer lists them as missing).
 - The extension bundles zstd 1.6.0 (through the `zstd` crate, built from source, never a system library) and exports none of its symbols. `serde_json` moves to 1.0.157 for three advisories against 1.0.154 (RUSTSEC-2026-0649, -0650, -0659).
 - A memoized call with positional arguments only, on a function decorated without `typed` or `ignore`, builds its key directly: a cache hit spends about 100 ns in the wrapper instead of about 400 (1.19 µs a hit against 1.50 on 3.14, on an Apple M5 Max). The key is the same tuple as before, so entries memoized by earlier versions are still found. Calls with keyword arguments build their key as before.
+
+
+### Fixed
+
+- In a process forked without Python's at-fork hooks (a C-level `fork()`: uWSGI's workers by default, or an extension's own), background maintenance never ran, since the child took its parent's thread for its own, and an `os.fork()` or a `multiprocessing` start in that child then crashed it (`SIGTRAP` on macOS) trying to stop a thread that wasn't there. The library's threads now record the process they belong to, and such a child starts its own. In every release since 0.3.5, which brought background maintenance.
 
 
 ### Documentation

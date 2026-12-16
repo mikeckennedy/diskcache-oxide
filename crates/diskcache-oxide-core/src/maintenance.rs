@@ -236,6 +236,8 @@ impl Store {
     /// whose files go at its commit ([`Store::sweep_value_dirs`]).
     fn clear_from(&self, snapshot: i64, budget: Budget) -> Result<u64, Interrupted> {
         let removed = self.clear_chunks(snapshot, budget)?;
+        // The files the chunks unlinked, before the sweep looks for empty directories (plan 37).
+        self.settle_deletes(Instant::now() + crate::spill::SWEEP_BUDGET);
         self.sweep_value_dirs(Duration::ZERO);
         Ok(removed)
     }
@@ -387,7 +389,7 @@ impl Store {
         if self.write_waiters() == 0 || gate::GATE.own_depth() > 0 {
             return false;
         }
-        gate::run_blocking(&|| {
+        gate::run_blocking(|| {
             std::thread::sleep(PAUSE);
             let start = Instant::now();
             while self.write_waiters() > 0 && start.elapsed() < MAX_YIELD {

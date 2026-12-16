@@ -14,6 +14,7 @@ Everything goes into one run directory (soak-results/<timestamp>/):
     maint.csv      every clear()/expire()/cull() call: duration, rows removed, outcome
     events.jsonl   every problem, stall, kill, respawn and check result, as JSON lines
     stalls/        native stack samples and Python tracebacks captured when something stalls
+    inflight/      each lanes worker's calls in flight (<id>.bin), read to sample a call past its budget
     logs/          each worker's stderr
     summary.md     the final verdict (written at the end)
     chaos/, ledger/, stats/   the caches under test, and the workers' latest counters
@@ -30,6 +31,7 @@ import os
 import random
 import signal
 import sqlite3
+import struct
 import subprocess
 import sys
 import threading
@@ -104,6 +106,16 @@ AUTO_MIN_ROUNDS = 50
 AUTO_MIN_ROUNDS_PER_HOUR = 15
 
 
+# A lanes worker's calls in flight, as soak/worker.py publishes them (INFLIGHT_SLOT there): one
+# (start, budget) per calling thread in inflight/<id>.bin, `time.monotonic()` seconds, start 0.0 for
+# none. A call past its budget by OVERRUN_SAMPLE_AFTER gets its process sampled from here, since a
+# worker stuck in a fork's gate can't sample itself (plan 37, step 6); at most one per worker per
+# OVERRUN_SAMPLE_GAP.
+INFLIGHT_SLOT = struct.Struct('<dd')
+OVERRUN_SAMPLE_AFTER = 1.0
+OVERRUN_SAMPLE_GAP = 70.0  # Longer than a capture can take (2 s sample, 60 s timeout): never two on one pid.
+
+
 @dataclass
 class WorkerProc:
     id: int
@@ -163,6 +175,7 @@ class Soak:
         self.next_id = 0
         self.problems = 0
         self.lock = threading.Lock()
+        self.watch_stop = threading.Event()  # Ends overrun_watch_main; set by finish().
         # Ledger bookkeeping: the last acknowledged count each worker reported (killed workers
         # keep theirs), every add() race a worker reported winning, and exact final counts.
         self.reported_acked: dict[int, int] = {}
@@ -635,10 +648,11 @@ class Soak:
 
     # -- stalls -------------------------------------------------------------------------------
 
-    def capture_stall(self, label: str, pid: int, python: str) -> None:
+    def capture_stall(self, label: str, pid: int, python: str, seconds: int = 5) -> None:
         """Native stacks (macOS `sample`, or `eu-stack`/`gdb` if present on Linux) and, for workers,
         every Python thread's traceback (faulthandler on SIGUSR2, into logs/<id>.log)."""
-        self.counts['stalls'] += 1
+        with self.lock:
+            self.counts['stalls'] += 1
         stamp = time.strftime('%H%M%S')
         out = self.dir / 'stalls' / f'{label}-{stamp}.txt'
         if label.startswith('worker-'):
@@ -647,7 +661,7 @@ class Soak:
             except OSError:
                 pass
         if sys.platform == 'darwin':
-            cmd = ['sample', str(pid), '5', '-file', str(out)]
+            cmd = ['sample', str(pid), str(seconds), '-file', str(out)]
         else:
             cmd = ['gdb', '-p', str(pid), '-batch', '-ex', 'thread apply all bt']
         try:
@@ -664,6 +678,50 @@ class Soak:
             python=python,
             file=str(out.relative_to(self.dir)),
         )
+
+    def overrun_watch_main(self, stop: threading.Event) -> None:
+        """Samples a lanes worker while one of its calls is past its budget (OVERRUN_SAMPLE_AFTER), so an
+        overrun comes with stacks taken during it, not after."""
+        last: dict[int, float] = {}
+        while not stop.wait(0.1):
+            try:
+                self.overrun_watch_once(last)
+            except Exception as ex:  # A dead watcher would leave the rest of the run unsampled.
+                self.event('overrun-watch-error', problem=False, error=repr(ex))
+                stop.wait(5.0)
+
+    def overrun_watch_once(self, last: dict[int, float]) -> None:
+        now = time.monotonic()
+        for w in list(self.workers.values()):
+            if w.role != 'lanes' or w.proc.poll() is not None or now - last.get(w.id, -1e9) < OVERRUN_SAMPLE_GAP:
+                continue
+            try:
+                raw = (self.dir / 'inflight' / f'{w.id}.bin').read_bytes()
+            except OSError:
+                continue
+            late = [
+                (start, budget)
+                for start, budget in INFLIGHT_SLOT.iter_unpack(raw[: len(raw) - len(raw) % INFLIGHT_SLOT.size])
+                if start > 0.0 and now - start > budget + OVERRUN_SAMPLE_AFTER
+            ]
+            if not late:
+                continue
+            last[w.id] = now
+            self.event(
+                'overrun-sampled',
+                problem=False,
+                worker=w.id,
+                pid=w.proc.pid,
+                calls=[{'running_s': round(now - start, 2), 'budget_s': budget} for start, budget in late],
+            )
+            # Off this thread: `sample` takes its seconds, and another worker may need one meanwhile.
+            # Two seconds, not five: the call is still inside its allowance, and a long sample's
+            # CPU shouldn't help push it over.
+            threading.Thread(
+                target=self.capture_stall,
+                args=(f'worker-{w.id}-overrun', w.proc.pid, w.python, 2),
+                daemon=True,
+            ).start()
 
     def check_progress(self) -> None:
         now = time.time()
@@ -1437,6 +1495,7 @@ class Soak:
         )
         self.start_workers()
         stop = threading.Event()
+        threading.Thread(target=self.overrun_watch_main, args=(self.watch_stop,), daemon=True).start()
         signal.signal(signal.SIGINT, lambda *_: stop.set())
         signal.signal(signal.SIGTERM, lambda *_: stop.set())
         next_interval = time.time() + self.args.interval
@@ -1457,6 +1516,9 @@ class Soak:
         return self.finish()
 
     def finish(self) -> int:
+        # The watcher stops before the workers do: a worker finalizing has SIGUSR2 back at SIG_DFL,
+        # and a stall capture's SIGUSR2 would kill it.
+        self.watch_stop.set()
         print('soak: stopping workers and running the final checks', flush=True)
         while self.maint_running:
             time.sleep(1)

@@ -3,7 +3,8 @@
 //! not at all. Its own test binary, so it's its own process: `end_fork_child` runs once per pid and
 //! bumps the global generation, and a raw fork while another test's thread holds a std mutex could
 //! leave the child stuck on it. One test, so nothing else in this process runs beside it.
-
+// Tests set up and inspect directories directly; the plan 37 bans are for the library.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 // Windows has no fork().
 #![cfg(unix)]
 // One raw `fork()`, `waitpid()` and `_exit()`; the library itself denies unsafe code.

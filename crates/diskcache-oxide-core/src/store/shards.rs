@@ -5,6 +5,9 @@
 //! releases the ones opened before it, and a close releases every shard under one gate level with
 //! one checkpoint budget, so neither waits N times the budget behind a stuck fork. The manifest is
 //! the caller's: it opens it (`fanout::open_manifest`) before any shard.
+// Opening runs inside the Python layer's `detach`, which plan 37 leaves as it is: the calls here are
+// already made with the interpreter released.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::borrow::Borrow;
 use std::sync::Arc;
@@ -131,8 +134,11 @@ fn release_all<S: Borrow<Arc<Store>>>(stores: &[S], gate: Option<SharedGuard<'_>
         Some(gate) => {
             let retired: Vec<_> = stores.iter().map(|store| store.borrow().release_under(&gate)).collect();
             drop(gate);
-            for retirement in retired {
-                let _ = retirement.wait_for_turns(deadline);
+            for (store, retirement) in stores.iter().zip(retired) {
+                if retirement.wait_for_turns(deadline) {
+                    // As a plain store's last close does (plan 37), under the same deadline.
+                    store.borrow().settle_deletes(deadline.max(Instant::now() + super::RELEASE_DELETES_FLOOR));
+                }
             }
         }
         None => stores.iter().for_each(|store| store.borrow().defer_release()),

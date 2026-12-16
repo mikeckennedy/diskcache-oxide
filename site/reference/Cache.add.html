@@ -505,7 +505,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -537,7 +537,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -2540,7 +2540,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L689-L732" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L698-L744" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-Kind.FUNCTION">
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="sig-class">Cache</span><span class="op">.</span><span class="sig-name">add</span>(</span>
@@ -2598,9 +2598,12 @@ The zstd level for this value’s file, as for <a href="Cache.set.html#diskcache
 <dl>
 <dt><code> <span class="doc-parameter-annotation">bool</span></code></dt>
 <dd>
-<p>True if the value was stored, False if the key already held a live value. With</p>
-<p><code>durable=True</code>, also False if the write failed, so a claim fails closed. A <a href="NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a></p>
-returns True, so use a non-durable handle for claims and locks.
+<p>True if the value was stored, False if the key already held a live value. A value of</p>
+<p>64 KiB or more (not read from a source) is checked first without waiting, so on a live</p>
+<p>key that’s False at once, with no file written, even while another thread or process</p>
+<p>holds the write lock (D-069). With <code>durable=True</code>, also False if the write failed, so a</p>
+<p>claim fails closed. A <a href="NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> returns True, so use a non-durable handle for claims</p>
+and locks.
 </dd>
 </dl>
 </div>

@@ -131,6 +131,7 @@ def test_no_empty_value_directory_once_closed(
     fill(cache, backend)
     assert subdirectories(cache_dir), 'large values made value directories'
     REMOVALS[removal](cache, backend, fake_clock)
+    backend.settle()
     backdate(cache_dir)
     cache.close()
     # A rolled-back transaction's file stays on diskcache (upstream/README.md), so its directory isn't
@@ -145,6 +146,7 @@ def test_no_empty_value_directory_after_culling(
     for i in range(40):
         cache.set(f'k{i}', big(backend, 600 + i))
     assert len(cache) < 40, 'set culls past size_limit'
+    backend.settle()
     backdate(cache_dir)
     cache.close()
     assert empty_subdirectories(cache_dir) == []
@@ -188,6 +190,7 @@ def test_a_rolled_back_transaction_leaves_no_value_file(
     with pytest.raises(ZeroDivisionError), cache.transact():
         cache.set('rolled-back', big(backend, 700))
         1 / 0  # noqa: B018
+    backend.settle()
     assert backend.spill_files(cache_dir) == set()
     backdate(cache_dir)
     cache.close()
@@ -216,6 +219,7 @@ def test_close_leaves_recently_touched_directories(
         cache.delete(f'k{i}')
     cache.close()
     assert empty_subdirectories(cache_dir) == subdirectories(cache_dir) != [], 'young empties stay until a later close'
+    backend.settle()
     backdate(cache_dir)
     make_cache(cache_dir).close()
     assert subdirectories(cache_dir) == []

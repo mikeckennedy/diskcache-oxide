@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from diskcache_oxide import Cache
+from diskcache_oxide import Cache, _core
 
 BIG = b'x' * 200_000  # Past the spill threshold: stored in a value file, so the row has a filename.
 
@@ -119,6 +119,7 @@ def test_check_reports_a_wrong_typed_column_and_fix_removes_the_row(
         cache.check(fix=True)
         assert len(cache) == 1 and cache.get('a') == 'inline' and 'k' not in cache
         assert cache.check() == []
+        _core._wait_for_deletes(5)  # removed files are the deleter thread's (plan 37)
         files = [p for p in (tmp_path / 'c').rglob('*.val')]
         assert column == 'filename' or files == [], 'a row removed by fix takes its value file with it'
 

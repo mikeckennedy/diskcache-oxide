@@ -10,7 +10,8 @@
 //!
 //! Its own test binary, like `unhooked_fork.rs` and for the same reasons. One test, so nothing else
 //! runs beside the fork.
-
+// Tests set up and inspect directories directly; the plan 37 bans are for the library.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 // Windows has no fork().
 #![cfg(unix)]
 // One raw `fork()`, `waitpid()` and `_exit()`; the library itself denies unsafe code.

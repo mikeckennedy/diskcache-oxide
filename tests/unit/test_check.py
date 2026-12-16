@@ -11,7 +11,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from diskcache_oxide import Cache, FanoutCache, UnknownFileWarning
+from diskcache_oxide import Cache, FanoutCache, UnknownFileWarning, _core
 
 BIG = 100_000
 
@@ -62,6 +62,7 @@ def test_a_fanout_cache_checks_every_shard(tmp_path: Path) -> None:
         [found] = cache.check()
         assert found.category is UnknownFileWarning and str(stray) in str(found.message)
         cache.check(fix=True)
+        _core._wait_for_deletes(5)  # a removal may be the deleter thread's (plan 37)
         assert not stray.exists()
 
 

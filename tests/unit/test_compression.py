@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pytest
-from diskcache_oxide import Cache, CorruptValueError, FanoutCache, NullCache
+from diskcache_oxide import Cache, CorruptValueError, FanoutCache, NullCache, _core
 
 from .test_streaming import MEMORY_PROBE
 
@@ -48,6 +48,8 @@ assert len(TEXT) > 4 * THRESHOLD
 
 
 def value_files(directory: Path) -> list[Path]:
+    # Queued unlinks first: a replaced or deleted value's file is the deleter thread's (plan 37, D-070).
+    _core._wait_for_deletes(5.0)
     return sorted(directory.rglob('*.val'))
 
 
@@ -437,6 +439,7 @@ def test_expire_tag_and_overwrite_work_as_for_any_value(tmp_path: Path) -> None:
         assert cache.get('k', expire_time=True, tag=True) == (TEXT, 1060.0, 'group')
         [first] = value_files(tmp_path)
         cache.set('k', io.BytesIO(TEXT[::-1]), read=True)
+        _core._wait_for_deletes(5)  # the replaced file is the deleter's (plan 37)
         assert not first.exists()
         assert cache.get('k') == TEXT[::-1]
         cache.set('tagged', TEXT, tag='group', compress=3)
@@ -920,6 +923,7 @@ def test_a_damaged_frame_raises_and_stays_under_the_default_policy(tmp_path: Pat
         with pytest.raises(CorruptValueError):
             cache.pop('k')
         assert 'k' not in cache
+        _core._wait_for_deletes(5)  # its file is the deleter's (plan 37)
         assert not file.exists()
 
 
@@ -934,6 +938,7 @@ def test_a_damaged_frame_is_a_miss_and_deleted_under_the_miss_policy(
             assert cache.get('k', 'miss') == 'miss'
         assert any('could not decode' in record.getMessage() for record in caplog.records)
         assert 'k' not in cache
+        _core._wait_for_deletes(5)  # its file is the deleter's (plan 37)
         assert not file.exists()
         assert cache.get('a') == 'inline'
         assert cache.check() == []
@@ -980,6 +985,7 @@ def test_a_reader_that_finds_damage_part_way_raises_then_and_ever_after(tmp_path
             assert not reader.closed
             reader.close()
             assert ('k' in cache) is kept
+            _core._wait_for_deletes(5)  # removed files are the deleter thread's (plan 37)
             assert file.exists() is kept
             assert cache.get('a') == 'inline'
 

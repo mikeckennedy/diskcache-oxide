@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pytest
-from diskcache_oxide import Cache, CorruptValueError, ForeignValueError, Timeout
+from diskcache_oxide import Cache, CorruptValueError, ForeignValueError, Timeout, _core
 
 from tests.conformance.proc_workers import SqlitePeer
 
@@ -80,6 +80,8 @@ def _stored(directory: Path, key: str) -> bool:
 
 
 def _value_files(directory: Path) -> list[Path]:
+    # Queued unlinks first: a replaced or deleted value's file is the deleter thread's (plan 37, D-070).
+    _core._wait_for_deletes(5.0)
     return list(directory.rglob('*.val'))
 
 

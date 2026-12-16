@@ -5,13 +5,18 @@
 
 // deny, not forbid, so that `stack` and `sqlite_mutex` alone can allow it.
 #![deny(unsafe_code)]
+// The filesystem calls clippy.toml lists are denied only where plan 37 needs them gone: `spill`,
+// `store` and `ops`, whose value-file calls go through `fsio`.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 pub mod background;
 pub mod check;
 pub mod cleanup;
 pub mod compress;
+pub mod deleter;
 mod error;
 pub mod fanout;
+pub mod fsio;
 pub mod gate;
 pub mod genlock;
 pub mod key;

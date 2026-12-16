@@ -2,12 +2,14 @@
 
 // PyO3 extracts Python arguments into owned values, so taking them by value is the normal shape here.
 #![allow(clippy::needless_pass_by_value)]
+// The filesystem calls clippy.toml lists are denied only where plan 37 needs them gone: `spill`,
+// `store` and `ops`, whose value-file calls go through `fsio`.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 mod cache;
 mod codec;
 mod durable;
 
-use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -174,43 +176,24 @@ pub(crate) fn to_py_err(error: Error) -> PyErr {
     }
 }
 
-thread_local! {
-    /// True while this thread runs inside [`detach`]: the interpreter is already released.
-    static DETACHED: Cell<bool> = const { Cell::new(false) };
-}
-
-/// `py.detach(work)`, marking the thread as detached so the gate's blocker runs its waits directly.
-/// For long Rust-only work (`clear`, `expire`, `cull`, opening a store, taking a held
-/// transaction's locks): `work` must never attach the interpreter (no Python callbacks), or a
-/// wait inside it would run attached.
+/// `py.detach(work)`, with `work` counted as a released scope ([`gate::released`]) so the gate's
+/// waits and value-file syscalls inside it run directly, with no second detach. For long Rust-only
+/// work (`clear`, `expire`, `cull`, opening a store, taking a held transaction's locks, a large
+/// write): `work` must never attach the interpreter (no Python callbacks), or a wait inside it
+/// would run attached.
 pub(crate) fn detach<T, F>(py: Python<'_>, work: F) -> T
 where
     F: Send + FnOnce() -> T,
     T: Send,
 {
-    py.detach(|| {
-        struct Restore(bool);
-        impl Drop for Restore {
-            fn drop(&mut self) {
-                DETACHED.with(|d| d.set(self.0));
-            }
-        }
-        let _restore = Restore(DETACHED.with(|d| d.replace(true)));
-        work()
-    })
+    py.detach(|| gate::released(work))
 }
 
-/// Runs a blocking fork-gate wait with the interpreter released, so the thread holding the gate
-/// can finish (on GIL builds it needs the GIL) and a stop-the-world isn't held up by the waiter.
-/// On a thread that's already detached it just waits: re-attaching only to detach again cost a
-/// GIL build up to the 5 ms switch interval per wait while other threads kept the interpreter
-/// busy (31 ms per 100-row `clear()` chunk with 2 writer and 2 reader threads; `bench.reattach`).
-fn detached_wait(wait: &(dyn Fn() + Sync)) {
-    if DETACHED.with(Cell::get) {
-        wait();
-    } else {
-        Python::attach(|py| py.detach(wait));
-    }
+/// The gate's blocker: runs blocking work (a wait, or a value-file syscall) with the interpreter
+/// released. The core calls it only on a thread that isn't already released; inside a released
+/// scope it runs the work itself (plan 37), which used to be this function's own check.
+fn detached_wait(wait: &mut (dyn FnMut() + Send)) {
+    Python::attach(|py| py.detach(wait));
 }
 
 /// `os.register_at_fork(before=...)`: waits, with the interpreter released and no timeout, for every
@@ -233,7 +216,8 @@ fn _before_fork(py: Python<'_>) {
         );
     }
     // Plain `py.detach`, not `crate::detach`: `begin_fork` sleep-polls itself and never calls the
-    // blocker, so the detached flag would change nothing.
+    // blocker, so a released scope would change nothing, and the forking thread reaches the fork
+    // at depth 0 (`gate::end_fork_child` checks it).
     py.detach(gate::begin_fork);
 }
 
@@ -283,6 +267,39 @@ fn drain_deferred_releases(py: Python<'_>) {
     if gate::GATE.has_deferred() {
         detach(py, store::drain_deferred_releases);
     }
+}
+
+/// Test hook (plan 37): every value-file call of kind `call` (`create`, `rename`, `open`, `stat`,
+/// `touch`, `remove`, `close`) sleeps `seconds` first, with the interpreter released, as a stalled
+/// volume holds it. Zero turns it off. Process-wide; ships in release builds so tests and the soak can
+/// stall a real build. Not part of the public API.
+#[pyfunction]
+fn _set_io_delay_for_tests(call: &str, seconds: f64) -> PyResult<()> {
+    let Some(kind) = diskcache_oxide_core::fsio::Call::named(call) else {
+        let names: Vec<&str> = diskcache_oxide_core::fsio::Call::ALL.iter().map(|c| c.name()).collect();
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "unknown call {call:?}; expected one of {}",
+            names.join(", ")
+        )));
+    };
+    if !seconds.is_finite() || seconds < 0.0 {
+        return Err(pyo3::exceptions::PyValueError::new_err("the delay must be zero or a positive number of seconds"));
+    }
+    diskcache_oxide_core::fsio::set_delay(kind, std::time::Duration::from_secs_f64(seconds));
+    Ok(())
+}
+
+/// Waits up to `seconds` for every value file this process queued for removal to be removed (plan
+/// 37's deleter), with the interpreter released, and returns whether the queue emptied. For tests
+/// that list value directories right after a delete, and for the package's `atexit`. Not part of
+/// the public API.
+#[pyfunction]
+fn _wait_for_deletes(py: Python<'_>, seconds: f64) -> PyResult<bool> {
+    if !seconds.is_finite() || seconds < 0.0 {
+        return Err(pyo3::exceptions::PyValueError::new_err("seconds must be zero or a positive number"));
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds.min(3600.0));
+    Ok(detach(py, || diskcache_oxide_core::deleter::wait_all(deadline)))
 }
 
 /// Test hook: lets `maintenance_interval` go below a second, so tests can watch maintenance run. Not
@@ -363,6 +380,10 @@ fn install_fork_barrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
     if registered.is_err() {
         // Let a later init try again.
         FORK_HOOKS_REGISTERED.store(false, Ordering::Release);
+    } else {
+        // Value files a caller's write replaced go to the deleter thread from here on (plan 37):
+        // only once the hooks that stop it for a fork are in place (or there is no fork).
+        diskcache_oxide_core::deleter::enable();
     }
     registered
 }
@@ -521,6 +542,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_sqlite_memory, m)?)?;
     m.add_function(wrap_pyfunction!(_gate_stats, m)?)?;
     m.add_function(wrap_pyfunction!(_set_maintenance_floor, m)?)?;
+    m.add_function(wrap_pyfunction!(_set_io_delay_for_tests, m)?)?;
+    m.add_function(wrap_pyfunction!(_wait_for_deletes, m)?)?;
     m.add_function(wrap_pyfunction!(_fail_next_maintenance_turns, m)?)?;
     m.add_function(wrap_pyfunction!(_set_default_maintenance_interval, m)?)?;
     m.add_function(wrap_pyfunction!(_maintenance_totals, m)?)?;

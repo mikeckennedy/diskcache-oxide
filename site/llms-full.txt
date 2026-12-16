@@ -309,9 +309,12 @@ Args:
     compress: The zstd level for this value's file, as for `set()`.
 
 Returns:
-    True if the value was stored, False if the key already held a live value. With
-    `durable=True`, also False if the write failed, so a claim fails closed. A `NullCache`
-    returns True, so use a non-durable handle for claims and locks.
+    True if the value was stored, False if the key already held a live value. A value of
+    64 KiB or more (not read from a source) is checked first without waiting, so on a live
+    key that's False at once, with no file written, even while another thread or process
+    holds the write lock (D-069). With `durable=True`, also False if the write failed, so a
+    claim fails closed. A `NullCache` returns True, so use a non-durable handle for claims
+    and locks.
 
 Raises:
     TypeError: The value can't be stored exactly without pickle, or `expire` is a `bool`.
@@ -2151,11 +2154,11 @@ validate_key(self, key: 'str') -> 'None'
 
 Warn (`CacheKeyWarning`) about a key memcached couldn't store, as every Django backend does.
 
-get_backend_timeout(self, timeout: 'Any' = <object object at 0x113d93410>) -> 'Optional[float]'
+get_backend_timeout(self, timeout: 'Any' = <object object at 0x113b83470>) -> 'Optional[float]'
 
 Seconds from now, or None for forever. Zero or less means "don't store it", as in Django.
 
-add(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
+add(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
 
 Django's `add`, plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
 
@@ -2163,11 +2166,11 @@ get(self, key: 'Any', default: 'Any' = None, version: 'Optional[int]' = None) ->
 
 The value, or `default` on a miss (a stored None is returned as None).
 
-set(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
+set(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
 
 Django's `set`, plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
 
-touch(self, key: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'bool'
+touch(self, key: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None) -> 'bool'
 
 Give the key a new timeout. Returns whether it was there.
 
@@ -2195,7 +2198,7 @@ get_many(self, keys: 'Any', version: 'Optional[int]' = None) -> 'dict[Any, Any]'
 
 The keys that are there, with their values; a stored None is returned.
 
-set_many(self, data: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'list[Any]'
+set_many(self, data: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None) -> 'list[Any]'
 
 A `set` per key, not one transaction: a value's pickling can run arbitrary code (load a
 session, run a query), which mustn't run holding the cache's write lock. Returns the keys
@@ -2255,7 +2258,7 @@ check(self, fix: 'bool' = False) -> 'list[Any]'
 
 Check the cache's consistency, returning the problems as warnings; see `Cache.check`.
 
-aadd(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
+aadd(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'bool'
 
 `add`, run in one `sync_to_async` call.
 
@@ -2263,11 +2266,11 @@ aget(self, key: 'Any', default: 'Any' = None, version: 'Optional[int]' = None) -
 
 `get`, run in one `sync_to_async` call.
 
-aset(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
+aset(self, key: 'Any', value: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None, tag: 'Key' = None) -> 'None'
 
 `set`, run in one `sync_to_async` call.
 
-atouch(self, key: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'bool'
+atouch(self, key: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None) -> 'bool'
 
 `touch`, run in one `sync_to_async` call.
 
@@ -2291,7 +2294,7 @@ aget_many(self, keys: 'Any', version: 'Optional[int]' = None) -> 'dict[Any, Any]
 
 `get_many`, run in one `sync_to_async` call.
 
-aset_many(self, data: 'Any', timeout: 'Any' = <object object at 0x113d93410>, version: 'Optional[int]' = None) -> 'list[Any]'
+aset_many(self, data: 'Any', timeout: 'Any' = <object object at 0x113b83470>, version: 'Optional[int]' = None) -> 'list[Any]'
 
 `set_many`, run in one `sync_to_async` call.
 
@@ -5123,7 +5126,7 @@ A production Python web app is a crowd. Several worker processes, often several 
 One `Cache` can be shared by any number of threads. There's nothing to lock and no per-thread setup.
 
 - **Free-threaded ready.** The extension declares `gil_used = false` and never relies on the GIL for correctness. Its shared state is guarded by Rust's own locks and atomics. Every change is tested on 3.14, 3.14t, 3.15 and 3.15t.
-- **Waits don't hold up Python.** Anything that can wait, such as a busy write lock, reading a large value file, or a chunk of `clear()`, releases the interpreter while it waits, so other Python threads keep running on GIL builds too.
+- **Waits don't hold up Python.** Anything that can wait, such as a busy write lock, a chunk of `clear()`, or any call on a value file (creating, writing, renaming, opening, reading or removing one, which macOS can stall for a second or more when the disk is busy), releases the interpreter while it waits, so other Python threads keep running on GIL builds too, and on free-threaded builds a garbage collection or a fork in another thread isn't held up. A large `set`, `add` or `push` releases it once for the whole write.
 - **Threads queue fairly.** Writers in one process queue on an in-process lock for each database file instead of all retrying against SQLite's busy handler, and long maintenance calls like `clear()` and `expire()` step aside between chunks so a waiting write gets in.
 
 ### A bounded connection pool
@@ -5170,6 +5173,10 @@ The only connections a child can still inherit are the ones the forking thread i
 ### The maintenance thread
 
 [Background maintenance](storage-and-wal.qmd#background-maintenance) runs on one thread per process, a native thread that never takes the GIL. The barrier stops it and joins it before anything else, so a fork waits for the chunk, checkpoint or folder sweep in progress: a chunk takes about 130 µs, a WAL copy has taken up to 1.4 seconds under load, and the hourly folder sweep is bounded at 100 ms. After the fork the thread starts again, in the parent and in the child, if a cache open there still wants maintenance. In the child, `maintenance_stats()` starts from zero (turns, removed, failures and `last_error`), while `interval` keeps its value. Stopping the thread is what keeps Python from warning about forking a multi-threaded process. A fork that bypasses Python's at-fork hooks (a C-level `fork()` in an extension or a server's master process) gets no stop, and a child forked mid-turn could inherit a lock the thread held: pass `maintenance_interval=0` in a process that forks that way (D-061).
+
+### The deleter thread
+
+A large value's old file, after a `delete`, an overwrite, a `pop` or an eviction, is removed by a second native thread of the library's own, one per process, so the call that replaced it returns without waiting on the filesystem (D-070). It's stopped and joined before every fork exactly as the maintenance thread is, after the maintenance thread, so a fork waits for at most the one file it's removing, and Python never warns. Afterwards the parent's thread starts again if anything is queued; the child drops the parent's queue (those files are the parent's to remove) and starts its own thread when it first needs one. A child forked without Python's hooks also starts its own, and never touches its parent's.
 
 The last `close()` on a cache waits for a maintenance turn in progress on it, at least 50 ms and otherwise within its own deadline, so the directory is safe to delete or move when it returns (D-018). A turn inside a long WAL checkpoint can outlast that wait, leaving its one connection open briefly.
 
@@ -5240,9 +5247,9 @@ The database file carries a format version (`PRAGMA user_version`), and a build 
 - **Under 64 KiB** (after encoding), a value is stored in its database row. Reading it is one indexed lookup.
 - **64 KiB or more**, it's written to its own file, and the row points to it. This keeps the database small and its page cache hot, and large values stream straight from the file. A value stored from a source (`set(..., read=True)`) is compressed there with zstd when it shrinks, and any large value is with `compress_all=True`; see [Large values](large-values.qmd).
 
-Writing a large value never holds the database lock while the bytes go to disk: the value goes to a temporary file first, then inside a short transaction the file is renamed into place and the row updated. The old file is removed after the commit, and file names are never reused.
+Writing a large value never holds the database lock while the bytes go to disk: the value goes to a temporary file first, then inside a short transaction the file is renamed into place and the row updated. The old file is removed after the commit, by a thread of the library's own rather than by the call that replaced it, so a `delete` or an overwrite never waits on the filesystem (D-070): a directory listing can show the old file for a moment, and `close()`, `clear()`, `check()` and interpreter exit wait for any still queued. File names are never reused.
 
-Large values live one folder deep, in up to 256 folders named by the first two characters of the file's name (D-042). Deleting a value removes only its file. When the process closes its last handle on the cache, it sweeps those folders: a temp file that no writer has touched for an hour, left by a process killed mid-write, is removed, and a folder left empty goes too, skipping any touched in the last 30 seconds so a busy folder isn't removed and re-created, all within 100 ms; a close that runs out of time leaves the rest to a later one. `clear()` runs the same sweep and removes the folders it emptied at once. [Background maintenance](#background-maintenance) runs the same sweep hourly, so a process that never closes its caches still has it done. So a cache never has more than 256 value folders, and none sits empty for long. A `FanoutCache`'s shards skip the sweep at close and get the hourly one; each keeps at most 256 folders.
+Large values live one folder deep, in up to 256 folders named by the first two characters of the file's name (D-042). Deleting a value removes only its file. When the process closes its last handle on the cache, it sweeps those folders: a temp file that no writer has touched for an hour, left by a process killed mid-write, is removed, and a folder left empty goes too, skipping any touched in the last 30 seconds so a busy folder isn't removed and re-created, all within 100 ms; a close that runs out of time leaves the rest to a later one. `clear()` runs the same sweep and removes the folders it emptied at once, once the files it queued are gone (it waits up to 100 ms for them; a folder still holding one is left for a later sweep). [Background maintenance](#background-maintenance) runs the same sweep hourly, so a process that never closes its caches still has it done. So a cache never has more than 256 value folders, and none sits empty for long. A `FanoutCache`'s shards skip the sweep at close and get the hourly one; each keeps at most 256 folders.
 
 A reader racing an overwrite always gets a whole value, old or new. If a value's file really is gone (deleted by hand, or cut short by a crash, since value files aren't fsynced), `get` returns the default and the orphaned row is cleaned up, so `in` and `len` don't keep reporting an entry that can't be read.
 
@@ -5733,6 +5740,8 @@ A divergence is never a way to skip a failing test. The full record, including t
 | D-066 | `read(key)`, `get(key, read=True)` | A file handle if the value is in a file, else the value itself | A `ValueReader` for every `bytes` value; `TypeError` for other types |
 | D-067 | When a source is read | Under the write lock inside `transact()`; `expire` counts from the call | Outside every lock; refused inside `transact()`; `expire` counts from the commit |
 | D-068 | A value file's contents | The value's own bytes | A zstd frame when a stream shrinks by a fifth (or any large value, by opt-in); its reader doesn't seek |
+| D-069 | A large `add` on a key that's there, behind another transaction | Waits for the write lock, then `Timeout` | `False` at once, no file written |
+| D-070 | A large value's old file after `delete` or an overwrite | Removed before the call returns | Removed a moment later by a thread of the library's own |
 
 ## Safety
 
@@ -5850,6 +5859,8 @@ With readers in other processes, a burst of writes makes SQLite's write-ahead lo
 - **D-066:** `read()` and `get(key, read=True)` return a `ValueReader` for every `bytes` value, wherever it's stored, and raise `TypeError` for any other type. diskcache returns a file handle only when the value happens to live in a file and the value itself otherwise ([bug 20](https://github.com/mikeckennedy/diskcache-oxide/blob/main/upstream/README.md)), so the caller can't know what it will get. A `ValueReader` is a stream, not a file: no `name`, no `fileno()`, and iterating it yields 1 MiB chunks. It keeps the version it opened, and is the one thing that holds a file open after `close()`.
 - **D-067:** a source is read with nothing held, then committed in one step. So `expire` counts from the commit, a slow source holds up nobody, a `retry=True` call reads its source once, and `read=True` inside this thread's `transact()` raises `RuntimeError`: diskcache reads the source there with the write lock held for as long as it takes.
 - **D-068:** a value stored from a source is compressed with zstd in its file, at the cache's `compress` level (3 by default), unless its first MiB doesn't shrink by a fifth. Values passed whole compress only with `compress_all=True` or `compress=` on the call. Every read returns what was stored; a reader over a compressed value reads forwards only, and `volume()` counts bytes on disk. Releases before 0.6.10 raise `ForeignValueError` on a compressed value and leave it alone.
+- **D-069:** an `add` whose value is 64 KiB or more first checks, without waiting, whether the key is there. If it is, the `add` returns `False` at once and writes nothing, even while another thread or process holds a write transaction, where diskcache waits for the lock and raises `Timeout`. A smaller or streamed `add` still waits.
+- **D-070:** the file of a large value that was deleted or replaced is removed by a thread of the library's own just after the call returns, so the call never waits on the filesystem. The value is gone at once; only a directory listing can see the file for a moment. `close()`, `clear()`, `check()` and interpreter exit wait for queued removals.
 - **D-025:** `iter(cache)` and `iterkeys()` return a native iterator, not a generator. Two threads calling `next()` on the same one at once get `ValueError` at once, as with a shared generator.
 
 ### FanoutCache (D-032 to D-040)

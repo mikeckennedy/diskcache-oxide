@@ -479,7 +479,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -511,7 +511,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="34" data-forks="1"></div>
+<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
     </span>
   </li>  
 </ul>
@@ -694,6 +694,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
   <li><a href="#forks" id="toc-forks" class="nav-link" data-scroll-target="#forks">Forks</a>
   <ul class="collapse">
   <li><a href="#the-maintenance-thread" id="toc-the-maintenance-thread" class="nav-link" data-scroll-target="#the-maintenance-thread">The maintenance thread</a></li>
+  <li><a href="#the-deleter-thread" id="toc-the-deleter-thread" class="nav-link" data-scroll-target="#the-deleter-thread">The deleter thread</a></li>
   <li><a href="#how-long-a-call-waits-for-a-fork" id="toc-how-long-a-call-waits-for-a-fork" class="nav-link" data-scroll-target="#how-long-a-call-waits-for-a-fork">How long a call waits for a fork</a></li>
   <li><a href="#forking-from-inside-your-own-transaction" id="toc-forking-from-inside-your-own-transaction" class="nav-link" data-scroll-target="#forking-from-inside-your-own-transaction">Forking from inside your own transaction</a></li>
   </ul></li>
@@ -734,7 +735,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>One <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> can be shared by any number of threads. There’s nothing to lock and no per-thread setup.</p>
 <ul>
 <li><strong>Free-threaded ready.</strong> The extension declares <code>gil_used = false</code> and never relies on the GIL for correctness. Its shared state is guarded by Rust’s own locks and atomics. Every change is tested on 3.14, 3.14t, 3.15 and 3.15t.</li>
-<li><strong>Waits don’t hold up Python.</strong> Anything that can wait, such as a busy write lock, reading a large value file, or a chunk of <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, releases the interpreter while it waits, so other Python threads keep running on GIL builds too.</li>
+<li><strong>Waits don’t hold up Python.</strong> Anything that can wait, such as a busy write lock, a chunk of <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, or any call on a value file (creating, writing, renaming, opening, reading or removing one, which macOS can stall for a second or more when the disk is busy), releases the interpreter while it waits, so other Python threads keep running on GIL builds too, and on free-threaded builds a garbage collection or a fork in another thread isn’t held up. A large <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> or <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push</a> releases it once for the whole write.</li>
 <li><strong>Threads queue fairly.</strong> Writers in one process queue on an in-process lock for each database file instead of all retrying against SQLite’s busy handler, and long maintenance calls like <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> and <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> step aside between chunks so a waiting write gets in.</li>
 </ul>
 <section id="a-bounded-connection-pool" class="level2">
@@ -773,6 +774,10 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <section id="the-maintenance-thread" class="level2">
 <h2 class="anchored" data-anchor-id="the-maintenance-thread">The maintenance thread</h2>
 <p><a href="../user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a> runs on one thread per process, a native thread that never takes the GIL. The barrier stops it and joins it before anything else, so a fork waits for the chunk, checkpoint or folder sweep in progress: a chunk takes about 130 µs, a WAL copy has taken up to 1.4 seconds under load, and the hourly folder sweep is bounded at 100 ms. After the fork the thread starts again, in the parent and in the child, if a cache open there still wants maintenance. In the child, <a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a> starts from zero (turns, removed, failures and <code>last_error</code>), while <code>interval</code> keeps its value. Stopping the thread is what keeps Python from warning about forking a multi-threaded process. A fork that bypasses Python’s at-fork hooks (a C-level <code>fork()</code> in an extension or a server’s master process) gets no stop, and a child forked mid-turn could inherit a lock the thread held: pass <code>maintenance_interval=0</code> in a process that forks that way (D-061).</p>
+</section>
+<section id="the-deleter-thread" class="level2">
+<h2 class="anchored" data-anchor-id="the-deleter-thread">The deleter thread</h2>
+<p>A large value’s old file, after a <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a>, an overwrite, a <a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop</a> or an eviction, is removed by a second native thread of the library’s own, one per process, so the call that replaced it returns without waiting on the filesystem (D-070). It’s stopped and joined before every fork exactly as the maintenance thread is, after the maintenance thread, so a fork waits for at most the one file it’s removing, and Python never warns. Afterwards the parent’s thread starts again if anything is queued; the child drops the parent’s queue (those files are the parent’s to remove) and starts its own thread when it first needs one. A child forked without Python’s hooks also starts its own, and never touches its parent’s.</p>
 <p>The last <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> on a cache waits for a maintenance turn in progress on it, at least 50 ms and otherwise within its own deadline, so the directory is safe to delete or move when it returns (D-018). A turn inside a long WAL checkpoint can outlast that wait, leaving its one connection open briefly.</p>
 </section>
 <section id="how-long-a-call-waits-for-a-fork" class="level2">

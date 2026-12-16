@@ -186,8 +186,12 @@ impl HandleConfig {
             }),
             Streamed::File(file) => retrying(py, retry, || {
                 let now = self.now(py)?;
-                let stored = handle.run(self.timeout, |timeout| {
-                    store.commit_streamed(timeout, key, &file, MODE_BYTES, add, expire, tag, now)
+                let timeout = self.timeout;
+                // One release around the commit's rename and unlinks (plan 37, decision 1).
+                let stored = crate::detach(py, || {
+                    handle.run(timeout, |timeout| {
+                        store.commit_streamed(timeout, key, &file, MODE_BYTES, add, expire, tag, now)
+                    })
                 });
                 Ok(self.attempt(py, store, op, now, stored)?.unwrap_or(false))
             }),
