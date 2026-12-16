@@ -8,7 +8,7 @@ No format change: caches made by 0.3.5 and later open as they are, warm, and wor
 
 ### Changed
 
-- The bundled SQLite is 3.55.0 (from 3.54.1), through `rusqlite` 0.44.0. The write-ahead log's format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing an update. Speed is unchanged.
+- The bundled SQLite is 3.55.0 (from 3.54.1), through `rusqlite` 0.44.0. The write-ahead log's format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.
 - Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with `getrandom` at 0.4.4 and `base64` at 0.23.1; nothing they write to a cache changed.
 
 ### Documentation
