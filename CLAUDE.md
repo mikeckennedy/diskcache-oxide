@@ -105,7 +105,7 @@ Every heavy job on the Mac runs under `nice -n 20` so the machine stays usable, 
 - A step is done when `cargo clippy`/`cargo test` pass and the suite is green on both 3.14 (`venv/`) and 3.14t (`.venv-ft/`), against oxide. `scripts/check.sh` before a phase ends.
 - Commit and push to `main` at the end of each phase (standing approval). Mid-phase commits, other branches, force-pushes, filing upstream issues and publishing to PyPI need Michael to ask. Commit messages are one descriptive paragraph on a single line saying what changed and why (see `git log`); no `Co-Authored-By` lines.
 - Record user-visible changes in `CHANGELOG.md` under Unreleased. The version lives in `Cargo.toml` (`workspace.package.version`); `pyproject.toml` reads it dynamically.
-- After every release, update the dependencies and the toolchain on a branch, by [the process in plan 38](plans/38-dependency-updates.md#the-process-this-leaves-behind).
+- Update the dependencies and the toolchain by [the process in plan 38](plans/38-dependency-updates.md#the-process-this-leaves-behind). If the next release needs the full gate anyway (`scripts/release_tier.sh`), do it on that release's branch once the feature work is done and before the gate starts, so one gate and one 24-hour soak cover both. Otherwise do it on its own branch right after a release. Never add a bump once the gate has started.
 - Release: pick the gate from the tiers below, then PGO wheels (`make wheels`) and PyPI. PyPI already holds a `0.0.1` placeholder and a yanked `0.1.0.dev1`; those filenames can never be reused.
 
 ### Release tiers

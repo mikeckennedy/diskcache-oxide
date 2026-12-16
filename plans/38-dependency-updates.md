@@ -78,9 +78,14 @@ Each step ends with `cargo clippy --all-targets -- -D warnings`, `cargo test`, `
 
 ## The process this leaves behind
 
-Written here, and linked from `CLAUDE.md`'s Workflow section once this plan is done. It runs after every release (decision 1):
+Written here, and linked from `CLAUDE.md`'s Workflow section once this plan is done. It runs once per release cycle, at one of two moments (Michael, 2026-12-16, refining decision 1):
 
-1. A branch from `main` right after a release, so the bumps get the next release's gate rather than restarting one.
+- **The coming release needs the full gate anyway** (`scripts/release_tier.sh` says full or format): run it on that release's branch, after the feature work and before the gate starts, so one gate and one 24-hour soak cover both. A bump never joins once the gate has started, since it would restart it.
+- **Otherwise**, run it right after a release, on its own branch.
+
+The steps:
+
+1. The branch: the release's own, with its feature work finished, or a new one from `main` right after a release. Either way the bumps are separate commits, so a failure in the gate can be bisected to one of them.
 2. `cargo update --dry-run --verbose` lists compatible updates and the `(available: ...)` breaking ones; `cargo search <crate>` confirms the newest; `rustup check` for the toolchain; `uv lock --upgrade --dry-run` for the Python side, with the oracle and witness pins held.
 3. The toolchain first, always to the latest stable Rust (`CLAUDE.md`: the toolchain tracks the latest stable, and `rust-version` moves with it), then compatible updates in one commit, then each breaking update in its own commit with its changelog read first.
 4. `scripts/release_tier.sh` picks the gate; a new SQLite, `rusqlite`, PyO3, zstd, `libc`, `cc` or toolchain is always full, and a full gate includes Windows and `mixed-version.sh`.
@@ -103,3 +108,6 @@ Written here, and linked from `CLAUDE.md`'s Workflow section once this plan is d
 - 2026-12-16, mixed versions: `scripts/mixed-version.sh` has a third stage, `tests/unit/test_mixed_sqlite.py`, with 0.6.10 (SQLite 3.54.1) and this build on one cache at once, 60 seconds a test: 385,425 increments and none lost, no transaction torn, 154 rounds of kills with 77 cold recoveries, and `check()` clean from both sides. The kill test couldn't have seen a lost commit at this point (see the review's entry below).
 - 2026-12-16, step 8: ty 1.4.0 renamed three rules (`unresolved-attribute` became two), so our ignore comments follow. Great Docs 0.18 cost the most. It supports a separate source directory, so `build_docs.py` drops three of its patches. It also moved every member page (`Cache.get.html` to `diskcache_oxide.Cache.get.html`), dropped methods from `llms.txt`, and dropped dunders without a docstring; `build_docs.py` now writes a redirect for each old address and lists the methods again, with an output check, and `ValueReader.__enter__` and `__iter__` have docstrings. One change we keep: a member page has no sidebar, by Great Docs' design, with no setting for it.
 - 2026-12-16, the-rust-architect's review of the branch at `b3ca8263`: no defect in the shipped code and no on-disk change; hold the soak for the 3.14t benchmark and Windows. Taken: (1) the 3.14t rows are being run again as interleaved rounds of 0.6.10 against this branch, since the earlier A/B never included 0.6.10; (2) the changelog no longer says speed is unchanged; (3) the mixed-version kill test only compared counters with each other, so a recovery that dropped committed transactions would have passed. Each worker now records every commit in a file that outlives a kill, and the totals must match to within one commit per killed process: 77 processes killed, 25 cold recoveries, 89,465 increments kept, and a control that drops 500 fails; (4) both sides must complete a checkpoint, and the script prints both SQLite versions; (5) the docs build fails if no member page has the expected name. Two stale comments were corrected. Not taken: `getrandom` in `release_tier.sh`'s full tier, which is Michael's call.
+- 2026-12-16, the rows against 0.6.10, on the mini (M4 Pro, 3.14t): ten interleaved rounds of 0.6.10 (Rust 1.99.1) and this branch, both development builds. `get_hit_small` 0.7% slower, `set_small` 0.5%, `get_random_wide` 3.7%, `threads_1000to1` at 4 threads 3.5% lower, every other row within about 1%. So the 15.8% and 11.4% were drift, and no row is 10% slower.
+- 2026-12-16, the gate on `ecba3a78` (0.6.11): `scripts/check.sh` passed on all four Pythons. The 24-hour soak started on the mini at 11:40.
+- 2026-12-16, Michael's refinement of decision 1: when a release needs the 24-hour soak anyway, the dependency update goes in before its gate, so it all runs once.
