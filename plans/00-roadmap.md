@@ -59,6 +59,7 @@ A clean-room, pure-Rust reimplementation of [python-diskcache](https://grantjenk
 3. **Phase 4** (free-threaded performance). Done in [plan 34](34-free-threaded-performance.md) (2026-11-28), after the [plan 33](33-cross-process-read-scaling.md) spike; tagged 0.5.9 and published in 0.6.10.
 3a. **Large values** (from the vision's large-file cache): streamed values and zstd compression. Done in plans [35](35-large-value-streaming.md), [36](36-streamed-values-build.md) and [37](37-file-io-off-the-interpreter.md), released in 0.6.10 (2026-12-16).
 3b. **Dependency and toolchain updates**, [plan 38](38-dependency-updates.md), not started: 0.6.11, under the full gate.
+3c. **Release builds on GitHub**, [plan 39](39-release-builds-on-github.md), draft: wheels and the PyPI upload move to GitHub Actions with trusted publishing, for releases only, not CI: a push to `release` builds, a `v*` tag publishes (Michael, 2026-12-16). Starts after 0.6.11.
 4. **Phase 5** (`AsyncCache`), as speculative spikes: it ships only if it earns its keep, and if it doesn't, the reasons are written down (in its plan and in the user guide's roadmap page), so the question isn't reopened without new evidence.
 
 ### Phase 0: Behavior spec and conformance harness
