@@ -140,7 +140,7 @@ mod pthread {
 
     const FIRST_STATIC: c_int = ffi::SQLITE_MUTEX_STATIC_MAIN;
     const LAST_STATIC: c_int = ffi::SQLITE_MUTEX_STATIC_VFS3;
-    /// SQLite's static mutexes, ids 2 to 13 in 3.54.
+    /// SQLite's static mutexes, ids 2 to 13 in 3.55.
     const STATIC_COUNT: usize = (LAST_STATIC - FIRST_STATIC + 1) as usize;
     // A static id a future SQLite adds would get null from `alloc`, so a libsqlite3-sys bump that moves
     // these fails to build instead of misbehaving.

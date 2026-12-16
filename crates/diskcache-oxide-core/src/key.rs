@@ -32,7 +32,7 @@ use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use rusqlite::ToSql;
-use rusqlite::types::{ToSqlOutput, ValueRef};
+use rusqlite::types::{Assign, ValueRef};
 
 use crate::schema::{KEY_TYPE_STR, KEY_TYPE_TYPED};
 
@@ -425,12 +425,12 @@ impl<'a> From<&'a TypedKey> for Key<'a> {
 }
 
 impl ToSql for Key<'_> {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, parameter: Assign<'_>) -> rusqlite::Result<()> {
         // The storage class is part of a key's identity: a str key is always TEXT.
-        Ok(ToSqlOutput::Borrowed(match self {
-            Key::Str(s) => ValueRef::Text(s.as_bytes()),
-            Key::Typed(k) => ValueRef::Blob(k.as_bytes()),
-        }))
+        match self {
+            Key::Str(s) => parameter.assign_transient_text(s),
+            Key::Typed(k) => parameter.assign_transient_blob(k.as_bytes()),
+        }
     }
 }
 
@@ -839,8 +839,14 @@ mod tests {
     #[test]
     fn keys_bind_as_text_or_blob_and_order_as_sqlite_does() {
         let typed = enc(&V::Int(1)).unwrap();
-        assert!(matches!(Key::from("a").to_sql().unwrap(), ToSqlOutput::Borrowed(ValueRef::Text(b"a"))));
-        assert!(matches!(Key::Typed(&typed).to_sql().unwrap(), ToSqlOutput::Borrowed(ValueRef::Blob(_))));
+        let conn = crate::sqlite::open_in_memory().unwrap();
+        let bound = |key: Key<'_>| -> (String, Vec<u8>) {
+            conn.query_row("SELECT typeof(?1), CAST(?1 AS BLOB)", [key], |row| Ok((row.get(0)?, row.get(1)?))).unwrap()
+        };
+        assert_eq!(bound(Key::from("a")), ("text".into(), b"a".to_vec()));
+        assert_eq!(bound(Key::from("")), ("text".into(), Vec::new()), "an empty str is TEXT, not NULL");
+        assert_eq!(bound(Key::from("a\0\u{e9}")), ("text".into(), b"a\0\xc3\xa9".to_vec()), "a NUL doesn't end it");
+        assert_eq!(bound(Key::Typed(&typed)), ("blob".into(), typed.as_bytes().to_vec()));
         let mut keys = vec![OwnedKey::Typed(typed.clone()), OwnedKey::Str("b".into()), OwnedKey::Str("a".into())];
         keys.sort();
         assert_eq!(keys, [OwnedKey::Str("a".into()), OwnedKey::Str("b".into()), OwnedKey::Typed(typed.clone())]);

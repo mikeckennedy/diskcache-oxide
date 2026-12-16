@@ -104,7 +104,7 @@ def sqlite_version() -> str:
     Examples:
         ```python
         import diskcache_oxide
-        diskcache_oxide.sqlite_version()   # '3.54.1', the bundled library, whatever the system has
+        diskcache_oxide.sqlite_version()   # '3.55.0', the bundled library, whatever the system has
         ```
     """
 
