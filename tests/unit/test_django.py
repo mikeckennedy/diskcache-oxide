@@ -1033,14 +1033,16 @@ def test_a_plain_alias_that_cannot_open_raises(tmp_path: Path) -> None:
 
 def test_add_and_incr_are_atomic_across_processes(tmp_path: Path) -> None:
     # Every worker starts at once (a `go` key the parent sets once all are ready), and every round does
-    # an `add`, so a check-then-set `add` or a get-then-set `incr` would lose the race.
+    # an `add`, so a check-then-set `add` or a get-then-set `incr` would lose the race. Workers go by
+    # number, not pid: a venv's python.exe on Windows is a launcher, so Popen's pid isn't the worker's.
     processes, rounds = 8, 200
     code = textwrap.dedent(f"""
-        import os, time
+        import sys, time
         from django.conf import settings
         settings.configure(CACHES={{'default': {{'BACKEND': {BACKEND!r}, 'LOCATION': {str(tmp_path)!r}}}}})
         from django.core.cache import cache
-        cache.set(f'ready{{os.getpid()}}', 1)
+        worker = int(sys.argv[1])
+        cache.set(f'ready{{worker}}', 1)
         deadline = time.monotonic() + 60
         while not cache.get('go'):
             assert time.monotonic() < deadline, 'never told to go'
@@ -1048,17 +1050,19 @@ def test_add_and_incr_are_atomic_across_processes(tmp_path: Path) -> None:
         wins = 0
         for i in range({rounds}):
             cache.incr('n')
-            wins += cache.add(f'a{{i}}', os.getpid())
+            wins += cache.add(f'a{{i}}', worker)
         print(wins)
     """)
     parent = make(tmp_path)
     parent.set('n', 0)
     workers = [
-        subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        for _ in range(processes)
+        subprocess.Popen(
+            [sys.executable, '-c', code, str(number)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        for number in range(processes)
     ]
     try:
-        ready = [f'ready{worker.pid}' for worker in workers]
+        ready = [f'ready{number}' for number in range(processes)]
         deadline = time.monotonic() + 60
         while len(parent.get_many(ready)) < processes:
             assert time.monotonic() < deadline, 'workers never got ready'
@@ -1074,7 +1078,7 @@ def test_add_and_incr_are_atomic_across_processes(tmp_path: Path) -> None:
     assert sum(int(out) for out, _ in outputs) == rounds  # each key added by exactly one process
     assert parent.get('n') == processes * rounds
     winners = {parent.get(f'a{i}') for i in range(rounds)}
-    assert winners <= {worker.pid for worker in workers}
+    assert winners <= set(range(processes))
 
 
 class Recorder:
