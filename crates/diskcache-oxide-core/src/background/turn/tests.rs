@@ -12,7 +12,7 @@ use crate::open::{Requested, Role};
 use crate::ops::Value;
 use crate::schema::{EvictionPolicy, MIN_SIZE_LIMIT, MODE_BYTES};
 use crate::store::{DEFAULT_CACHE_PAGES, DEFAULT_MAX_CONNECTIONS, DEFAULT_WAL_SIZE_LIMIT, OpenOptions};
-use crate::testutil::{TempDir, one_global_fork_at_a_time};
+use crate::testutil::{TempDir, one_global_fork_at_a_time, set_mtime};
 
 const T: Duration = Duration::from_secs(5);
 const NOW: f64 = 1_000_000.0;
@@ -571,7 +571,7 @@ fn old_empty_folder(dir: &Path, name: &str) -> PathBuf {
     let folder = dir.join(name);
     std::fs::create_dir_all(&folder).unwrap();
     let hour_ago = std::time::SystemTime::now() - Duration::from_secs(3_600);
-    std::fs::File::open(&folder).unwrap().set_modified(hour_ago).unwrap();
+    set_mtime(&folder, hour_ago);
     folder
 }
 
