@@ -268,8 +268,6 @@ def test_a_closed_reader_raises_value_error(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize('change', ['overwrite', 'delete', 'clear', 'evict', 'pop'])
 def test_a_reader_keeps_the_version_it_opened(tmp_path: Path, change: str) -> None:
-    if sys.platform == 'win32' and change != 'overwrite':
-        pytest.skip('covered by the Windows run: a held reader leaves a delete-pending name')
     old = os.urandom(300_000)
     with Cache(tmp_path / 'c') as cache:
         cache.set('k', io.BytesIO(old), read=True, tag='t')

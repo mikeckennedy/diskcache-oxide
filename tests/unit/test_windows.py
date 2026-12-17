@@ -57,9 +57,10 @@ def test_an_open_cache_directory_cant_be_removed_and_the_cache_keeps_working(tmp
 # -- an open `ValueReader` (plan 36, step 5) --------------------------------------------------------
 #
 # A reader holds its value file open after the cache is closed (D-017's one exception). Its handle shares
-# delete, so the key can be deleted, overwritten or evicted under it on Windows as anywhere; what Windows
-# adds is that the deleted file's name stays, delete-pending, until the reader closes, and the directory
-# with it. The Windows-only tests here were written on macOS and have not run on Windows yet.
+# delete, so the key can be deleted, overwritten or evicted under it on Windows as anywhere. On a current
+# Windows and a local NTFS disk the deleted file's name goes at once, as on Unix, and the directory can be
+# removed under the reader. Where Windows lacks POSIX deletes (FAT, exFAT, SMB, older builds) the name stays,
+# delete-pending, until the reader closes, and the directory with it.
 
 
 def text(size: int) -> bytes:
@@ -89,9 +90,8 @@ def test_a_directory_can_be_removed_once_its_readers_and_the_cache_are_closed(tm
     shutil.rmtree(directory)
 
 
-@windows_only
 @pytest.mark.parametrize('compressed', [False, True])
-def test_an_open_reader_keeps_the_directory_until_it_closes(tmp_path: Path, compressed: bool) -> None:
+def test_an_open_reader_outlives_its_value_and_the_directory(tmp_path: Path, compressed: bool) -> None:
     import io
     import os
 
@@ -101,18 +101,21 @@ def test_an_open_reader_keeps_the_directory_until_it_closes(tmp_path: Path, comp
     cache.set('k', io.BytesIO(data), read=True)
     reader = cache.read('k')
     assert cache.delete('k')
-    # The name is delete-pending while the reader holds the file. Young, it is never reported, and
-    # `fix` must leave the cache sound whether or not it can remove the name yet.
+    # The name may be delete-pending while the reader holds the file (see above). Young, it is never
+    # reported, and `fix` must leave the cache sound whether or not it can remove the name yet.
     assert cache.check() == []
     cache.check(fix=True)
     assert cache.set('k', io.BytesIO(data), read=True)
     assert cache.get('k') == data
     cache.close()
-    with pytest.raises(OSError):
+    try:
         shutil.rmtree(directory)
+    except OSError:
+        assert sys.platform == 'win32', 'only a Windows filesystem without POSIX deletes may refuse'
     assert reader.read() == data
     reader.close()
-    shutil.rmtree(directory)
+    if directory.exists():
+        shutil.rmtree(directory)
 
 
 # macOS caps a whole path at PATH_MAX, 1,024 bytes, so 2,000 can't even be created there.
