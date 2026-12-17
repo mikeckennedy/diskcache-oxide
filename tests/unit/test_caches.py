@@ -857,6 +857,7 @@ def test_a_larger_folder_opens_with_the_default_connections_for_its_own_count(
     caches.close_all()
 
 
+@unix_only('a symlink, which takes a privilege on Windows')
 def test_the_error_is_once_per_folder_even_through_a_symlinked_base(
     tmp_path: Path, base: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

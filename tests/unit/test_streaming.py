@@ -6,7 +6,6 @@ what diskcache has no word on: threads sharing a reader, a fork, a retry, and th
 
 import io
 import os
-import resource
 import subprocess
 import sys
 import threading
@@ -16,6 +15,8 @@ from typing import Any
 
 import pytest
 from diskcache_oxide import Cache, FanoutCache, NullCache, Timeout, ValueReader, _core
+
+from tests.platforms import peak_rss
 
 KIB = 1024
 MIB = 1024 * 1024
@@ -622,7 +623,7 @@ def test_a_stream_needs_memory_that_doesnt_grow_with_the_value_and_a_get_holds_i
         )
         return int(result.stdout.strip())
 
-    assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss > 0
+    assert peak_rss() > 0
     wrote, read, got = growth('set'), growth('read'), growth('get')
     # Measured 1.2 MiB and 2.1 MiB (plan 35); the value is 96 MiB. A bound of a sixth of it leaves room for
     # allocator noise and still fails at once if either side ever holds the whole value.

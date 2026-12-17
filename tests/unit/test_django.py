@@ -41,6 +41,8 @@ from django.test import override_settings  # noqa: E402
 from django.utils.module_loading import import_string  # noqa: E402
 from django.utils.safestring import SafeString, mark_safe  # noqa: E402
 
+from tests.platforms import unix_only  # noqa: E402
+
 BACKEND = 'diskcache_oxide.DjangoCache'
 
 
@@ -426,6 +428,7 @@ def test_one_instance_from_an_event_loop_and_a_thread_at_once(tmp_path: Path) ->
     assert backend.get('n') == 2 * rounds
 
 
+@unix_only('fork')
 def test_a_forked_child_uses_the_inherited_table(tmp_path: Path) -> None:
     # gunicorn with preload_app: the table is warm before the fork.
     out = run_python(f"""
