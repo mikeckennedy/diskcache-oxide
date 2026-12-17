@@ -16,9 +16,9 @@ cd "$(dirname "$0")/.."
 
 # The only place the Django versions are named. line, exact version, sdist sha256, newest Python.
 VERSIONS=(
-    "5.2 5.2.19 ad03d8abc51dbff95ebf34b27123cf0c26a3b62db7ba0cd520783686362533d1 3.14"
-    "6.0 6.0.10 6005d030df924f85088454c18bd35dcf082b058aa355ad3df520d8de9aef9f41 3.14"
-    "6.1 6.1.3 b5d2d9e35295065d13b1927b3f19a59bd119f737aa6299def14ccca1ae3c8c0d 3.15"
+    "5.2 5.2.20 37a2895b4039ad388ffc8fb62603aba497b0c2fe884eb40ead3e8ad7a3ccad57 3.14"
+    "6.0 6.0.11 54959d52de552eca94266c7d1ca5eff780245457432b0e8c4b26d43637bbc04e 3.14"
+    "6.1 6.1.4 15426d60693e8d1cdeb73cbbb776a2222a6953cf9e16de32e303bd9581e3cbef 3.15"
 )
 SRC=.django-src
 
