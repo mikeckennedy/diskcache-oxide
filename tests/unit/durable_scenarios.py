@@ -127,13 +127,13 @@ def every_row_behind_a_fork(directory: Path) -> None:
     assert c.get('new') is None
     assert closed.get('k') == 1
     assert stats()['fork_timeouts'] > before
-    busy = c._durable_stats()['busy']
+    busy = c.durable_stats()['busy']
     assert busy['get'] == 3 + 1, busy
     assert busy['in'] == 1
     assert busy['set'] == 3
     assert busy['pop'] == 1
     assert (busy['incr'], busy['decr']) == (2, 1)
-    assert c._durable_stats()['lost_deletes']['delete'] == 2
+    assert c.durable_stats()['lost_deletes']['delete'] == 2
     levels = {r.levelno for r in log.records}
     assert levels == {logging.WARNING, logging.ERROR}, levels
     c.close()
@@ -171,7 +171,7 @@ def admin_raises_behind_a_fork(directory: Path) -> None:
         raises_timeout('a hold starting', lambda: c.transact().__enter__())
         result, _ = on_thread(lambda: c.checkpoint(timeout=TIMEOUT))
         assert result is False, f'checkpoint: {result!r}'
-    assert sum(c._durable_stats()['busy'].values()) == 0, 'none of those counts as swallowed'
+    assert sum(c.durable_stats()['busy'].values()) == 0, 'none of those counts as swallowed'
     c.close()
 
 
@@ -247,7 +247,7 @@ def rlimit_fsize(directory: Path) -> None:
             assert c.pop('k', 'default') == 'default'
             # Opening a connection here can need the WAL index, so a read may fail too. It doesn't raise.
             assert c.get('k', 'default') in ('old', 'default')
-            stats_now = c._durable_stats()
+            stats_now = c.durable_stats()
             assert stats_now['broken']['set'] == 2, stats_now
             assert stats_now['broken']['pop'] == 1, stats_now
             assert stats_now['lost_deletes']['delete'] == 1, stats_now
@@ -310,8 +310,12 @@ def fork_inside_a_hold(directory: Path) -> None:
                     assert "can't be used in this process" in str(ex), (name, ex)
                 else:
                     raise AssertionError(f'{name} answered {got!r}; it must raise')
-            stats_now = c._durable_stats()
-            swallowed = sum(n for bucket in stats_now.values() for n in bucket.values())
+            stats_now = c.durable_stats()
+            swallowed = sum(
+                n
+                for group in (stats_now['busy'], stats_now['broken'], stats_now['lost_deletes'])
+                for n in group.values()
+            )
             assert swallowed == 0, stats_now
             code = 0
         except BaseException:

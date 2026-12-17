@@ -54,8 +54,8 @@ impl FanoutCache {
     #[new]
     #[pyo3(signature = (
         directory,
-        timeout = None,
         *,
+        timeout = None,
         shards = None,
         size_limit = None,
         cull_limit = None,
@@ -191,13 +191,9 @@ impl FanoutCache {
         Ok(self.route(crate::codec::key::encode_key(key)?.key()).shard)
     }
 
-    /// Test hook: every failure `durable=True` has swallowed on this handle, as `Cache`'s.
-    #[pyo3(name = "_durable_stats")]
+    /// Every failure `durable=True` has swallowed on this handle, all shards together, as `Cache`'s.
     fn durable_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
-        match &self.config.failures {
-            Some(failures) => failures.stats(py),
-            None => Ok(pyo3::types::PyDict::new(py)),
-        }
+        crate::durable::durable_stats(self.config.failures.as_deref(), py)
     }
 
     /// Test hook: how many open handles each shard's store counts, in shard order.
@@ -1300,8 +1296,8 @@ impl FanoutKeyIterator {
 #[pyfunction]
 #[pyo3(signature = (
     directory,
-    timeout = None,
     *,
+    timeout = None,
     shards,
     size_limit = None,
     cull_limit = None,

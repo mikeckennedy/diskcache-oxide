@@ -1666,7 +1666,7 @@ class LaneWorker(Worker):
                 if (got := self.truth_version(key)) not in (version, None):
                     self.problem(f'final check: {key} is version {got}, last acknowledged {version}')
         # Every set answered False was counted as a failure, and the other way about.
-        stats = self.durable._durable_stats()
+        stats = self.durable.durable_stats()
         counted = stats['busy']['set'] + stats['broken']['set']
         answered = sum(self.counted.values())
         if counted != answered:
@@ -1677,7 +1677,7 @@ class LaneWorker(Worker):
     def extra_stats(self) -> dict[str, Any]:
         lines = dict(self.log.lines)
         return {
-            'durable': self.durable._durable_stats(),
+            'durable': self.durable.durable_stats(),
             'log_lines': lines,
             'max_overrun': self.max_overrun,
             'stuck_caller_max_s': self.stuck_caller_max_s,

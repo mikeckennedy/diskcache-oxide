@@ -190,6 +190,17 @@ def test_the_stored_count_wins_and_another_is_a_warning(tmp_path: Path, caplog: 
     assert extra == (4, 8)
 
 
+def test_only_the_directory_is_positional(tmp_path: Path) -> None:
+    # diskcache's second positional argument is the shard count and Cache's is the timeout, so neither
+    # is guessed at (D-039). Nothing is created by the refused call.
+    root = tmp_path / 'root'
+    with pytest.raises(TypeError, match='positional'):
+        FanoutCache(root, 4)  # ty: ignore[too-many-positional-arguments]
+    assert not root.exists()
+    with FanoutCache(root, timeout=2.0, shards=4) as cache:
+        assert (cache.timeout, cache.shards) == (2.0, 4)
+
+
 def test_raise_on_mismatch_refuses_another_count(tmp_path: Path) -> None:
     FanoutCache(tmp_path, shards=4).close()
     with pytest.raises(LayoutMismatchError, match=r'has 4 shards but shards=8'):

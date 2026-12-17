@@ -197,13 +197,16 @@ impl Failures {
             }
         }
     }
+}
 
-    /// Every failure swallowed so far, by bucket and then by operation.
-    pub(crate) fn stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        let stats = PyDict::new(py);
-        stats.set_item("busy", self.busy.totals(py)?)?;
-        stats.set_item("broken", self.broken.totals(py)?)?;
-        stats.set_item("lost_deletes", self.lost_deletes.totals(py)?)?;
-        Ok(stats)
-    }
+/// `durable_stats()`: every failure swallowed so far, by bucket and then by operation. A handle that
+/// isn't durable (`None`) swallows nothing, and answers the same keys, all zero.
+pub(crate) fn durable_stats<'py>(failures: Option<&Failures>, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    let none = Bucket::new();
+    let [busy, broken, lost_deletes] = failures.map_or([&none; 3], |f| [&f.busy, &f.broken, &f.lost_deletes]);
+    let stats = PyDict::new(py);
+    stats.set_item("busy", busy.totals(py)?)?;
+    stats.set_item("broken", broken.totals(py)?)?;
+    stats.set_item("lost_deletes", lost_deletes.totals(py)?)?;
+    Ok(stats)
 }

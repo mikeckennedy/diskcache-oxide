@@ -106,7 +106,7 @@ What you'll notice afterwards:
 - **The cache starts cold.** Data lives in `diskcache-oxide.sqlite`, never in diskcache's `cache.db`, and the old database is never opened or converted. The two can share a directory without seeing each other's data.
 - **Values that can't round-trip exactly raise `TypeError` at `set()`**, unless the type is registered with `register_type()` or that cache was opened with `pickle=True`. This is the change most apps hit first.
 - **Keys and tags are never pickled.** They can be `str`, `bytes`, `int`, `float`, `bool`, `None` or tuples of those, compared by exact type, so `1`, `1.0` and `True` are three keys.
-- **Some arguments are keyword-only:** `retry=` and `tag=` everywhere, and `FanoutCache`'s `shards=`, so `FanoutCache(path, 4)` is a 4-second timeout here, not 4 shards. `directory` is required, and `size_limit` must be at least 1 MiB.
+- **Some arguments are keyword-only:** `retry=` and `tag=` everywhere, and everything but the directory on `FanoutCache`, so `FanoutCache(path, 4)` raises `TypeError`: write `shards=4`. `directory` is required, and `size_limit` must be at least 1 MiB.
 - **`Timeout` is a `TimeoutError`**, and `bool(cache)` is always True.
 - **Some of diskcache isn't here.** `Deque` and `Index` wait until someone asks for them, and a value file's path is never handed out (large values stream in and out through `read=True` and `read()`). Least-recently-used and least-frequently-used eviction aren't coming: diskcache implements them by writing to the database on every `get`, and reads that never write are what let many processes read at once. Custom `disk=` classes aren't coming either, because `serializer=` and `register_type()` cover what they were for.
 

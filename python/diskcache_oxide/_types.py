@@ -43,3 +43,18 @@ class MaintenanceStats(TypedDict):
     removed: int
     failures: int
     last_error: Optional[str]
+
+
+class DurableStats(TypedDict):
+    """The failures `durable=True` has answered as a miss on one handle: `durable_stats()`.
+
+    Each failure is in one group, and each group counts by operation (`'get'`, `'set'`, `'delete'`
+    and so on; `key in cache` is `'in'`). `busy` is a lock or a fork that outlasted `timeout`,
+    `broken` everything else (a full disk, an I/O error, a damaged database), and `lost_deletes` any
+    failed `delete`, whose entry stays and can be served stale. Every operation is there, 0 if it
+    never failed.
+    """
+
+    busy: dict[str, int]
+    broken: dict[str, int]
+    lost_deletes: dict[str, int]

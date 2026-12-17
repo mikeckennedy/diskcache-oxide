@@ -274,14 +274,10 @@ impl Cache {
         Ok(d)
     }
 
-    /// Test hook: every failure `durable=True` has swallowed on this handle, by bucket (`busy`,
-    /// `broken`, `lost_deletes`) and then by operation. Empty on a handle that isn't durable.
-    #[pyo3(name = "_durable_stats")]
+    /// Every failure `durable=True` has swallowed on this handle, by bucket (`busy`, `broken`,
+    /// `lost_deletes`) and then by operation. All zero on a handle that isn't durable.
     fn durable_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
-        match &self.config.failures {
-            Some(failures) => failures.stats(py),
-            None => Ok(pyo3::types::PyDict::new(py)),
-        }
+        crate::durable::durable_stats(self.config.failures.as_deref(), py)
     }
 
     /// Test hook: how many open handles this cache's store counts, deferred releases included.

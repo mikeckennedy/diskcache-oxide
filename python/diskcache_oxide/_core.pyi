@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Iterator
 from types import TracebackType
 from typing import Any, Literal, Optional, Self, final, overload
 
-from diskcache_oxide._types import Key, MaintenanceStats, Memoizer
+from diskcache_oxide._types import DurableStats, Key, MaintenanceStats, Memoizer
 
 # PyO3 generates __all__ from everything the module adds, in the order it adds them.
 __all__ = [  # noqa: RUF022 (PyO3's order, checked by test_stubs.py)
@@ -140,8 +140,8 @@ def _maintenance_totals() -> tuple[int, int]:
 
 def _open_fanout_keeping_stored(
     directory: str | os.PathLike[str],
-    timeout: Optional[float] = None,
     *,
+    timeout: Optional[float] = None,
     shards: int,
     size_limit: Optional[int] = None,
     cull_limit: Optional[int] = None,
@@ -1211,9 +1211,20 @@ class Cache:
     def _wal_stats(self) -> dict[str, int]:
         """Test hook: forced WAL checkpoint counters (checks, attempts, successes, busy, errors, no_slot, fork_pending,
         max_pause_us, max_passive_us, max_truncate_us, slow, last_wal_bytes)."""
-    def _durable_stats(self) -> dict[str, dict[str, int]]:
-        """Test hook: every failure `durable=True` has swallowed on this handle, by bucket (busy, broken, lost_deletes)
-        and then by operation. Empty on a handle that isn't durable."""
+    def durable_stats(self) -> DurableStats:
+        """Every failure `durable=True` has answered as a miss on this handle, by group and then by
+        operation, such as `cache.durable_stats()['lost_deletes']['delete']`.
+
+        `busy` is a lock or a fork that outlasted `timeout`; `broken` is everything else: a full disk,
+        an I/O error, a damaged database; `lost_deletes` is any failed `delete`, whose entry stays and
+        can be served stale. Counted in memory since the handle was opened, so other handles and other
+        processes aren't included. All zero on a handle without `durable=True`, which raises instead.
+
+        Examples:
+            ```python
+            lost = cache.durable_stats()['lost_deletes']['delete']   # how many invalidations did we lose?
+            ```
+        """
     def _handle_count(self) -> int:
         """Test hook: how many open handles this cache's store counts, deferred releases included."""
     def _left_value_files(self) -> int:
@@ -1444,9 +1455,10 @@ class FanoutCache:
             directory per shard, `000` to `NNN`. It must not be a plain `Cache`'s directory. If its
             manifest or any shard is in another on-disk format, the whole cache opens in the root's
             `diskcache-oxide-format-N` subdirectory instead, as for `Cache`, never one shard alone.
-        timeout: As for `Cache` (default 60). Opening, `len()`, `volume()`, `clear()`, `expire()`,
-            `cull()`, `checkpoint()` and `close()` share one `timeout` across every shard, not one
-            each.
+        timeout: As for `Cache` (default 60), but keyword-only: diskcache's second positional argument
+            is the shard count, so `FanoutCache(path, 4)` raises `TypeError`. Opening, `len()`,
+            `volume()`, `clear()`, `expire()`, `cull()`, `checkpoint()` and `close()` share one
+            `timeout` across every shard, not one each.
         shards: How many shards, 1 to 256. `None` (the default) uses the count the root records, or
             8 for a new root. A count that differs from the recorded one opens with the recorded
             count and logs a `WARNING` on the `diskcache_oxide` logger, once per process; changing the
@@ -1497,7 +1509,7 @@ class FanoutCache:
         ```python
         from diskcache_oxide import FanoutCache
 
-        cache = FanoutCache('/var/cache/my-app-counters', shards=8)   # shards is keyword-only
+        cache = FanoutCache('/var/cache/my-app-counters', shards=8)   # only the directory is positional
         cache.incr('ip:203.0.113.7')          # as on Cache, on the key's shard
         cache.shard_of('ip:203.0.113.7')      # 0 to 7, the same in every process and release
         with cache.transact(key='totals') as tx:   # one shard's write lock, not all of them
@@ -1508,8 +1520,8 @@ class FanoutCache:
     def __new__(
         cls,
         directory: str | os.PathLike[str],
-        timeout: Optional[float] = None,
         *,
+        timeout: Optional[float] = None,
         shards: Optional[int] = None,
         size_limit: Optional[int] = None,
         cull_limit: Optional[int] = None,
@@ -2033,8 +2045,20 @@ class FanoutCache:
         Args:
             checkpoint: Checkpoint each shard's write-ahead log first, as `Cache.close` does.
         """
-    def _durable_stats(self) -> dict[str, dict[str, int]]:
-        """Test hook: every failure `durable=True` has swallowed on this handle, as `Cache._durable_stats`."""
+    def durable_stats(self) -> DurableStats:
+        """Every failure `durable=True` has answered as a miss on this handle, all shards together,
+        by group and then by operation, such as `cache.durable_stats()['lost_deletes']['delete']`.
+
+        `busy` is a lock or a fork that outlasted `timeout`; `broken` is everything else: a full disk,
+        an I/O error, a damaged database; `lost_deletes` is any failed `delete`, whose entry stays and
+        can be served stale. Counted in memory since the handle was opened, so other handles and other
+        processes aren't included. All zero on a handle without `durable=True`, which raises instead.
+
+        Examples:
+            ```python
+            lost = cache.durable_stats()['lost_deletes']['delete']   # how many invalidations did we lose?
+            ```
+        """
     def _handle_counts(self) -> list[int]:
         """Test hook: how many open handles each shard's store counts, in shard order."""
     def _left_value_files(self) -> list[int]:

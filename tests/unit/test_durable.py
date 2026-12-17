@@ -16,13 +16,15 @@ import threading
 from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 import pytest
 from diskcache_oxide import (
     Cache,
     Caches,
     CorruptValueError,
+    DurableStats,
+    FanoutCache,
     NullCache,
     Timeout,
     UnsafeValueError,
@@ -229,7 +231,7 @@ def _messages(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     return [r for r in caplog.records if r.name == LOGGER]
 
 
-def _total(stats: dict[str, dict[str, int]], bucket: str) -> int:
+def _total(stats: DurableStats, bucket: Literal['busy', 'broken', 'lost_deletes']) -> int:
     return sum(stats[bucket].values())
 
 
@@ -295,8 +297,26 @@ def test_the_default_still_raises(directory: Path) -> None:
             with pytest.raises(Timeout):
                 call()
                 pytest.fail(f'{name} returned')
-    assert cache._durable_stats() == {}
+    stats = cache.durable_stats()
+    assert stats.keys() == {'busy', 'broken', 'lost_deletes'}
+    assert all(not any(group.values()) for group in (stats['busy'], stats['broken'], stats['lost_deletes']))
     cache.close()
+
+
+def test_durable_stats_has_one_shape_everywhere(directory: Path) -> None:
+    """Monitoring code reads the same keys whether or not the cache is durable, sharded or switched off."""
+    with (
+        Cache(directory / 'durable', durable=True) as durable,
+        Cache(directory / 'plain') as plain,
+        FanoutCache(directory / 'fanout', shards=2, durable=True) as fanout,
+        FanoutCache(directory / 'plain-fanout', shards=2) as plain_fanout,
+    ):
+        expected = durable.durable_stats()
+        assert expected['lost_deletes']['delete'] == 0
+        for other in (plain, fanout, plain_fanout, NullCache()):
+            stats = other.durable_stats()
+            assert stats == expected
+            assert list(stats['busy']) == list(expected['busy']), 'the operations in the same order'
 
 
 def test_durable_false_is_the_default_and_explicit(directory: Path) -> None:
@@ -321,8 +341,8 @@ def test_a_success_answers_as_usual(directory: Path) -> None:
     assert cache.delete('k') is False
     with pytest.raises(KeyError):
         cache['k']
-    assert _total(cache._durable_stats(), 'busy') == 0
-    assert _total(cache._durable_stats(), 'broken') == 0
+    assert _total(cache.durable_stats(), 'busy') == 0
+    assert _total(cache.durable_stats(), 'broken') == 0
     cache.close()
 
 
@@ -364,7 +384,7 @@ def test_a_pool_taken_by_a_slow_hook_fails_reads_as_a_miss(directory: Path) -> N
         reader.join(WATCHDOG)
     assert not reader.is_alive()
     assert cache.get('k') == 'v', 'the pop that failed left the row'
-    busy = cache._durable_stats()['busy']
+    busy = cache.durable_stats()['busy']
     assert (busy['get'], busy['in'], busy['pop']) == (3, 1, 1)
     plain.close()
     cache.close()
@@ -400,8 +420,8 @@ def test_a_value_file_it_cant_read_is_a_miss_and_stays(directory: Path, caplog: 
         with pytest.raises(KeyError):
             cache['k']
         assert cache.pop('k', 'default') == 'default'
-    assert cache._durable_stats()['broken']['get'] == 2
-    assert cache._durable_stats()['broken']['pop'] == 1
+    assert cache.durable_stats()['broken']['get'] == 2
+    assert cache.durable_stats()['broken']['pop'] == 1
     [record] = _messages(caplog)
     assert record.levelno == logging.ERROR
     # The OS's own words: Windows says it for the sharing violation `unreadable` makes there.
@@ -514,7 +534,7 @@ def test_a_value_file_it_cant_create_drops_the_set(directory: Path) -> None:
         with pytest.raises(PermissionError):
             plain.set('k', b'x' * BIG)
     assert cache.get('k') == 'old'
-    assert cache._durable_stats()['broken']['set'] == 1
+    assert cache.durable_stats()['broken']['set'] == 1
     plain.close()
     cache.close()
 
@@ -531,7 +551,7 @@ def test_a_pop_whose_delete_fails_returns_the_default_and_the_value_stays(
     cache.set('k', 'once')
     with peer_holding_the_write_lock(directory):
         assert cache.pop('k', 'default') == 'default'
-    assert cache._durable_stats()['busy']['pop'] == 1
+    assert cache.durable_stats()['busy']['pop'] == 1
     assert cache.pop('k') == 'once'
     assert cache.pop('k', 'default') == 'default'
     cache.close()
@@ -551,7 +571,7 @@ def test_a_failed_delete_of_an_unreadable_value_is_a_miss_and_the_row_stays(
     _sql(directory, "UPDATE cache SET value = X'c1' WHERE key = 'k'")
     with peer_holding_the_write_lock(directory):
         assert cache.pop('k', 'default') == 'default'
-    assert cache._durable_stats()['busy']['pop'] == 1
+    assert cache.durable_stats()['busy']['pop'] == 1
     assert seen == ['k'], 'the decode failure was reported too'
     assert 'k' in cache
     assert cache.pop('k', 'default') == 'default'
@@ -568,7 +588,7 @@ def test_an_explicit_raise_gets_the_decode_error_when_the_delete_fails(
     with peer_holding_the_write_lock(directory), pytest.raises(CorruptValueError):
         cache.pop('k')
     assert 'k' in cache
-    assert cache._durable_stats()['busy']['pop'] == 1
+    assert cache.durable_stats()['busy']['pop'] == 1
     cache.close()
 
 
@@ -593,7 +613,7 @@ def test_a_race_lost_past_the_deadline_is_a_miss(directory: Path) -> None:
 
     Hooked.hook = overwrite
     assert cache.pop('k', 'default') == 'default'
-    assert cache._durable_stats()['busy']['pop'] == 1
+    assert cache.durable_stats()['busy']['pop'] == 1
     Hooked.hook = None
     assert 'k' in cache, 'this pop deletes nothing'
     other.close()
@@ -803,8 +823,8 @@ def test_an_error_from_the_callers_pickle_hook_during_a_write_raises(directory: 
     ):
         with pytest.raises(type(error), match='from a __reduce__'):
             call()
-    assert _total(cache._durable_stats(), 'busy') == 0
-    assert _total(cache._durable_stats(), 'broken') == 0
+    assert _total(cache.durable_stats(), 'busy') == 0
+    assert _total(cache.durable_stats(), 'broken') == 0
     cache.close()
 
 
@@ -835,7 +855,7 @@ def test_bugs_still_raise(directory: Path) -> None:
     for error, call in calls:
         with pytest.raises(error):
             call()
-    assert _total(cache._durable_stats(), 'broken') == 0
+    assert _total(cache.durable_stats(), 'broken') == 0
     cache.close()
 
 
@@ -929,7 +949,7 @@ def test_failures_inside_a_held_transaction_raise(directory: Path) -> None:
                 cache.set('new', b'y' * BIG)
             with pytest.raises(PermissionError):
                 cache.add('new', b'y' * BIG)
-    assert _total(cache._durable_stats(), 'broken') == 0
+    assert _total(cache.durable_stats(), 'broken') == 0
     assert cache.get('new') is None
     cache.close()
 
@@ -1038,7 +1058,7 @@ def test_the_first_failure_logs_at_once_and_the_rest_are_counted(
         assert 'touch: 1' in third.getMessage() and 'set' not in third.getMessage().split('(')[1].split(')')[0], (
             'counts restart'
         )
-    busy = cache._durable_stats()['busy']
+    busy = cache.durable_stats()['busy']
     assert (busy['set'], busy['add'], busy['incr'], busy['touch']) == (8, 5, 1, 1), 'the stats keep every failure'
     cache.close()
 
@@ -1065,7 +1085,7 @@ def test_each_kind_of_failure_has_its_own_limit(directory: Path, caplog: pytest.
     )
     assert 'served stale' in lost.getMessage() and 'no expiry' in lost.getMessage()
     assert broken.levelno == logging.ERROR and 'failing' in broken.getMessage() and 'get: 1' in broken.getMessage()
-    stats = cache._durable_stats()
+    stats = cache.durable_stats()
     assert stats['busy']['set'] == 2
     assert stats['lost_deletes']['delete'] == 2
     assert stats['broken']['get'] == 2
@@ -1099,8 +1119,8 @@ def test_the_limit_is_per_handle(directory: Path, caplog: pytest.LogCaptureFixtu
         one.set('k', 2)
         two.set('k', 2)
     assert len(_messages(caplog)) == 2
-    assert one._durable_stats()['busy']['set'] == 1
-    assert two._durable_stats()['busy']['set'] == 1
+    assert one.durable_stats()['busy']['set'] == 1
+    assert two.durable_stats()['busy']['set'] == 1
     one.close()
     two.close()
 
@@ -1128,7 +1148,7 @@ def test_a_storm_on_many_threads_logs_once_and_counts_everything(
             worker.join(WATCHDOG)
             assert not worker.is_alive()
     assert len(_messages(caplog)) == 1
-    assert cache._durable_stats()['busy']['set'] == threads * each
+    assert cache.durable_stats()['busy']['set'] == threads * each
     cache.close()
 
 
@@ -1189,7 +1209,7 @@ def test_what_a_logging_handler_raises_that_must_be_seen(directory: Path, error:
     ids=lambda v: type(v).__name__ if isinstance(v, BaseException) else v,
 )
 def test_a_hook_outage_is_counted_with_no_line_of_its_own(
-    directory: Path, caplog: pytest.LogCaptureFixture, error: BaseException, bucket: str
+    directory: Path, caplog: pytest.LogCaptureFixture, error: BaseException, bucket: Literal['busy', 'broken']
 ) -> None:
     cache = Cache(directory, pickle=True, durable=True)
     cache.set('k', Hooked('kept'))
@@ -1200,7 +1220,7 @@ def test_a_hook_outage_is_counted_with_no_line_of_its_own(
         assert cache.pop('k', 'default') == 'default'
     assert len(_messages(caplog)) == 1, 'the one decode report, for the one stored version'
     other = 'broken' if bucket == 'busy' else 'busy'
-    stats = cache._durable_stats()
+    stats = cache.durable_stats()
     assert (stats[bucket]['get'], stats[bucket]['pop']) == (5, 1), stats
     assert _total(stats, other) == 0, stats
     cache.close()
@@ -1212,12 +1232,12 @@ def test_a_hook_outage_isnt_counted_when_it_raises(directory: Path) -> None:
     Hooked.hook = _raising(OSError('disk'))
     with cache.transact(), pytest.raises(OSError, match='disk'):
         cache.get('k')
-    assert _total(cache._durable_stats(), 'broken') == 0
+    assert _total(cache.durable_stats(), 'broken') == 0
     cache.close()
     explicit = Cache(directory, pickle=True, durable=True, on_decode_error='raise')
     with pytest.raises(OSError, match='disk'):
         explicit.get('k')
-    assert _total(explicit._durable_stats(), 'broken') == 0
+    assert _total(explicit.durable_stats(), 'broken') == 0
     explicit.close()
 
 
@@ -1304,7 +1324,7 @@ def test_close_logs_what_the_limit_left_out(directory: Path, caplog: pytest.LogC
     lost, busy = sorted(_messages(caplog), key=lambda r: r.levelno, reverse=True)
     assert lost.levelno == logging.ERROR and 'delete: 3' in lost.getMessage(), lost.getMessage()
     assert busy.levelno == logging.WARNING and 'set: 3' in busy.getMessage(), busy.getMessage()
-    assert cache._durable_stats()['lost_deletes']['delete'] == 4, 'the stats keep every failure'
+    assert cache.durable_stats()['lost_deletes']['delete'] == 4, 'the stats keep every failure'
 
 
 def test_close_logs_nothing_when_nothing_was_left_out(directory: Path, caplog: pytest.LogCaptureFixture) -> None:

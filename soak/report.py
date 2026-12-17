@@ -457,7 +457,7 @@ def lane_lines(a: dict[str, Any]) -> list[str]:
         f'durable: {t["durable_calls"]:,} calls, {t["durable_false"]:,} answered as failures with the read-back '
         f'checked, {t["durable_misses"]:,} misses on a key that was there, {t["durable_escapes"]} exceptions escaped. '
         f'Swallowed: busy {t["durable_busy"]:,}, broken {t["durable_broken"]}, lost deletes '
-        f'{t["durable_lost_deletes"]:,}. Log lines by bucket: {lanes.get("durable_lines")}. `_durable_stats()` by '
+        f'{t["durable_lost_deletes"]:,}. Log lines by bucket: {lanes.get("durable_lines")}. `durable_stats()` by '
         f'operation: {lanes.get("durable_by_op")}.',
         f'forks behind traffic: {t["forks_behind"]:,} forks over {t["behind_calls"]:,} budgeted calls, '
         f'{t["behind_timeouts"]:,} timed out, worst overrun {t["max_overrun_s"]} s, {t["budget_overruns"]} over the '
