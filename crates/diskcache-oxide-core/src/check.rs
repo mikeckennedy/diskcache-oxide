@@ -240,14 +240,25 @@ impl Store {
                 let version = Version::new(id, store_seq);
                 let problem = match spill::value_path(self.directory(), &name) {
                     None => Some(Finding::BadFilename { name, fixed: false }),
-                    Some(path) => match std::fs::metadata(&path) {
+                    Some(path) => match self.look(&path) {
                         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                             Some(Finding::MissingFile { path, fixed: false })
                         }
                         // Only a file that isn't there is missing, as a read has it (`spill::read`):
                         // one that can't be looked at (a folder without permission, an I/O error) may
                         // be whole, so `fix` mustn't remove its row. The check stops with the error.
-                        Err(e) => return Err(Error::Io { path, source: e }),
+                        Err(e) => {
+                            // Windows: a file caught in the moment of its delete is denied, not
+                            // missing. The open is refused while the delete is under way, and std's
+                            // `metadata` then asks the directory's listing; if the name has gone by
+                            // then, it returns the open's refusal (R-H4). The delete or overwrite
+                            // committed first, so the row is no longer this version: not a problem,
+                            // as a read has it (`get_with`).
+                            if crate::os_error::is_delete_pending(&e) && !self.is_current(version, timeout)? {
+                                continue;
+                            }
+                            return Err(Error::Io { path, source: e });
+                        }
                         Ok(meta) if i64::try_from(meta.len()).ok() != Some(size) => {
                             Some(Finding::WrongSize { path, expected: size, actual: meta.len(), fixed: false })
                         }
@@ -267,6 +278,16 @@ impl Store {
                 merge(found, problem);
             }
         }
+    }
+
+    /// The value file's metadata. Tests can make the look fail with an error of their choosing.
+    #[cfg_attr(not(test), allow(clippy::unused_self))]
+    fn look(&self, path: &Path) -> std::io::Result<std::fs::Metadata> {
+        #[cfg(test)]
+        if let Some(refused) = run_hook(self) {
+            return Err(refused);
+        }
+        std::fs::metadata(path)
     }
 
     /// Whether `version` is still the stored one.
@@ -541,6 +562,23 @@ fn set_fixed(finding: &mut Finding, value: bool) {
 }
 
 #[cfg(test)]
+type TestHook = std::cell::RefCell<Option<Box<dyn FnMut(&Store) -> Option<std::io::Error>>>>;
+
+#[cfg(test)]
+thread_local! {
+    /// Tests only: runs in `check_rows` before it looks at a row's file, the page already read. An
+    /// error it returns is what that look gives.
+    static BEFORE_LOOK: TestHook = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs the test hook taken out of its slot, so it may call back into the store. It runs once.
+#[cfg(test)]
+fn run_hook(store: &Store) -> Option<std::io::Error> {
+    let mut run = BEFORE_LOOK.with(|slot| slot.borrow_mut().take())?;
+    run(store)
+}
+
+#[cfg(test)]
 mod tests {
     use std::path::Path;
     use std::sync::Arc;
@@ -657,6 +695,82 @@ mod tests {
         mode(0o700);
         assert!(matches!(&refused, Err(Error::Io { path, .. }) if *path == file), "{refused:?} {found:?}");
         assert_eq!(len(&s), 1, "the row stays: its file is whole");
+        assert_eq!(run(&s, true), []);
+    }
+
+    fn before_look(hook: impl FnMut(&Store) -> Option<std::io::Error> + 'static) {
+        BEFORE_LOOK.with(|slot| *slot.borrow_mut() = Some(Box::new(hook)));
+    }
+
+    /// A row deleted between the page that listed it and the look at its file is no finding, and
+    /// its directory may have been swept by then too.
+    #[test]
+    fn a_row_deleted_and_its_directory_swept_while_the_check_looks_is_no_finding() {
+        use std::time::Instant;
+        for fix in [false, true] {
+            let tmp = TempDir::new("check-deleted-under");
+            let s = store(tmp.path());
+            let kept = put_big(&s, "kept");
+            // In a directory of its own, so the sweep removes it once the file has gone.
+            let (key, file) = (0..)
+                .map(|i| format!("going{i}"))
+                .find_map(|key| {
+                    let file = put_big(&s, &key);
+                    if file.parent() != kept.parent() {
+                        return Some((key, file));
+                    }
+                    assert!(s.delete(T, key.as_str(), NOW).unwrap());
+                    None
+                })
+                .unwrap();
+            let gone = std::rc::Rc::new(std::cell::Cell::new(false));
+            let saw = gone.clone();
+            before_look(move |s| {
+                assert!(s.delete(T, key.as_str(), NOW).unwrap());
+                assert!(s.wait_for_deletes(Instant::now() + T), "the delete's unlink ran");
+                spill::sweep(s.directory(), Instant::now() + T, Duration::ZERO, 0);
+                saw.set(!file.exists());
+                None
+            });
+            assert_eq!(run(&s, fix), []);
+            assert!(gone.get(), "the hook ran and the file had gone");
+            assert_eq!(len(&s), 1, "the other row stays");
+        }
+    }
+
+    /// The stress test's `PermissionError` (R-H4): the look at a file caught in the moment of its
+    /// delete gives `ERROR_ACCESS_DENIED`, the open's refusal, when the name has left the
+    /// directory before std's `metadata` asks its listing. That takes a race to make happen, so
+    /// the hook gives the look that error itself once the row has been deleted.
+    #[cfg(windows)]
+    #[test]
+    fn a_look_denied_at_a_row_deleted_since_is_no_finding_or_error() {
+        for fix in [false, true] {
+            let tmp = TempDir::new("check-denied-deleted");
+            let s = store(tmp.path());
+            put_big(&s, "going");
+            before_look(|s| {
+                assert!(s.delete(T, "going", NOW).unwrap());
+                Some(crate::os_error::from_code(5))
+            });
+            assert_eq!(run(&s, fix), []);
+            assert_eq!(len(&s), 0);
+        }
+    }
+
+    /// The other side: a denied look at a file whose row is unchanged may be a real permission
+    /// error, so the check stops with it and `fix` keeps the row (as the Unix test above).
+    #[cfg(windows)]
+    #[test]
+    fn a_look_denied_at_an_unchanged_row_is_an_error_and_fix_keeps_its_row() {
+        let tmp = TempDir::new("check-denied-current");
+        let s = store(tmp.path());
+        let file = put_big(&s, "kept");
+        before_look(|_| Some(crate::os_error::from_code(5)));
+        let mut found = Vec::new();
+        let refused = s.check(true, T, &mut found);
+        assert!(matches!(&refused, Err(Error::Io { path, .. }) if *path == file), "{refused:?} {found:?}");
+        assert_eq!(len(&s), 1, "the row stays");
         assert_eq!(run(&s, true), []);
     }
 
