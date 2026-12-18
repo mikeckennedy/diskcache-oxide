@@ -13,7 +13,7 @@ No format change: caches made by 0.3.5 and later open as they are, warm, and wor
 
 ### Fixed
 
-- On Windows, `check()` and `check(fix=True)` no longer fail with `PermissionError` ("Access is denied") when a large value is deleted or overwritten at the moment the check looks at its file. Windows can answer "denied", not "not found", for a file on its way out, and the check stopped with that error; it now sees that the entry has changed and moves on, as a `get` already did. No data was affected, and running the check again worked.
+- On Windows, `check()` and `check(fix=True)` no longer fail with `PermissionError` ("Access is denied") when a large value is deleted or overwritten at the moment the check looks at its file. Windows can answer "denied", not "not found", for a file caught in the moment of its delete, and the check stopped with that error; it now sees that the entry has changed and moves on, as a `get` already did. No data was affected, and running the check again worked.
 
 ### Documentation
 
