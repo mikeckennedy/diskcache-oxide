@@ -1,10 +1,10 @@
-## FanoutCache.decr()
+# FanoutCache.decr()
 
-
-As [Cache.decr](Cache.decr.md#diskcache_oxide.Cache.decr), on the key's shard.
-
+As [Cache.decr](../reference/diskcache_oxide.Cache.decr.md), on the key's shard.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1768-L1769)
 
 ``` python
 FanoutCache.decr(

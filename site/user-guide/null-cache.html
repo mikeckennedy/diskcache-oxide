@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="Caching switched off without changing call sites: NullCache, the CacheLike protocol, and keeping invalidations flowing while it’s off.">
 
-<title>NullCache – diskcache-oxide | diskcache-oxide</title>
+<title>NullCache | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/null-cache.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/null-cache.html">
+<link rel="alternate" type="text/markdown" href="null-cache.md">
 
 
-  <link rel="alternate" type="text/markdown" href="null-cache.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/null-cache.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="NullCache – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="Caching switched off without changing call sites: NullCache, the CacheLike protocol, and keeping invalidations flowing while it’s off.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/null-cache.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="NullCache – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="Caching switched off without changing call sites: NullCache, the CacheLike protocol, and keeping invalidations flowing while it’s off.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="NullCache | diskcache-oxide">
+<meta property="og:description" content="Caching switched off without changing call sites: NullCache, the CacheLike protocol, and keeping invalidations flowing while it’s off.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="NullCache | diskcache-oxide">
+<meta name="twitter:description" content="Caching switched off without changing call sites: NullCache, the CacheLike protocol, and keeping invalidations flowing while it’s off.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -479,7 +483,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="36" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -784,7 +787,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>it starts from the default each time; <code>KeyError</code> if <code>default=None</code></td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a>, <a href="../reference/Cache.touch.html#diskcache_oxide.Cache.touch" class="gdls-link gdls-code">touch</a>, <code>key in cache</code></td>
+<td><code>delete</code>, <code>touch</code>, <code>key in cache</code></td>
 <td><code>False</code></td>
 <td>there’s nothing there</td>
 </tr>
@@ -799,12 +802,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>the item expired the instant it was written</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull()</a>, <a href="../reference/Cache.peek.html#diskcache_oxide.Cache.peek" class="gdls-link gdls-code">peek()</a></td>
+<td><code>pull()</code>, <code>peek()</code></td>
 <td>the default</td>
 <td>the queue is empty; never forwarded to <code>invalidate=</code></td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Cache.peekitem.html#diskcache_oxide.Cache.peekitem" class="gdls-link gdls-code">peekitem()</a></td>
+<td><code>peekitem()</code></td>
 <td>raises <code>KeyError</code></td>
 <td>it’s empty</td>
 </tr>
@@ -814,32 +817,32 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>it’s empty and uses no disk</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a>, <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a>, <code>evict(tag)</code></td>
+<td><code>expire()</code>, <code>clear()</code>, <code>cull()</code>, <code>evict(tag)</code></td>
 <td><code>0</code></td>
 <td>nothing to remove</td>
 </tr>
 <tr class="odd">
-<td>iteration, <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a>, <code>reversed(cache)</code></td>
+<td>iteration, <code>iterkeys()</code>, <code>reversed(cache)</code></td>
 <td>nothing</td>
 <td>it’s empty</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a></td>
+<td><code>stats()</code>, <code>check()</code></td>
 <td><code>(0, 0)</code>, <code>[]</code></td>
 <td>nothing is looked up or stored</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a></td>
+<td><code>remove_old_formats()</code></td>
 <td><code>[]</code></td>
 <td>there’s no directory to clean up</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a></td>
+<td><code>checkpoint()</code></td>
 <td><code>True</code></td>
 <td>there’s no write-ahead log to reset</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a></td>
+<td><code>maintenance_stats()</code></td>
 <td>all zeros, <code>last_error</code> <code>None</code></td>
 <td>there’s nothing to maintain</td>
 </tr>
@@ -850,21 +853,21 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 </tbody>
 </table>
-<p>The constructor accepts the same arguments as <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and ignores them, and the directory is optional. Bad arguments still raise as they would on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> (a list as a key or a tag, <code>expire=True</code>, <code>side='middle'</code> on a queue call), and a memoized function’s arguments are still checked as keys, so a call that would raise on a real cache raises here too. Values are the exception. A <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> never encodes them, so <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> accepts a value a real cache would refuse with <code>TypeError</code> (see <a href="../user-guide/serialization.html#what-isnt-stored">Serialization</a>), and so does a memoized function that returns one. A test suite that runs only against a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> won’t catch those.</p>
+<p>The constructor accepts the same arguments as <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and ignores them, and the directory is optional. Bad arguments still raise as they would on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> (a list as a key or a tag, <code>expire=True</code>, <code>side='middle'</code> on a queue call), and a memoized function’s arguments are still checked as keys, so a call that would raise on a real cache raises here too. Values are the exception. A <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> never encodes them, so <code>set()</code> accepts a value a real cache would refuse with <code>TypeError</code> (see <a href="../user-guide/serialization.html#what-isnt-stored">Serialization</a>), and so does a memoized function that returns one. A test suite that runs only against a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> won’t catch those.</p>
 <section id="watch-add" class="level2">
-<h2 class="anchored" data-anchor-id="watch-add">Watch <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a></h2>
-<p>The rule means <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> always succeeds on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. If you use <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> to claim a job so only one worker runs it, then with caching off every worker’s claim succeeds and the job runs once per worker. That’s harmless for idempotent work and wrong for work with side effects, like sending email. Keep claims like that on a cache that’s never switched off.</p>
-<p><code>Cache(durable=True)</code> goes the other way: its <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add()</a> returns <code>False</code> when a write fails, so a claim fails closed there and open here. Keep claims on a handle that isn’t durable and handle its exceptions. See <a href="../user-guide/getting-started.html#a-cache-that-cant-take-a-request-down">A cache that can’t take a request down</a>.</p>
-<p>The <a href="../user-guide/coordination.html">coordination recipes</a> won’t run on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> at all. <a href="../reference/Lock.html#diskcache_oxide.Lock" class="gdls-link gdls-code">Lock</a>, <a href="../reference/RLock.html#diskcache_oxide.RLock" class="gdls-link gdls-code">RLock</a>, <a href="../reference/BoundedSemaphore.html#diskcache_oxide.BoundedSemaphore" class="gdls-link gdls-code">BoundedSemaphore</a>, <a href="../reference/Averager.html#diskcache_oxide.Averager" class="gdls-link gdls-code">Averager</a>, <a href="../reference/throttle.html#diskcache_oxide.throttle" class="gdls-link gdls-code">throttle</a> and <a href="../reference/barrier.html#diskcache_oxide.barrier" class="gdls-link gdls-code">barrier</a> raise <code>TypeError</code>, because a lock that every caller holds at once is worse than no lock. <a href="../reference/memoize_stampede.html#diskcache_oxide.memoize_stampede" class="gdls-link gdls-code">memoize_stampede</a> is a cache rather than a lock, so it runs on one the way <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> does, calling the function every time.</p>
+<h2 class="anchored" data-anchor-id="watch-add">Watch <code>add()</code></h2>
+<p>The rule means <code>add()</code> always succeeds on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. If you use <code>add()</code> to claim a job so only one worker runs it, then with caching off every worker’s claim succeeds and the job runs once per worker. That’s harmless for idempotent work and wrong for work with side effects, like sending email. Keep claims like that on a cache that’s never switched off.</p>
+<p><code>Cache(durable=True)</code> goes the other way: its <code>add()</code> returns <code>False</code> when a write fails, so a claim fails closed there and open here. Keep claims on a handle that isn’t durable and handle its exceptions. See <a href="../user-guide/getting-started.html#a-cache-that-cant-take-a-request-down">A cache that can’t take a request down</a>.</p>
+<p>The <a href="../user-guide/coordination.html">coordination recipes</a> won’t run on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> at all. <a href="../reference/Lock.html#diskcache_oxide.Lock" class="gdls-link gdls-code">Lock</a>, <a href="../reference/RLock.html#diskcache_oxide.RLock" class="gdls-link gdls-code">RLock</a>, <a href="../reference/BoundedSemaphore.html#diskcache_oxide.BoundedSemaphore" class="gdls-link gdls-code">BoundedSemaphore</a>, <a href="../reference/Averager.html#diskcache_oxide.Averager" class="gdls-link gdls-code">Averager</a>, <a href="../reference/throttle.html#diskcache_oxide.throttle" class="gdls-link gdls-code">throttle</a> and <a href="../reference/barrier.html#diskcache_oxide.barrier" class="gdls-link gdls-code">barrier</a> raise <code>TypeError</code>, because a lock that every caller holds at once is worse than no lock. <a href="../reference/memoize_stampede.html#diskcache_oxide.memoize_stampede" class="gdls-link gdls-code">memoize_stampede</a> is a cache rather than a lock, so it runs on one the way <code>memoize</code> does, calling the function every time.</p>
 </section>
 <section id="watch-the-queue-calls" class="level2">
 <h2 class="anchored" data-anchor-id="watch-the-queue-calls">Watch the queue calls</h2>
-<p>A queue on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> is always empty. <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push()</a> returns the key an empty queue’s first item would get and stores nothing, so with caching off every job you push is lost, and <a href="../reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull()</a> on the other side never sees it. Keep a <a href="../recipes/work-queues.html">work queue</a> on a cache that’s never switched off, as you would a claim.</p>
+<p>A queue on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> is always empty. <code>push()</code> returns the key an empty queue’s first item would get and stores nothing, so with caching off every job you push is lost, and <code>pull()</code> on the other side never sees it. Keep a <a href="../recipes/work-queues.html">work queue</a> on a cache that’s never switched off, as you would a claim.</p>
 </section>
 </section>
 <section id="if-cache-means-caching-is-on" class="level1">
 <h1><code>if cache:</code> means “caching is on”</h1>
-<p><code>bool(Cache(...))</code> is always True and <code>bool(NullCache())</code> is always False, and both have an <a href="../reference/Cache.enabled.html#diskcache_oxide.Cache.enabled" class="gdls-link gdls-code">enabled</a> property. (In diskcache, an empty real cache is falsy, which makes this check unreliable.)</p>
+<p><code>bool(Cache(...))</code> is always True and <code>bool(NullCache())</code> is always False, and both have an <code>enabled</code> property. (In diskcache, an empty real cache is falsy, which makes this check unreliable.)</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> cache:</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    log.info(<span class="st">'Caching is on'</span>)</span></code></pre></div>
 </section>
@@ -883,16 +886,16 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>cache.evict(<span class="st">'user:42'</span>)           <span class="co"># evicts the tag from the real cache</span></span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>cache.iterkeys(prefix<span class="op">=</span><span class="st">'user:'</span>)   <span class="co"># the real cache's keys, so list-then-delete still works</span></span></code></pre></div>
 <p>When caching comes back on, nothing you invalidated by removing it is waiting. That covers a memoized function too: <code>cache.delete(f.__cache_key__(42))</code> reaches the real cache, and so does <code>evict(tag)</code> for results stored with <code>memoize(tag=...)</code>.</p>
-<p>The queue calls are never forwarded. <a href="../reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull()</a> and <a href="../reference/Cache.peek.html#diskcache_oxide.Cache.peek" class="gdls-link gdls-code">peek()</a> on a <code>NullCache(invalidate=real)</code> return the default and leave the real cache’s queue alone, because a cache that’s switched off must not consume real jobs.</p>
-<p>Only removals are forwarded, so invalidating by <em>writing</em> is lost while caching is off. Overwriting the stale value with a fresh <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, or bumping a version key with <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> so readers build a new key, does nothing, and the old value is served once caching is back on:</p>
+<p>The queue calls are never forwarded. <code>pull()</code> and <code>peek()</code> on a <code>NullCache(invalidate=real)</code> return the default and leave the real cache’s queue alone, because a cache that’s switched off must not consume real jobs.</p>
+<p>Only removals are forwarded, so invalidating by <em>writing</em> is lost while caching is off. Overwriting the stale value with a fresh <code>set</code>, or bumping a version key with <code>incr</code> so readers build a new key, does nothing, and the old value is served once caching is back on:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>cache <span class="op">=</span> NullCache(invalidate<span class="op">=</span>real)   <span class="co"># real holds 'user:42' = old_profile, and 'users:version' = 3</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="st">'user:42'</span>, new_profile)    <span class="co"># dropped: real still has old_profile</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>cache.incr(<span class="st">'users:version'</span>)          <span class="co"># dropped: still 3, so readers keep reading the old keys</span></span></code></pre></div>
-<p>If your app invalidates that way, delete the entry instead (or as well), or <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> the real cache when you turn caching back on.</p>
+<p>If your app invalidates that way, delete the entry instead (or as well), or <code>clear()</code> the real cache when you turn caching back on.</p>
 </section>
 <section id="cachelike" class="level1">
-<h1><a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a></h1>
+<h1><code>CacheLike</code></h1>
 <p><a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> is a <code>typing.Protocol</code> that both <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> satisfy. Annotate with it and ty or pyright will accept either:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> CacheLike</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -902,13 +905,13 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    user <span class="op">=</span> db.load_user(user_id)</span>
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    cache.<span class="bu">set</span>(<span class="ss">f'user:</span><span class="sc">{</span>user_id<span class="sc">}</span><span class="ss">'</span>, user, expire<span class="op">=</span><span class="dv">300</span>)</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> user</span></code></pre></div>
-<p>It covers everything the two share: the reads and writes with their <code>tag=</code> and <code>retry=</code> options, <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>, <a href="../reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="gdls-link gdls-code">evict</a>, the maintenance calls, <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats</a>, <a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check</a>, <a href="../reference/Cache.reset.html#diskcache_oxide.Cache.reset" class="gdls-link gdls-code">reset</a> and <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats</a>, iteration, and the <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a> and <a href="../reference/Cache.eviction_policy.html#diskcache_oxide.Cache.eviction_policy" class="gdls-link gdls-code">eviction_policy</a> attributes. A test in diskcache-oxide’s own suite checks that <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> keep identical public signatures, so they can’t drift apart.</p>
+<p>It covers everything the two share: the reads and writes with their <code>tag=</code> and <code>retry=</code> options, <code>memoize</code>, <code>evict</code>, the maintenance calls, <code>stats</code>, <code>maintenance_stats</code>, <code>check</code>, <code>reset</code> and <code>remove_old_formats</code>, iteration, and the <code>durable</code> and <code>eviction_policy</code> attributes. A test in diskcache-oxide’s own suite checks that <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> keep identical public signatures, so they can’t drift apart.</p>
 </section>
 <section id="transact-and-transactionalcachelike" class="level1">
-<h1><a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> and <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a></h1>
-<p><a href="../reference/NullCache.transact.html#diskcache_oxide.NullCache.transact" class="gdls-link gdls-code">NullCache.transact()</a> is a no-op context manager that yields the <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, so code written as <code>with cache.transact() as tx:</code> runs unchanged with caching off. There’s nothing to commit or roll back. It accepts <code>retry=</code> as <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">Cache.transact()</a> does, and a keyword-only <code>key=</code>, which it ignores.</p>
+<h1><code>transact()</code> and <code>TransactionalCacheLike</code></h1>
+<p><a href="../reference/diskcache_oxide.NullCache.transact.html" class="gdls-link gdls-code">NullCache.transact()</a> is a no-op context manager that yields the <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, so code written as <code>with cache.transact() as tx:</code> runs unchanged with caching off. There’s nothing to commit or roll back. It accepts <code>retry=</code> as <a href="../reference/diskcache_oxide.Cache.transact.html" class="gdls-link gdls-code">Cache.transact()</a> does, and a keyword-only <code>key=</code>, which it ignores.</p>
 <p>With <code>invalidate=</code>, it never opens a transaction on the real cache: a switched-off cache must never take a write lock or raise <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. So removals forwarded inside the block land at once, and an exception in the block doesn’t undo them.</p>
-<p><a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> leaves out <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> and the queue calls, because a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> satisfies it too: its <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact</a> takes a key, and it has no queue calls. To accept a <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> or a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and call <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>, <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push</a>, <a href="../reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull</a>, <a href="../reference/Cache.peek.html#diskcache_oxide.Cache.peek" class="gdls-link gdls-code">peek</a> or <a href="../reference/Cache.peekitem.html#diskcache_oxide.Cache.peekitem" class="gdls-link gdls-code">peekitem</a>, annotate with <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a>, which adds them. See <a href="../user-guide/transactions.html#typing-transactionalcachelike">Transactions</a>. A <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a>’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact</a> takes a key, so for code that accepts a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> or a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> use <a href="../reference/ShardedCacheLike.html#diskcache_oxide.ShardedCacheLike" class="gdls-link gdls-code">ShardedCacheLike</a> instead (see <a href="../user-guide/fanoutcache.html#typing">Typing</a>); the <code>key=</code> a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> ignores is what lets it satisfy both.</p>
+<p><a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> leaves out <code>transact()</code> and the queue calls, because a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> satisfies it too: its <code>transact</code> takes a key, and it has no queue calls. To accept a <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> or a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and call <code>transact()</code>, <code>push</code>, <code>pull</code>, <code>peek</code> or <code>peekitem</code>, annotate with <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a>, which adds them. See <a href="../user-guide/transactions.html#typing-transactionalcachelike">Transactions</a>. A <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a>’s <code>transact</code> takes a key, so for code that accepts a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> or a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> use <a href="../reference/ShardedCacheLike.html#diskcache_oxide.ShardedCacheLike" class="gdls-link gdls-code">ShardedCacheLike</a> instead (see <a href="../user-guide/fanoutcache.html#typing">Typing</a>); the <code>key=</code> a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> ignores is what lets it satisfy both.</p>
 
 
 </section>
@@ -1343,28 +1346,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

@@ -192,7 +192,8 @@ impl FanoutCache {
     }
 
     /// Test hook: every failure `durable=True` has swallowed on this handle, as `Cache`'s.
-    fn _durable_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+    #[pyo3(name = "_durable_stats")]
+    fn durable_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
         match &self.config.failures {
             Some(failures) => failures.stats(py),
             None => Ok(pyo3::types::PyDict::new(py)),
@@ -200,12 +201,14 @@ impl FanoutCache {
     }
 
     /// Test hook: how many open handles each shard's store counts, in shard order.
-    fn _handle_counts(&self) -> Vec<isize> {
+    #[pyo3(name = "_handle_counts")]
+    fn handle_counts(&self) -> Vec<isize> {
         self.shards.iter().map(|h| h.store.handles()).collect()
     }
 
     /// Test hook: value files each shard's unlinks couldn't remove, in shard order.
-    fn _left_value_files(&self) -> Vec<u64> {
+    #[pyo3(name = "_left_value_files")]
+    fn left_value_files(&self) -> Vec<u64> {
         self.shards.iter().map(|h| h.store.left_files()).collect()
     }
 
@@ -230,7 +233,8 @@ impl FanoutCache {
     }
 
     /// As `Cache._in_transaction`: whether this thread holds a transaction on any of the shards.
-    fn _in_transaction(&self) -> bool {
+    #[pyo3(name = "_in_transaction")]
+    fn in_transaction(&self) -> bool {
         self.shards.iter().any(|h| h.store.held_by_this_thread())
     }
 
@@ -1318,7 +1322,8 @@ impl FanoutKeyIterator {
     maintenance_interval = None,
 ))]
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn _open_fanout_keeping_stored(
+#[pyo3(name = "_open_fanout_keeping_stored")]
+pub(crate) fn open_fanout_keeping_stored(
     py: Python<'_>,
     directory: PathBuf,
     timeout: Option<&Bound<'_, PyAny>>,

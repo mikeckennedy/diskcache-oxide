@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="The recommended production setup: a durable registry for rebuildable data, plain caches for state, one directory layout, and startup and shutdown for FastAPI, Flask, Django, Celery and pre-forking servers.">
 
-<title>Sharing a cache across web workers – diskcache-oxide | diskcache-oxide</title>
+<title>Sharing a cache across web workers | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/web-workers.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/web-workers.html">
+<link rel="alternate" type="text/markdown" href="web-workers.md">
 
 
-  <link rel="alternate" type="text/markdown" href="web-workers.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/web-workers.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Sharing a cache across web workers – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="The recommended production setup: a durable registry for rebuildable data, plain caches for state, one directory layout, and startup and shutdown for FastAPI, Flask, Django, Celery and pre-forking servers.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/web-workers.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Sharing a cache across web workers – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="The recommended production setup: a durable registry for rebuildable data, plain caches for state, one directory layout, and startup and shutdown for FastAPI, Flask, Django, Celery and pre-forking servers.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Sharing a cache across web workers | diskcache-oxide">
+<meta property="og:description" content="The recommended production setup: a durable registry for rebuildable data, plain caches for state, one directory layout, and startup and shutdown for FastAPI, Flask, Django, Celery and pre-forking servers.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Sharing a cache across web workers | diskcache-oxide">
+<meta name="twitter:description" content="The recommended production setup: a durable registry for rebuildable data, plain caches for state, one directory layout, and startup and shutdown for FastAPI, Flask, Django, Celery and pre-forking servers.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -479,7 +483,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="36" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -841,7 +844,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="django" class="level2">
 <h2 class="anchored" data-anchor-id="django">Django</h2>
-<p>Django’s own cache runs on diskcache-oxide through <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code>: pages and fragments on a durable alias, sessions and counters on a plain one, each in its own directory under the app’s root. <a href="../user-guide/django.html">Django cache backend</a> has the settings, and the <a href="https://github.com/mikeckennedy/diskcache-oxide/tree/main/examples/django">example project</a> runs them under gunicorn (<a href="../example-apps/django.html">walked through here</a>). The backend opens nothing until first use and Django’s per-request <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> does nothing, so there’s no startup or shutdown hook to write. For caches the app uses directly, outside <code>django.core.cache</code> (a <a href="../reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> registry, a <a href="../reference/Lock.html#diskcache_oxide.Lock" class="gdls-link gdls-code">Lock</a>, a work queue), put the setup in a module of its own (<code>myapp/caching.py</code>), take <code>ROOT</code> from <code>settings</code>, and import it where it’s needed.</p>
+<p>Django’s own cache runs on diskcache-oxide through <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code>: pages and fragments on a durable alias, sessions and counters on a plain one, each in its own directory under the app’s root. <a href="../user-guide/django.html">Django cache backend</a> has the settings, and the <a href="https://github.com/mikeckennedy/diskcache-oxide/tree/main/examples/django">example project</a> runs them under gunicorn (<a href="../example-apps/django.html">walked through here</a>). The backend opens nothing until first use and Django’s per-request <code>close()</code> does nothing, so there’s no startup or shutdown hook to write. For caches the app uses directly, outside <code>django.core.cache</code> (a <a href="../reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> registry, a <a href="../reference/Lock.html#diskcache_oxide.Lock" class="gdls-link gdls-code">Lock</a>, a work queue), put the setup in a module of its own (<code>myapp/caching.py</code>), take <code>ROOT</code> from <code>settings</code>, and import it where it’s needed.</p>
 </section>
 <section id="celery-and-other-background-workers" class="level2">
 <h2 class="anchored" data-anchor-id="celery-and-other-background-workers">Celery and other background workers</h2>
@@ -863,7 +866,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="keep-the-request-path-fast" class="level1">
 <h1>Keep the request path fast</h1>
-<p>Reads never wait for writers, so a <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> stays fast however busy the cache is. Writes are different: only one process can commit to a cache file at a time, and a write waits up to the cache’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> for its turn. On the durable registry a write that runs out of time is dropped and counted, which is what you want for a page fragment: the next request writes it. On a plain cache, treat <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> as “skip this time” where that’s safe:</p>
+<p>Reads never wait for writers, so a <code>get</code> stays fast however busy the cache is. Writes are different: only one process can commit to a cache file at a time, and a write waits up to the cache’s <code>timeout</code> for its turn. On the durable registry a write that runs out of time is dropped and counted, which is what you want for a page fragment: the next request writes it. On a plain cache, treat <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> as “skip this time” where that’s safe:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> Timeout</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -872,16 +875,16 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        cache.<span class="bu">set</span>(key, value, expire<span class="op">=</span>expire)</span>
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> Timeout:</span>
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        log.warning(<span class="st">'cache busy; skipped storing </span><span class="sc">%s</span><span class="st">'</span>, key)</span></code></pre></div>
-<p>Under normal load a write takes about 20 µs and never comes near the timeout. The timeout matters during bursts, such as a big <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> from a maintenance script, and even then <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> steps aside between chunks to let waiting writes in.</p>
+<p>Under normal load a write takes about 20 µs and never comes near the timeout. The timeout matters during bursts, such as a big <code>clear()</code> from a maintenance script, and even then <code>clear()</code> steps aside between chunks to let waiting writes in.</p>
 </section>
 <section id="maintenance" class="level1">
 <h1>Maintenance</h1>
-<p>There’s no maintenance job to write. Background maintenance looks after every open cache in every worker: every 5 minutes (<code>maintenance_interval</code>) it removes expired entries and their value files, trims a cache left over its <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> (never one opened with <code>eviction_policy='none'</code>, like the state caches), checkpoints a write-ahead log grown past its trim size, and once an hour clears stray temporary files and empty value folders. The workers sharing a cache take turns, so eight workers don’t do the same work eight times. <a href="../reference/Cache.maintenance_stats.html#diskcache_oxide.Cache.maintenance_stats" class="gdls-link gdls-code">maintenance_stats()</a> on a cache, or the <code>maintenance</code> field of <code>caches.stats()</code>, shows how it’s going.</p>
-<p><a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a>, <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a>, <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> and <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a>, and the registry’s <a href="../reference/Caches.expire_all.html#diskcache_oxide.Caches.expire_all" class="gdls-link gdls-code">expire_all()</a>, are for when you want it done now: after a big import, say, or before a backup. Each takes its own <code>timeout=</code>, so a script can wait longer than a request would: <code>sessions.expire(timeout=10.0)</code>. <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> returns <code>False</code> instead of waiting long if workers are busy, so it’s safe to call any time.</p>
+<p>There’s no maintenance job to write. Background maintenance looks after every open cache in every worker: every 5 minutes (<code>maintenance_interval</code>) it removes expired entries and their value files, trims a cache left over its <code>size_limit</code> (never one opened with <code>eviction_policy='none'</code>, like the state caches), checkpoints a write-ahead log grown past its trim size, and once an hour clears stray temporary files and empty value folders. The workers sharing a cache take turns, so eight workers don’t do the same work eight times. <code>maintenance_stats()</code> on a cache, or the <code>maintenance</code> field of <code>caches.stats()</code>, shows how it’s going.</p>
+<p><code>expire()</code>, <code>cull()</code>, <code>clear()</code> and <code>checkpoint()</code>, and the registry’s <a href="../reference/diskcache_oxide.Caches.expire_all.html" class="gdls-link gdls-code">expire_all()</a>, are for when you want it done now: after a big import, say, or before a backup. Each takes its own <code>timeout=</code>, so a script can wait longer than a request would: <code>sessions.expire(timeout=10.0)</code>. <code>checkpoint()</code> returns <code>False</code> instead of waiting long if workers are busy, so it’s safe to call any time.</p>
 </section>
 <section id="at-shutdown" class="level1">
 <h1>At shutdown</h1>
-<p><a href="../reference/Caches.close_all.html#diskcache_oxide.Caches.close_all" class="gdls-link gdls-code">close_all()</a> and <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> at shutdown, as above, are optional but tidy. Closing copies a large write-ahead log back into the database and truncates it, waiting at most a second. Call <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> first after a burst of writes for a more thorough job. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</p>
+<p><a href="../reference/diskcache_oxide.Caches.close_all.html" class="gdls-link gdls-code">close_all()</a> and <code>close()</code> at shutdown, as above, are optional but tidy. Closing copies a large write-ahead log back into the database and truncates it, waiting at most a second. Call <code>checkpoint()</code> first after a burst of writes for a more thorough job. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</p>
 </section>
 <section id="switching-caching-off" class="level1">
 <h1>Switching caching off</h1>
@@ -1320,28 +1323,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

@@ -1,10 +1,10 @@
-## Cache.delete()
-
+# Cache.delete()
 
 Remove `key`.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L747-L765)
 
 ``` python
 Cache.delete(
@@ -14,9 +14,7 @@ Cache.delete(
 )
 ```
 
-
 ## Returns
-
 
 `bool`  
 True if a live entry was removed, False if the key was missing or expired. With
@@ -27,13 +25,10 @@ entry can be served stale until it expires, or forever if it has no expiry. The 
 
 line is the only signal.
 
-
 ## Raises
 
-
 `Timeout`  
-Another process held the write lock for longer than [timeout](Cache.timeout.md#diskcache_oxide.Cache.timeout).
-
+Another process held the write lock for longer than `timeout`.
 
 ## Examples
 

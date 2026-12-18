@@ -16,7 +16,7 @@
 
 use std::time::Duration;
 
-use rusqlite::types::{ToSqlOutput, Value, ValueRef};
+use rusqlite::types::{Assign, ValueRef};
 use rusqlite::{Connection, OptionalExtension, ToSql};
 
 use crate::key::Key;
@@ -37,13 +37,13 @@ pub enum Stored<'a> {
 }
 
 impl ToSql for Stored<'_> {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        Ok(match *self {
-            Stored::Blob(bytes) => ToSqlOutput::from(bytes),
-            Stored::Int(n) => ToSqlOutput::from(n),
-            Stored::Real(x) => ToSqlOutput::from(x),
-            Stored::File { length, .. } => length.map_or(ToSqlOutput::Owned(Value::Null), ToSqlOutput::from),
-        })
+    fn to_sql(&self, parameter: Assign<'_>) -> rusqlite::Result<()> {
+        match *self {
+            Stored::Blob(bytes) => parameter.assign_transient_blob(bytes),
+            Stored::Int(n) | Stored::File { length: Some(n), .. } => parameter.assign_int(n),
+            Stored::Real(x) => parameter.assign_real(x),
+            Stored::File { length: None, .. } => parameter.assign_null(),
+        }
     }
 }
 
@@ -496,6 +496,27 @@ mod tests {
         let mut conn = open::connect(tmp.path(), T).unwrap();
         open::prepare(&mut conn, Requested::default(), open::Role::Plain, T).unwrap();
         conn
+    }
+
+    /// What each [`Stored`] binds as is on-disk format.
+    #[test]
+    fn stored_values_bind_as_their_storage_class() {
+        let conn = crate::sqlite::open_in_memory().unwrap();
+        let bound = |value: Stored<'_>| -> (String, String) {
+            conn.query_row("SELECT typeof(?1), quote(?1)", [value], |row| Ok((row.get(0)?, row.get(1)?))).unwrap()
+        };
+        let cases = [
+            (Stored::Blob(b""), "blob", "X''"),
+            (Stored::Blob(b"a\0\xff"), "blob", "X'6100FF'"),
+            (Stored::Int(i64::MIN), "integer", "-9223372036854775808"),
+            (Stored::Int(1), "integer", "1"),
+            (Stored::Real(1.0), "real", "1.0"),
+            (Stored::File { name: "aa/x.val", length: None }, "null", "NULL"),
+            (Stored::File { name: "aa/x.val", length: Some(7) }, "integer", "7"),
+        ];
+        for (value, class, text) in cases {
+            assert_eq!(bound(value), (class.to_owned(), text.to_owned()), "{value:?}");
+        }
     }
 
     fn write<R>(conn: &mut Connection, f: impl FnOnce(&RowWriter<'_>) -> R) -> R {

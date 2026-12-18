@@ -1,10 +1,10 @@
-## Averager
+# Averager
 
-
-A running average stored under `key`: `add(value)`, [get()](Cache.get.md#diskcache_oxide.Cache.get), [pop()](Cache.pop.md#diskcache_oxide.Cache.pop).
-
+A running average stored under `key`: `add(value)`, `get()`, `pop()`.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/recipes.py#L101-L130)
 
 ``` python
 Averager(
@@ -15,60 +15,47 @@ Averager(
 )
 ```
 
-
 The total and count are updated together in one transaction, so every thread and process adding to it agrees. `None` while nothing has been added.
-
 
 ## Methods
 
 | Name | Description |
 |----|----|
-| [add()](#add) | Add `value` to the average. |
-| [get()](#get) | The current average, or None if nothing has been added. |
-| [pop()](#pop) | The current average, removing it. |
+| [add()](#diskcache_oxide.Averager.add) | Add `value` to the average. |
+| [get()](#diskcache_oxide.Averager.get) | The current average, or None if nothing has been added. |
+| [pop()](#diskcache_oxide.Averager.pop) | The current average, removing it. |
 
-------------------------------------------------------------------------
-
-
-#### add()
-
+### add()
 
 Add `value` to the average.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/recipes.py#L116-L120)
 
 ``` python
 add(value)
 ```
 
-
-------------------------------------------------------------------------
-
-
-#### get()
-
+### get()
 
 The current average, or None if nothing has been added.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/recipes.py#L122-L125)
 
 ``` python
 get()
 ```
 
-
-------------------------------------------------------------------------
-
-
-#### pop()
-
+### pop()
 
 The current average, removing it.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/recipes.py#L127-L130)
 
 ``` python
 pop()

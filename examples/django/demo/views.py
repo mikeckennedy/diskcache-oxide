@@ -14,7 +14,7 @@ from demo import catalog
 
 def session_of(request: HttpRequest) -> SessionBase:
     """The request's session. SessionMiddleware adds it, which a type checker can't see."""
-    return request.session  # ty: ignore[unresolved-attribute]
+    return request.session  # ty: ignore[missing-attribute]
 
 
 def home(request: HttpRequest) -> HttpResponse:

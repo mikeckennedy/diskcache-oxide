@@ -401,7 +401,7 @@ mod tests {
     // Generations are only bumped by a real fork, which cargo test never does, so the stale paths
     // are exercised through reset_if_stale and hand-tagged connections.
 
-    /// No test here opens a real file, so the pools share a made-up id.
+    /// None of these tests depends on which file it is, so the pools share a made-up id.
     const FILE: FileId = (0, 0);
 
     fn memory() -> Result<Connection> {
@@ -421,6 +421,31 @@ mod tests {
         pool.checkin(&gate, c);
         assert_eq!((pool.checked_out(&gate), pool.idle(&gate)), (0, 2), "the surplus connection is closed");
         let _again = pool.checkout(&gate, || panic!("should reuse an idle connection")).unwrap();
+    }
+
+    /// The close between the fork hooks discards `set_db_config`'s result, so a SQLite or rusqlite
+    /// that stopped honoring the flag would go unnoticed: the last close would checkpoint and delete
+    /// the WAL with every other thread waiting.
+    #[test]
+    fn a_close_without_checkpoint_leaves_the_wal() {
+        let tmp = crate::testutil::TempDir::new("close-without-checkpoint");
+        let wal = tmp.path().join("plain.db-wal");
+        let connect = || {
+            let conn = crate::sqlite::open(&tmp.path().join("plain.db")).unwrap();
+            conn.execute_batch("PRAGMA journal_mode = WAL; CREATE TABLE IF NOT EXISTS t (x); INSERT INTO t VALUES (1)")
+                .unwrap();
+            Ok(conn)
+        };
+        let gate = GATE.enter_shared_blocking();
+        let pool = Pool::new(&gate, 1, FILE);
+        let pooled = pool.checkout(&gate, connect).unwrap();
+        let flag = rusqlite::config::DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE;
+        assert!(pooled.conn.set_db_config(flag, true).unwrap(), "the flag reads back as set");
+        assert!(!pooled.conn.set_db_config(flag, false).unwrap());
+        close_without_checkpoint(pooled);
+        assert!(wal.metadata().unwrap().len() > 0, "the WAL stays, with its frames");
+        drop(pool.checkout(&gate, connect).unwrap());
+        assert!(!wal.exists(), "an ordinary last close checkpoints and deletes it");
     }
 
     #[test]

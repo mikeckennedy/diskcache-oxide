@@ -1,10 +1,10 @@
-## NullCache.peek()
+# NullCache.peek()
 
-
-Return `default`, as [pull](Cache.pull.md#diskcache_oxide.Cache.pull) does.
-
+Return `default`, as `pull` does.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L729-L743)
 
 ``` python
 NullCache.peek(
@@ -14,6 +14,6 @@ NullCache.peek(
     *,
     expire_time=False,
     tag=False,
-    retry=False
+    retry=False,
 )
 ```

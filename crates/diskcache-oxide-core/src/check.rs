@@ -479,8 +479,9 @@ const CHECK_ROWS_SQL: &str = "SELECT id, store_seq, filename, size FROM cache
 struct TextBytes<'a>(&'a [u8]);
 
 impl rusqlite::ToSql for TextBytes<'_> {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
-        Ok(rusqlite::types::ToSqlOutput::Borrowed(rusqlite::types::ValueRef::Text(self.0)))
+    fn to_sql(&self, parameter: rusqlite::types::Assign<'_>) -> rusqlite::Result<()> {
+        // Through `ValueRef`, because the bytes may not be UTF-8 and `Assign`'s own call for that is unsafe.
+        rusqlite::types::ValueRef::Text(self.0).to_sql(parameter)
     }
 }
 

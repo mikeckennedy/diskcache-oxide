@@ -1830,7 +1830,7 @@ mod tests {
             });
             let _fallback = at_fallback.then(|| Hook::install(&BEFORE_FALLBACK, |s| set_big_tagged(s, 0xfe)));
             let hit = s
-                .get_tagged(T, "k", NOW, true, |_| false, |_, v| Ok(v.as_blob().map(|b| b[0]).unwrap_or_default()))
+                .get_tagged(T, "k", NOW, true, |_| false, |_, v| Ok(v.as_blob().map_or_default(|b| b[0])))
                 .unwrap()
                 .unwrap();
             assert_eq!(hit.tag, Some(OwnedKey::Str(format!("t{}", hit.value))), "at_fallback={at_fallback}");

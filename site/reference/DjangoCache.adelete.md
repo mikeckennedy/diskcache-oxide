@@ -1,10 +1,10 @@
-## DjangoCache.adelete()
+# DjangoCache.adelete()
 
-
-[delete](Cache.delete.md#diskcache_oxide.Cache.delete), run in one `sync_to_async` call.
-
+`delete`, run in one `sync_to_async` call.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L533-L535)
 
 ``` python
 DjangoCache.adelete(

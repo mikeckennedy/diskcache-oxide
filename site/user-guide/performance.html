@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="The measured numbers against python-diskcache 5.6.3, where the speed comes from, the known slow spots and what’s next.">
 
-<title>Performance – diskcache-oxide | diskcache-oxide</title>
+<title>Performance | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -50,7 +53,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -403,33 +406,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/performance.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/performance.html">
+<link rel="alternate" type="text/markdown" href="performance.md">
 
 
-  <link rel="alternate" type="text/markdown" href="performance.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/performance.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Performance – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="The measured numbers against python-diskcache 5.6.3, where the speed comes from, the known slow spots and what’s next.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/performance.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Performance – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="The measured numbers against python-diskcache 5.6.3, where the speed comes from, the known slow spots and what’s next.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Performance | diskcache-oxide">
+<meta property="og:description" content="The measured numbers against python-diskcache 5.6.3, where the speed comes from, the known slow spots and what’s next.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Performance | diskcache-oxide">
+<meta name="twitter:description" content="The measured numbers against python-diskcache 5.6.3, where the speed comes from, the known slow spots and what’s next.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -444,7 +448,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -475,15 +479,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="36" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -702,27 +705,27 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>, small value, hit</td>
+<td><code>get</code>, small value, hit</td>
 <td><strong>0.84 µs</strong> (0.47×)</td>
 <td><strong>0.86 µs</strong> (0.52×)</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>, miss</td>
+<td><code>get</code>, miss</td>
 <td><strong>0.73 µs</strong> (0.52×)</td>
 <td><strong>0.76 µs</strong> (0.56×)</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>, small dict</td>
+<td><code>get</code>, small dict</td>
 <td><strong>1.16 µs</strong> (0.46×)</td>
 <td><strong>1.24 µs</strong> (0.52×)</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a>, random keys over a large database</td>
+<td><code>get</code>, random keys over a large database</td>
 <td><strong>2.51 µs</strong> (0.76×)</td>
 <td><strong>2.59 µs</strong> (0.82×)</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a>, small value</td>
+<td><code>set</code>, small value</td>
 <td><strong>18.2 µs</strong> (0.75×)</td>
 <td><strong>18.3 µs</strong> (0.76×)</td>
 </tr>
@@ -763,11 +766,11 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <section id="where-the-speed-comes-from" class="level1">
 <h1>Where the speed comes from</h1>
 <ul>
-<li><strong>Rust from the call to the disk.</strong> A <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> goes from Python straight into compiled Rust: one prepared SQLite statement, decode, done. There’s no Python wrapper in between.</li>
+<li><strong>Rust from the call to the disk.</strong> A <code>get</code> goes from Python straight into compiled Rust: one prepared SQLite statement, decode, done. There’s no Python wrapper in between.</li>
 <li><strong>Statements prepared once.</strong> Each pooled connection caches its prepared statements, so a lookup never recompiles SQL.</li>
 <li><strong>The clock is read in Rust.</strong> Checking expiry doesn’t call back into Python’s <code>time.time()</code>.</li>
 <li><strong>Fast codecs.</strong> msgpack and tagged JSON are encoded and decoded in Rust, building Python objects directly.</li>
-<li><strong>Reads never write.</strong> Least-recently-stored eviction means a <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> never updates anything, so any number of readers proceed in parallel.</li>
+<li><strong>Reads never write.</strong> Least-recently-stored eviction means a <code>get</code> never updates anything, so any number of readers proceed in parallel.</li>
 <li><strong>A smarter write lock.</strong> Writers in one process queue on an in-process lock per database file, instead of every thread retrying against SQLite’s busy handler.</li>
 <li><strong>Maintenance off the request path.</strong> <a href="../user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a> never waits for a lock and holds the write lock only for short chunks: a request in the same process waits at most one chunk (about 130 µs for 100 small rows); a writer in another process can wait for a few chunks, never past the turn’s 50 ms.</li>
 <li><strong>SQLite tuned for it.</strong> The bundled SQLite is built with its global memory statistics turned off, which removes a process-wide mutex from every allocation: 2-10% more threaded throughput.</li>
@@ -775,7 +778,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="prefix-scans-at-scale" class="level1">
 <h1>Prefix scans at scale</h1>
-<p>diskcache’s <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> gets slower faster than the cache grows: about 1.7 seconds at 100,000 keys, and over 25 seconds at 400,000. diskcache-oxide’s <code>iterkeys(prefix=...)</code> is an indexed range scan, paged in batches so no read transaction is held between them. <strong>400,000 keys scan in about 10 ms.</strong></p>
+<p>diskcache’s <code>iterkeys()</code> gets slower faster than the cache grows: about 1.7 seconds at 100,000 keys, and over 25 seconds at 400,000. diskcache-oxide’s <code>iterkeys(prefix=...)</code> is an indexed range scan, paged in batches so no read transaction is held between them. <strong>400,000 keys scan in about 10 ms.</strong></p>
 </section>
 <section id="memory-that-stays-flat" class="level1">
 <h1>Memory that stays flat</h1>
@@ -795,7 +798,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <ul>
 <li><strong>On Linux, threads scale.</strong> On an 8-CPU x86-64 host (3.14t, 1,000 reads to 1 write), a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> goes from 195k operations per second at 1 thread to 523k at 4 and 596k at 8, and a <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> from 198k to 601k and 766k (<code>bench/results/linux/htz-2026-11-24/threads-htz-kernel-3.14t.md</code>).</li>
 <li><strong>On macOS, they gain up to about 4 threads and then fall back.</strong> macOS serializes a process’s file locks, so past a few threads even threads that each have a cache of their own slow down.</li>
-<li><strong>Nothing in the library’s own Python layer holds threads back.</strong> A <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> through a shared <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> was compared with pure-Python controls, and what’s left is CPython’s cost of sharing any object between threads.</li>
+<li><strong>Nothing in the library’s own Python layer holds threads back.</strong> A <code>get</code> through a shared <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> was compared with pure-Python controls, and what’s left is CPython’s cost of sharing any object between threads.</li>
 </ul>
 <p>Across processes the same lock is the limit: on a Mac a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> falls past two processes even when they only read, and on Linux it keeps climbing and bends past 4 (<code>bench/results/read-sentinel-2026-11-24.md</code>). <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> is the answer there. Keeping a connection inside a read transaction would let reads skip the lock. A prototype worked, but it was too complicated for what it gains, so it isn’t planned.</p>
 <p>Past that, the <a href="../user-guide/roadmap.html">network server</a> can go further still: as the only owner of its files, it can use SQLite’s exclusive locking mode, which keeps that lock in ordinary memory. In a 2026-10-28 measurement with Python’s own <code>sqlite3</code> module, reads dropped from 1.18 µs to 0.69 µs (a different harness from the gate above, so compare the two figures with each other, not with the gate’s 0.84 µs).</p>
@@ -1233,28 +1236,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

@@ -2,12 +2,17 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="A semaphore shared by every thread and process on the cache: at most value holders at once. Releasing more than were acquired raises AssertionError.">
 
-<title>BoundedSemaphore – diskcache-oxide | diskcache-oxide</title>
+<title>BoundedSemaphore | diskcache-oxide</title>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "diskcache-oxide", "description": "A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.", "codeRepository": "https://github.com/mikeckennedy/diskcache-oxide", "license": "https://opensource.org/licenses/MIT", "url": "https://mkennedy.codes/docs/diskcache-oxide", "documentation": "https://mkennedy.codes/docs/diskcache-oxide", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "BoundedSemaphore - diskcache-oxide", "isPartOf": {"@type": "WebSite", "name": "diskcache-oxide"}, "url": "https://mkennedy.codes/docs/diskcache-oxide/reference/BoundedSemaphore.html"}]</script>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -82,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -435,65 +440,37 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/reference/BoundedSemaphore.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/reference/BoundedSemaphore.html">
+<link rel="alternate" type="text/markdown" href="BoundedSemaphore.md">
 
 
-  <link rel="alternate" type="text/markdown" href="BoundedSemaphore.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/reference/BoundedSemaphore.html">
-  <meta name="description" content="A semaphore shared by every thread and process on the cache: at most value holders at once.">
-  <script type="application/ld+json">
-[
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareSourceCode",
-    "name": "diskcache-oxide",
-    "description": "A shared, durable disk cache for Python, with a Rust engine, SQLite storage, and a diskcache-compatible API.",
-    "codeRepository": "https://github.com/mikeckennedy/diskcache-oxide",
-    "license": "https://opensource.org/licenses/MIT",
-    "url": "https://mkennedy.codes/docs/diskcache-oxide",
-    "documentation": "https://mkennedy.codes/docs/diskcache-oxide",
-    "programmingLanguage": {
-      "@type": "ComputerLanguage",
-      "name": "Python"
-    }
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "name": "BoundedSemaphore - diskcache-oxide",
-    "isPartOf": {
-      "@type": "WebSite",
-      "name": "diskcache-oxide"
-    },
-    "url": "https://mkennedy.codes/docs/diskcache-oxide/reference/BoundedSemaphore.html"
-  }
-]
-</script>
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="BoundedSemaphore – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="A semaphore shared by every thread and process on the cache: at most value holders at once.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/reference/BoundedSemaphore.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="BoundedSemaphore – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="A semaphore shared by every thread and process on the cache: at most value holders at once.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="BoundedSemaphore | diskcache-oxide">
+<meta property="og:description" content="A semaphore shared by every thread and process on the cache: at most value holders at once. Releasing more than were acquired raises AssertionError.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="BoundedSemaphore | diskcache-oxide">
+<meta name="twitter:description" content="A semaphore shared by every thread and process on the cache: at most value holders at once. Releasing more than were acquired raises AssertionError.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
-<body class="gd-ref-sidebar nav-sidebar floating nav-fixed doc-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
@@ -505,7 +482,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -536,15 +513,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="36" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -552,7 +528,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs gd-ref-title"><span class="gd-ref-title-prefix">API</span><span class="gd-ref-title-sep">/</span><span class="gd-ref-title-name">acquire()</span></h1>
+        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-class doc-label doc-label-class">BoundedSemaphore</span></h1>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -565,1947 +541,22 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <div class="sidebar-menu-container"> 
     <ul class="list-unstyled mt-1">
         <li class="sidebar-item">
-  <div class="sidebar-item-container" style="padding-bottom: 0.5rem; padding-top: 0.25rem;"> 
-  <a href="../reference/index.html" style="font-family: &quot;Open Sans&quot;, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif;" class="sidebar-item-text sidebar-link">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">API Index</span></a>
   </div>
 </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-1-label">Cache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-2-label">Cache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.compress.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.compress</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.compress_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.compress_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.pull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.pull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.peek.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.peek</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.peekitem.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.peekitem</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.transact.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.transact</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.__exit__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.iterkeys</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Cache.push.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Cache.push</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-3-label">Large values</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-4-label">ValueReader Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.read1.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.read1</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.readall.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.readall</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.readinto.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.readinto</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.seek.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.seek</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.tell.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.tell</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.seekable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.seekable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.readable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.readable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.writable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.writable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.closed.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.closed</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__exit__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ValueReader.__next__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ValueReader.__next__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-5-label">FanoutCache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-6-label">FanoutCache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.shards.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.shards</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.compress.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.compress</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.compress_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.compress_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.shard_of.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.shard_of</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.transact.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.transact</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.__exit__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FanoutCache.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FanoutCache.iterkeys</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-7-label">NullCache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TransactionalCacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TransactionalCacheLike</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ShardedCacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ShardedCacheLike</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/StreamingCacheLike.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">StreamingCacheLike</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-8-label">NullCache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__repr__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__repr__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.compress.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.compress</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.compress_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.compress_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.read.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.read</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.push.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.push</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.pull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.pull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.peek.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.peek</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.peekitem.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.peekitem</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.iterkeys</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.transact.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.transact</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/NullCache.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">NullCache.__exit__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-controls="quarto-sidebar-section-9" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-9-label">CacheLike Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-9" aria-labelledby="quarto-sidebar-section-9-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.size_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.size_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.cull_limit.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.cull_limit</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.eviction_policy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.eviction_policy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.durable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.durable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.reset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.reset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__reversed__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__reversed__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.memoize.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.memoize</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.iterkeys.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.iterkeys</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.volume.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.volume</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.checkpoint.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.checkpoint</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__setitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__setitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__delitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__delitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__bool__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__bool__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheLike.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheLike.__exit__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" aria-controls="quarto-sidebar-section-10" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-10-label">DjangoCache</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-10" aria-labelledby="quarto-sidebar-section-10-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" aria-controls="quarto-sidebar-section-11" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-11-label">DjangoCache Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.cache.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.cache</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.make_and_validate_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.make_and_validate_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.validate_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.validate_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.get_backend_timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.get_backend_timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.add.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.add</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.set.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.set</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.touch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.touch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.delete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.delete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.has_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.has_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.incr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.incr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.decr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.decr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.get_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.get_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.set_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.set_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.delete_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.delete_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.close.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.close</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.pop.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.pop</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.evict.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.evict</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.expire.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.expire</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.cull.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.cull</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.maintenance_stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.maintenance_stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.check.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.check</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aadd.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aadd</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aget.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aget</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aset.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aset</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.atouch.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.atouch</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.adelete.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.adelete</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.ahas_key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.ahas_key</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aincr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aincr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.adecr.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.adecr</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aget_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aget_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aset_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aset_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.adelete_many.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.adelete_many</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aclear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aclear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.aclose.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.aclose</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.open_handle.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.open_handle</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/DjangoCache.serve_null.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DjangoCache.serve_null</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-12" aria-controls="quarto-sidebar-section-12" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-12-label">Caches</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-12" aria-labelledby="quarto-sidebar-section-12-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CacheStats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CacheStats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/MaintenanceStats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">MaintenanceStats</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-13" aria-controls="quarto-sidebar-section-13" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-13-label">Caches Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-13" aria-labelledby="quarto-sidebar-section-13-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__repr__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__repr__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.register.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.register</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__contains__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__contains__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__iter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__iter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__len__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__len__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.directory.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.directory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__getitem__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__getitem__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.get.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.get</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.fanout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.fanout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.disable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.disable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.enable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.enable</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.enabled.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.enabled</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.stats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.stats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.clear.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.clear</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.expire_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.expire_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.remove_old_formats.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.remove_old_formats</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.close_all.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.close_all</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__enter__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__enter__</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Caches.__exit__.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Caches.__exit__</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-14" aria-controls="quarto-sidebar-section-14" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-14-label">Errors</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-14" aria-labelledby="quarto-sidebar-section-14-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Timeout.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Timeout</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TransactionBusy.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TransactionBusy</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/UnsafeValueError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">UnsafeValueError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CorruptValueError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CorruptValueError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ForeignValueError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ForeignValueError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/FormatMismatchError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">FormatMismatchError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/LayoutMismatchError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">LayoutMismatchError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ForkedInsideTransactionError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ForkedInsideTransactionError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TransactionAborted.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TransactionAborted</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/CorruptKeyError.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CorruptKeyError</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/UnknownFileWarning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">UnknownFileWarning</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/EmptyDirWarning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">EmptyDirWarning</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-15" aria-controls="quarto-sidebar-section-15" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-15-label">Types and serialization</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-15" aria-labelledby="quarto-sidebar-section-15-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/register_type.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">register_type</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/unregister_type.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">unregister_type</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/registered_types.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">registered_types</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/registry.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">registry</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/TypeRegistry.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">TypeRegistry</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Key.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Key</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-16" aria-controls="quarto-sidebar-section-16" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-16-label">Memoize</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-16" aria-labelledby="quarto-sidebar-section-16-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Memoized.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Memoized</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Memoizer.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Memoizer</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/ENOVAL.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ENOVAL</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/UNKNOWN.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">UNKNOWN</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-17" aria-controls="quarto-sidebar-section-17" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-17-label">Coordination</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-17" aria-labelledby="quarto-sidebar-section-17-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Lock.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Lock</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/RLock.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">RLock</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/BoundedSemaphore.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text">BoundedSemaphore</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/throttle.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">throttle</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/barrier.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">barrier</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/Averager.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Averager</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/memoize_stampede.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">memoize_stampede</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-18" aria-controls="quarto-sidebar-section-18" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-18-label">SQLite and System</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-18" aria-labelledby="quarto-sidebar-section-18-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/sqlite_version.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">sqlite_version</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/sqlite_compile_options.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">sqlite_compile_options</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/BUNDLED_SQLITE_VERSION.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">BUNDLED_SQLITE_VERSION</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
     </ul>
     </div>
+<script src="gd-sidebar-reference.js" data-page="reference/BoundedSemaphore.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
         <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h3 id="toc-title">On this page</h3>
+    <h2 id="toc-title">On this page</h2>
    
-  <ul class="collapse">
+  <ul>
   <li><a href="#methods" id="toc-methods" class="nav-link active" data-scroll-target="#methods">Methods</a>
   <ul class="collapse">
   <li><a href="#acquire" id="toc-acquire" class="nav-link" data-scroll-target="#acquire"><span class="doc-object-name doc-function doc-label doc-label-method">acquire()</span></a></li>
@@ -2519,7 +570,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h2 class="title" style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 1.25rem;"><span class="doc-object-name doc-class doc-label doc-label-class">BoundedSemaphore</span></h2>
+<h1 class="title d-none d-lg-block"><span class="doc-object-name doc-class doc-label doc-label-class">BoundedSemaphore</span></h1>
 </div>
 
 
@@ -2536,60 +587,50 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </header>
 
 
+<div id="diskcache_oxide.BoundedSemaphore">
+
+</div>
 <div class="doc-subject">
-<p>A semaphore shared by every thread and process on the cache: at most <code>value</code> holders at once.</p>
+<p>A semaphore shared by every thread and process on the cache: at most <code>value</code> holders at once. Releasing more than were acquired raises <code>AssertionError</code>.</p>
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
 <p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/recipes.py#L214-L250" target="_blank" rel="noopener">Source</a></p>
 </div>
-<div class="doc-signature doc-Kind.CLASS">
-<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="sig-name">BoundedSemaphore</span>(
-    <span class="va">cache</span>,
-    <span class="va">key</span>,
-    <span class="va">value</span><span class="op">=</span><span class="dv">1</span>,
-    <span class="va">expire</span><span class="op">=</span><span class="cn-none">None</span>,
-    <span class="va">tag</span><span class="op">=</span><span class="cn-none">None</span>,
-)</span></code></pre></div>
-</div>
-<div class="doc-text">
-<p>Releasing more than were acquired raises <code>AssertionError</code>.</p>
+<div class="doc-signature doc-class">
+<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">BoundedSemaphore</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">cache</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">key</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">value</span><span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">expire</span><span class="op">=</span><span class="cn">None</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">tag</span><span class="op">=</span><span class="cn">None</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <section id="methods" class="level2 doc-methods">
-<h2 class="doc-methods">Methods</h2>
-<table class="gd-summary-table">
+<h2 class="doc-methods anchored" data-anchor-id="methods">Methods</h2>
+<table class="gd-summary-table caption-top table">
 <thead>
-<tr>
-<th>
-Name
-</th>
-<th>
-Description
-</th>
+<tr class="header">
+<th>Name</th>
+<th>Description</th>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>
-<a href="#acquire" class="doc-function doc-label doc-label-method">acquire()</a>
-</td>
-<td>
-Wait for a free slot and take it.
-</td>
+<tr class="odd">
+<td><a href="#diskcache_oxide.BoundedSemaphore.acquire" class="doc-function doc-label doc-label-method">acquire()</a></td>
+<td>Wait for a free slot and take it.</td>
 </tr>
-<tr>
-<td>
-<a href="#release" class="doc-function doc-label doc-label-method">release()</a>
-</td>
-<td>
-Give a slot back.
-</td>
+<tr class="even">
+<td><a href="#diskcache_oxide.BoundedSemaphore.release" class="doc-function doc-label doc-label-method">release()</a></td>
+<td>Give a slot back.</td>
 </tr>
 </tbody>
 </table>
-<hr style="border: none; border-top: 2px solid #c5c8cd; margin: 1.5rem 0 1rem 0;">
+<div id="diskcache_oxide.BoundedSemaphore.acquire">
+
+</div>
 <section id="acquire" class="level3">
-<h4 class="anchored" data-anchor-id="acquire"><span class="doc-object-name doc-function doc-label doc-label-method">acquire()</span></h4>
+<h3 class="anchored" data-anchor-id="acquire"><span class="doc-object-name doc-function doc-label doc-label-method">acquire()</span></h3>
 <div class="doc-subject">
 <p>Wait for a free slot and take it.</p>
 </div>
@@ -2597,13 +638,15 @@ Give a slot back.
 <p>Usage</p>
 <p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/recipes.py#L227-L236" target="_blank" rel="noopener">Source</a></p>
 </div>
-<div class="doc-signature doc-Kind.FUNCTION">
-<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>acquire()</span></code></pre></div>
+<div class="doc-signature doc-function">
+<div class="sourceCode" id="cb2"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">acquire</span>()</span></code></pre></div>
+</div>
+<div id="diskcache_oxide.BoundedSemaphore.release">
+
 </div>
 </section>
-<hr style="border: none; border-top: 2px dotted #b0b4ba; margin: 1.5rem 0 1rem 0;">
 <section id="release" class="level3">
-<h4 class="anchored" data-anchor-id="release"><span class="doc-object-name doc-function doc-label doc-label-method">release()</span></h4>
+<h3 class="anchored" data-anchor-id="release"><span class="doc-object-name doc-function doc-label doc-label-method">release()</span></h3>
 <div class="doc-subject">
 <p>Give a slot back.</p>
 </div>
@@ -2611,17 +654,15 @@ Give a slot back.
 <p>Usage</p>
 <p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/recipes.py#L238-L244" target="_blank" rel="noopener">Source</a></p>
 </div>
-<div class="doc-signature doc-Kind.FUNCTION">
-<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>release()</span></code></pre></div>
+<div class="doc-signature doc-function">
+<div class="sourceCode" id="cb3"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">release</span>()</span></code></pre></div>
 </div>
 
 
 </section>
 </section>
 
-</main>
-<hr style="padding: 0; margin: 0;">
- <!-- /main -->
+</main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";
@@ -3039,28 +1080,36 @@ Give a slot back.
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

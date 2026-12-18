@@ -1,10 +1,10 @@
-## Cache.decr()
+# Cache.decr()
 
-
-Subtract `delta` from the number stored under `key`, atomically. See [incr()](Cache.incr.md#diskcache_oxide.Cache.incr).
-
+Subtract `delta` from the number stored under `key`, atomically. See `incr()`.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L892-L900)
 
 ``` python
 Cache.decr(
@@ -16,16 +16,12 @@ Cache.decr(
 )
 ```
 
-
 ## Returns
-
 
 `int | float`  
 The new value.
 
-
 ## Raises
 
-
 `ValueError`  
-`delta` or `default` is an infinity or a NaN, as for [incr()](Cache.incr.md#diskcache_oxide.Cache.incr).
+`delta` or `default` is an infinity or a NaN, as for `incr()`.

@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="Clear everything cached for one user or one object: by key prefix, by tag, or by generation number.">
 
-<title>Invalidating groups of keys – diskcache-oxide | diskcache-oxide</title>
+<title>Invalidating groups of keys | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/invalidating-groups.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/invalidating-groups.html">
+<link rel="alternate" type="text/markdown" href="invalidating-groups.md">
 
 
-  <link rel="alternate" type="text/markdown" href="invalidating-groups.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/recipes/invalidating-groups.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Invalidating groups of keys – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="Clear everything cached for one user or one object: by key prefix, by tag, or by generation number.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/recipes/invalidating-groups.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Invalidating groups of keys – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="Clear everything cached for one user or one object: by key prefix, by tag, or by generation number.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Invalidating groups of keys | diskcache-oxide">
+<meta property="og:description" content="Clear everything cached for one user or one object: by key prefix, by tag, or by generation number.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Invalidating groups of keys | diskcache-oxide">
+<meta name="twitter:description" content="Clear everything cached for one user or one object: by key prefix, by tag, or by generation number.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -479,7 +483,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="36" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -756,12 +759,12 @@ user:42:api:/v1/me
 episode:512:page
 episode:512:transcript</code></pre>
 <p>Everything about user 42 now shares the prefix <code>user:42:</code>. Note the trailing colon: without it, <code>user:4</code> would also match <code>user:42</code>.</p>
-<p>Keys can also be tuples, like <code>('user', 42, 'profile')</code>, which saves formatting strings and leaves no separator to get wrong. A tuple key has no prefix to scan, though, so a group of tuple keys is invalidated with tags (option 2) or generation numbers (option 3). The keys <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> builds are tuples too.</p>
+<p>Keys can also be tuples, like <code>('user', 42, 'profile')</code>, which saves formatting strings and leaves no separator to get wrong. A tuple key has no prefix to scan, though, so a group of tuple keys is invalidated with tags (option 2) or generation numbers (option 3). The keys <code>memoize</code> builds are tuples too.</p>
 </section>
 <section id="option-1-delete-by-prefix" class="level1">
 <h1>Option 1: delete by prefix</h1>
 <p><code>iterkeys(prefix=...)</code> is an indexed range scan, so finding a user’s keys costs time in proportion to how many there are, not the size of the cache. It fetches keys a page at a time with no lock held in between, so deleting while iterating is safe.</p>
-<div id="c4c90234" class="cell" data-execution_count="1">
+<div id="05d234a3" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> Cache</span>
@@ -785,7 +788,7 @@ episode:512:transcript</code></pre>
 </div>
 <p>This is simple and frees the space right away. It costs one small write per key, so it’s best when a group has tens or hundreds of keys, not hundreds of thousands.</p>
 <p>A prefix matches <code>str</code> keys only. <code>iterkeys(prefix='user:42:')</code> skips a <code>bytes</code> key <code>b'user:42:x'</code> and every tuple key, and a tuple as the prefix raises <code>TypeError</code>:</p>
-<div id="c3049f93" class="cell" data-execution_count="2">
+<div id="195eeebf" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>((<span class="st">'user'</span>, <span class="dv">42</span>, <span class="st">'orders'</span>), [<span class="dv">1</span>, <span class="dv">2</span>], expire<span class="op">=</span><span class="dv">3600</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="st">'user:42:profile'</span>, <span class="st">'...'</span>, expire<span class="op">=</span><span class="dv">3600</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">list</span>(cache.iterkeys(prefix<span class="op">=</span><span class="st">'user:42:'</span>)))</span></code></pre></div>
@@ -797,7 +800,7 @@ episode:512:transcript</code></pre>
 <section id="option-2-tags" class="level1">
 <h1>Option 2: tags</h1>
 <p>A tag groups entries without a naming convention: pass <code>tag=</code> when you store, and <code>evict(tag)</code> removes every entry that has it. Entries for one user can live under unrelated keys, an API response keyed by URL, a rendered fragment keyed by template, and still go together.</p>
-<div id="1f3de0b2" class="cell" data-execution_count="3">
+<div id="49868baa" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="st">'page:/settings'</span>, <span class="st">'&lt;html&gt;...'</span>, expire<span class="op">=</span><span class="dv">3600</span>, tag<span class="op">=</span><span class="st">'user:7'</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>((<span class="st">'api'</span>, <span class="st">'/v1/me'</span>, <span class="dv">7</span>), {<span class="st">'name'</span>: <span class="st">'Sam'</span>}, expire<span class="op">=</span><span class="dv">3600</span>, tag<span class="op">=</span><span class="st">'user:7'</span>)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>cache.<span class="bu">set</span>(<span class="st">'page:/about'</span>, <span class="st">'&lt;html&gt;...'</span>, expire<span class="op">=</span><span class="dv">3600</span>)</span>
@@ -811,12 +814,12 @@ episode:512:transcript</code></pre>
 ['episode:512:page', 'page:/about', 'user:420:profile', 'user:42:profile', ('user', 42, 'orders')]</code></pre>
 </div>
 </div>
-<p><a href="../reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="gdls-link gdls-code">evict</a> works in chunks over an index, like <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, letting other writers in between, and removes only entries stored before it started, so a fresh entry written for the user while it runs survives. A tag is any key type and is compared by exact type, so <code>tag=7</code> and <code>tag='7'</code> are different tags. An overwrite replaces the tag, and one without <code>tag=</code> leaves the entry untagged, so tag every write in the group. <code>memoize(tag=...)</code> tags every result it stores. Like prefix deletes, it frees the space at once, one row per entry.</p>
+<p><code>evict</code> works in chunks over an index, like <code>clear()</code>, letting other writers in between, and removes only entries stored before it started, so a fresh entry written for the user while it runs survives. A tag is any key type and is compared by exact type, so <code>tag=7</code> and <code>tag='7'</code> are different tags. An overwrite replaces the tag, and one without <code>tag=</code> leaves the entry untagged, so tag every write in the group. <code>memoize(tag=...)</code> tags every result it stores. Like prefix deletes, it frees the space at once, one row per entry.</p>
 </section>
 <section id="option-3-generation-numbers" class="level1">
 <h1>Option 3: generation numbers</h1>
 <p>Instead of deleting anything, keep a generation number per group and put it in every key. To invalidate the group, change the generation. Every old key becomes unreachable at once, in a single write, however many keys there were. The old entries are never read again, and they leave the cache when they expire or are evicted.</p>
-<div id="51a3196b" class="cell" data-execution_count="4">
+<div id="83efd2ef" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> generation(user_id: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">int</span>:</span>
@@ -843,20 +846,20 @@ episode:512:transcript</code></pre>
 None</code></pre>
 </div>
 </div>
-<p>Generation numbers cost one extra read per lookup (the generation, which is tiny and hot) and make invalidation free. Give the real entries an <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a>, since nothing deletes them.</p>
+<p>Generation numbers cost one extra read per lookup (the generation, which is tiny and hot) and make invalidation free. Give the real entries an <code>expire</code>, since nothing deletes them.</p>
 <p>The generations are timestamps rather than a counter starting at 0 for a reason. A generation key is written rarely, and the cache evicts the least recently <em>stored</em> entries first, so under size pressure it can be evicted. A counter would then restart at 0 and bring old entries back to life. A new timestamp is always larger than any generation used before, so a lost generation only costs a few cache misses.</p>
 </section>
 <section id="which-to-use" class="level1">
 <h1>Which to use</h1>
 <ul>
 <li><strong>Prefix deletes</strong> when groups are small, the keys are strings, and you want the space back immediately.</li>
-<li><strong>Tags</strong> when a group’s keys don’t share a prefix, are tuples, or come from code (like <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a>) whose keys you don’t choose.</li>
+<li><strong>Tags</strong> when a group’s keys don’t share a prefix, are tuples, or come from code (like <code>memoize</code>) whose keys you don’t choose.</li>
 <li><strong>Generation numbers</strong> when groups are large, or invalidation is frequent, or many workers might invalidate the same group at the same time.</li>
 </ul>
 </section>
 <section id="while-caching-is-switched-off" class="level1">
 <h1>While caching is switched off</h1>
-<p>If you turn caching off with <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, pass the real cache as <code>invalidate=</code>. Prefix deletes and <code>evict(tag)</code> still reach the real cache (<a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys</a>, <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> and <a href="../reference/Cache.evict.html#diskcache_oxide.Cache.evict" class="gdls-link gdls-code">evict</a> are all forwarded), so nothing stale is waiting when caching comes back on. See <a href="../user-guide/null-cache.html">NullCache</a>.</p>
+<p>If you turn caching off with <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, pass the real cache as <code>invalidate=</code>. Prefix deletes and <code>evict(tag)</code> still reach the real cache (<code>iterkeys</code>, <code>delete</code> and <code>evict</code> are all forwarded), so nothing stale is waiting when caching comes back on. See <a href="../user-guide/null-cache.html">NullCache</a>.</p>
 
 
 </section>
@@ -1291,28 +1294,36 @@ None</code></pre>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

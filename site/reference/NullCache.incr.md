@@ -1,10 +1,10 @@
-## NullCache.incr()
-
+# NullCache.incr()
 
 Return `default + delta`, since every count starts again from `default`.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L581-L591)
 
 ``` python
 NullCache.incr(
@@ -16,9 +16,7 @@ NullCache.incr(
 )
 ```
 
-
 ## Raises
-
 
 `KeyError`  
 `default` is None.

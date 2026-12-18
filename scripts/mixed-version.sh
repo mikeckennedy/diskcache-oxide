@@ -2,7 +2,8 @@
 # Runs tests/unit/test_mixed_versions.py: 0.1.2 and this build on one cache directory (0.1.2 refuses
 # format 3; this build opens its own cache in diskcache-oxide-format-3 beside 0.1.2's; and
 # remove_old_formats() with a 0.1.2 worker still running never touches the new cache). Then
-# tests/unit/test_mixed_compressed.py: 0.5.8 on a cache holding this build's compressed values.
+# tests/unit/test_mixed_compressed.py: 0.5.8 on a cache holding this build's compressed values. Then
+# tests/unit/test_mixed_sqlite.py: the last release and this build, with their two SQLites, on one cache at once.
 #
 # Usage: scripts/mixed-version.sh [wheel-or-requirement]
 #   default: the shipped 0.1.2 wheel for this platform and CPython 3.14, from dist/0.1.2/ or dist/.
@@ -54,3 +55,21 @@ uv venv -q --python 3.14 "$previous_dir"
 uv pip install -q --python "$previous_dir/bin/python" "$previous"
 "$previous_dir/bin/python" -c 'import diskcache_oxide; print("previous side:", diskcache_oxide.__version__)'
 DCO_PREVIOUS_PYTHON="$previous_dir/bin/python" venv/bin/pytest -q -p no:cacheprovider tests/unit/test_mixed_compressed.py
+
+# The last release and this build at the same moment, as a rolling deploy runs them: two SQLites on one WAL and
+# -shm (tests/unit/test_mixed_sqlite.py). DCO_ROLLING takes a wheel or a requirement; set the default to the
+# last release. It says so when both sides bundle the same SQLite, since then only the engines differ.
+rolling="${DCO_ROLLING:-diskcache-oxide==0.6.10}"
+echo "rolling side from: $rolling"
+rolling_dir="$PWD/target/mixed-version-rolling"
+rm -rf "$rolling_dir"
+uv venv -q --python 3.14 "$rolling_dir"
+uv pip install -q --python "$rolling_dir/bin/python" "$rolling"
+"$rolling_dir/bin/python" -c 'import diskcache_oxide as d; print("rolling side:", d.__version__, "SQLite", d.sqlite_version())'
+venv/bin/python -c 'import diskcache_oxide as d; print("this build:", d.__version__, "SQLite", d.sqlite_version())'
+sqlite_of() { "$1" -c 'import diskcache_oxide as d; print(d.sqlite_version())'; }
+if [[ "$(sqlite_of "$rolling_dir/bin/python")" == "$(sqlite_of venv/bin/python)" ]]; then
+    echo "NOTE: both sides bundle the same SQLite, so this stage compares the two engines only"
+fi
+DCO_ROLLING_PYTHON="$rolling_dir/bin/python" DCO_ROLLING_SECONDS="${DCO_ROLLING_SECONDS:-60}" \
+    venv/bin/pytest -q -p no:cacheprovider tests/unit/test_mixed_sqlite.py

@@ -6,7 +6,6 @@ what diskcache has no word on: threads sharing a reader, a fork, a retry, and th
 
 import io
 import os
-import resource
 import subprocess
 import sys
 import threading
@@ -16,6 +15,8 @@ from typing import Any
 
 import pytest
 from diskcache_oxide import Cache, FanoutCache, NullCache, Timeout, ValueReader, _core
+
+from tests.platforms import peak_rss
 
 KIB = 1024
 MIB = 1024 * 1024
@@ -267,8 +268,6 @@ def test_a_closed_reader_raises_value_error(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize('change', ['overwrite', 'delete', 'clear', 'evict', 'pop'])
 def test_a_reader_keeps_the_version_it_opened(tmp_path: Path, change: str) -> None:
-    if sys.platform == 'win32' and change != 'overwrite':
-        pytest.skip('covered by the Windows run: a held reader leaves a delete-pending name')
     old = os.urandom(300_000)
     with Cache(tmp_path / 'c') as cache:
         cache.set('k', io.BytesIO(old), read=True, tag='t')
@@ -319,6 +318,8 @@ def test_threads_sharing_a_reader_each_get_their_own_pieces(tmp_path: Path) -> N
     assert set(pieces) == expected
 
 
+# The harness's setproctitle runs a thread on macOS; the library's own threads stop for a fork (test_maintenance.py).
+@pytest.mark.filterwarnings(r'ignore:This process .* is multi-threaded:DeprecationWarning')
 @pytest.mark.skipif(not hasattr(os, 'fork'), reason='needs fork()')
 def test_a_reader_opened_before_a_fork_is_refused_in_the_child(tmp_path: Path) -> None:
     data = os.urandom(2 * THRESHOLD)
@@ -620,7 +621,7 @@ def test_a_stream_needs_memory_that_doesnt_grow_with_the_value_and_a_get_holds_i
         )
         return int(result.stdout.strip())
 
-    assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss > 0
+    assert peak_rss() > 0
     wrote, read, got = growth('set'), growth('read'), growth('get')
     # Measured 1.2 MiB and 2.1 MiB (plan 35); the value is 96 MiB. A bound of a sixth of it leaves room for
     # allocator noise and still fails at once if either side ever holds the whole value.

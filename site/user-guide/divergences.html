@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="Every deliberate difference from python-diskcache 5.6.3, with the reason and the test that records it.">
 
-<title>Divergences from python-diskcache – diskcache-oxide | diskcache-oxide</title>
+<title>Divergences from python-diskcache | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -49,7 +52,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -402,33 +405,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/divergences.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/divergences.html">
+<link rel="alternate" type="text/markdown" href="divergences.md">
 
 
-  <link rel="alternate" type="text/markdown" href="divergences.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/divergences.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Divergences from python-diskcache – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="Every deliberate difference from python-diskcache 5.6.3, with the reason and the test that records it.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/divergences.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Divergences from python-diskcache – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="Every deliberate difference from python-diskcache 5.6.3, with the reason and the test that records it.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Divergences from python-diskcache | diskcache-oxide">
+<meta property="og:description" content="Every deliberate difference from python-diskcache 5.6.3, with the reason and the test that records it.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Divergences from python-diskcache | diskcache-oxide">
+<meta name="twitter:description" content="Every deliberate difference from python-diskcache 5.6.3, with the reason and the test that records it.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -443,7 +447,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -474,15 +478,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="36" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -660,7 +663,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
   <li><a href="#correctness" id="toc-correctness" class="nav-link" data-scroll-target="#correctness">Correctness</a>
   <ul class="collapse">
   <li><a href="#d-008-nan-round-trips" id="toc-d-008-nan-round-trips" class="nav-link" data-scroll-target="#d-008-nan-round-trips">D-008: NaN round-trips</a></li>
-  <li><a href="#d-010-expire-removes-everything-that-has-expired" id="toc-d-010-expire-removes-everything-that-has-expired" class="nav-link" data-scroll-target="#d-010-expire-removes-everything-that-has-expired">D-010: <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> removes everything that has expired</a></li>
+  <li><a href="#d-010-expire-removes-everything-that-has-expired" id="toc-d-010-expire-removes-everything-that-has-expired" class="nav-link" data-scroll-target="#d-010-expire-removes-everything-that-has-expired">D-010: <code>expire()</code> removes everything that has expired</a></li>
   <li><a href="#d-011-clear-keeps-concurrent-writes" id="toc-d-011-clear-keeps-concurrent-writes" class="nav-link" data-scroll-target="#d-011-clear-keeps-concurrent-writes">D-011: <code>clear()</code> keeps concurrent writes</a></li>
   <li><a href="#d-013-and-d-016-large-values-under-pressure" id="toc-d-013-and-d-016-large-values-under-pressure" class="nav-link" data-scroll-target="#d-013-and-d-016-large-values-under-pressure">D-013 and D-016: large values under pressure</a></li>
   <li><a href="#d-014-no-booleans-for-numbers" id="toc-d-014-no-booleans-for-numbers" class="nav-link" data-scroll-target="#d-014-no-booleans-for-numbers">D-014: no booleans for numbers</a></li>
@@ -673,7 +676,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
   <li><a href="#transactions" id="toc-transactions" class="nav-link" data-scroll-target="#transactions">Transactions</a>
   <ul class="collapse">
   <li><a href="#d-029-tx-is-the-cache-and-every-handle-shares-it" id="toc-d-029-tx-is-the-cache-and-every-handle-shares-it" class="nav-link" data-scroll-target="#d-029-tx-is-the-cache-and-every-handle-shares-it">D-029: <code>tx</code> is the cache, and every handle shares it</a></li>
-  <li><a href="#d-030-transactionbusy-and-what-retrytrue-retries" id="toc-d-030-transactionbusy-and-what-retrytrue-retries" class="nav-link" data-scroll-target="#d-030-transactionbusy-and-what-retrytrue-retries">D-030: <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a>, and what <code>retry=True</code> retries</a></li>
+  <li><a href="#d-030-transactionbusy-and-what-retrytrue-retries" id="toc-d-030-transactionbusy-and-what-retrytrue-retries" class="nav-link" data-scroll-target="#d-030-transactionbusy-and-what-retrytrue-retries">D-030: <code>TransactionBusy</code>, and what <code>retry=True</code> retries</a></li>
   <li><a href="#d-031-a-transaction-can-end-on-another-thread" id="toc-d-031-a-transaction-can-end-on-another-thread" class="nav-link" data-scroll-target="#d-031-a-transaction-can-end-on-another-thread">D-031: a transaction can end on another thread</a></li>
   </ul></li>
   <li><a href="#resources" id="toc-resources" class="nav-link" data-scroll-target="#resources">Resources</a>
@@ -758,13 +761,13 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="odd">
 <td>D-005</td>
-<td>Minimum <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a></td>
+<td>Minimum <code>size_limit</code></td>
 <td>None; tiny limits silently empty the cache</td>
 <td>1 MiB, else <code>ValueError</code></td>
 </tr>
 <tr class="even">
 <td>D-006</td>
-<td>Empty-cache <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a></td>
+<td>Empty-cache <code>volume()</code></td>
 <td>Its own value</td>
 <td>A different value</td>
 </tr>
@@ -788,13 +791,13 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="even">
 <td>D-010</td>
-<td><a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a></td>
+<td><code>expire()</code></td>
 <td>Can stop after 100 rows</td>
 <td>Removes every expired entry</td>
 </tr>
 <tr class="odd">
 <td>D-011</td>
-<td><a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a></td>
+<td><code>clear()</code></td>
 <td>Also deletes writes made while it runs</td>
 <td>Removes only what existed when it started</td>
 </tr>
@@ -836,7 +839,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="even">
 <td>D-018</td>
-<td><a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a></td>
+<td><code>close()</code></td>
 <td>Closes only the calling thread’s connection</td>
 <td>Closes every connection</td>
 </tr>
@@ -854,7 +857,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="odd">
 <td>D-021</td>
-<td><a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a></td>
+<td><code>directory</code></td>
 <td>Optional (temp dir)</td>
 <td>Required</td>
 </tr>
@@ -874,17 +877,17 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>D-024</td>
 <td>WAL file size</td>
 <td>Can grow past 1 GiB and stay there</td>
-<td>Trimmed; checkpointed by maintenance, and by <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> on demand</td>
+<td>Trimmed; checkpointed by maintenance, and by <code>checkpoint()</code> on demand</td>
 </tr>
 <tr class="odd">
 <td>D-025</td>
 <td>A key iterator used by two threads at once</td>
 <td><code>ValueError</code> from the generator</td>
-<td><code>ValueError</code>, from a native iterator with no <code>send()</code> or <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a></td>
+<td><code>ValueError</code>, from a native iterator with no <code>send()</code> or <code>close()</code></td>
 </tr>
 <tr class="even">
 <td>D-026</td>
-<td><a href="../reference/Cache.pop.html#diskcache_oxide.Cache.pop" class="gdls-link gdls-code">pop</a> of a value it can’t read</td>
+<td><code>pop</code> of a value it can’t read</td>
 <td>Row is deleted, then the decode fails</td>
 <td>Decodes first, so the row stays unless no build could read it</td>
 </tr>
@@ -892,7 +895,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>D-027</td>
 <td>A call behind a pending fork</td>
 <td>Never waits: there’s no fork barrier</td>
-<td>Waits within its <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a></td>
+<td>Waits within its <code>timeout</code>, then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a></td>
 </tr>
 <tr class="even">
 <td>D-028</td>
@@ -903,7 +906,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <tr class="odd">
 <td>D-029</td>
 <td><code>with cache.transact() as tx:</code></td>
-<td><code>tx</code> is <code>None</code>; a second handle’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> inside waits out the timeout</td>
+<td><code>tx</code> is <code>None</code>; a second handle’s <code>transact()</code> inside waits out the timeout</td>
 <td><code>tx</code> is the cache; every handle on the directory joins the outer transaction</td>
 </tr>
 <tr class="even">
@@ -916,7 +919,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>D-031</td>
 <td>Ending a transaction on another thread</td>
 <td>“May not be shared between threads”</td>
-<td>Allowed, within its <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>; the owner’s exit raises unless it committed</td>
+<td>Allowed, within its <code>timeout</code>; the owner’s exit raises unless it committed</td>
 </tr>
 <tr class="even">
 <td>D-032</td>
@@ -927,24 +930,24 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <tr class="odd">
 <td>D-033</td>
 <td>Which shard a key lives in</td>
-<td>adler32; no <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a></td>
-<td>XXH3-64, frozen in the format; <code>shard_of(key)</code>; <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> merges the shards in sorted order</td>
+<td>adler32; no <code>iterkeys()</code></td>
+<td>XXH3-64, frozen in the format; <code>shard_of(key)</code>; <code>iterkeys()</code> merges the shards in sorted order</td>
 </tr>
 <tr class="even">
 <td>D-034</td>
 <td>A busy shard on a single-key call</td>
-<td>Swallows <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> (10 ms default); <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> swallows any <code>OperationalError</code></td>
+<td>Swallows <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> (10 ms default); <code>get</code> swallows any <code>OperationalError</code></td>
 <td>Raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>; <code>durable=True</code> answers it as a miss and reports it</td>
 </tr>
 <tr class="odd">
 <td>D-035</td>
-<td><a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a>, <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> over the shards</td>
+<td><code>clear()</code>, <code>expire()</code>, <code>cull()</code> over the shards</td>
 <td>Retries each shard forever</td>
-<td>One <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> for the call; raises with <code>failed_shards</code> and <code>removed</code></td>
+<td>One <code>timeout</code> for the call; raises with <code>failed_shards</code> and <code>removed</code></td>
 </tr>
 <tr class="even">
 <td>D-036</td>
-<td><a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a></td>
+<td><code>size_limit</code></td>
 <td>Divided as a float, no minimum; reads shard 0’s share</td>
 <td>Split as integers, 1 MiB per shard minimum; reads back as the total</td>
 </tr>
@@ -963,12 +966,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <tr class="odd">
 <td>D-039</td>
 <td><a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> constructor and features</td>
-<td><code>FanoutCache(path, 4)</code>; <a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="gdls-link gdls-code">cache()</a>, <code>deque()</code> and <code>index()</code> sub-collections, <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a></td>
-<td><a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> is keyword-only; no sub-collections; <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a>, tags, <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> and the rest as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a></td>
+<td><code>FanoutCache(path, 4)</code>; <a href="../reference/diskcache_oxide.DjangoCache.cache.html" class="gdls-link gdls-code">cache()</a>, <code>deque()</code> and <code>index()</code> sub-collections, <code>read()</code></td>
+<td><a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a> is keyword-only; no sub-collections; <code>read()</code>, tags, <code>stats()</code>, <code>check()</code> and the rest as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a></td>
 </tr>
 <tr class="even">
 <td>D-040</td>
-<td><a href="../reference/FanoutCache.transact.html#diskcache_oxide.FanoutCache.transact" class="gdls-link gdls-code">FanoutCache.transact()</a></td>
+<td><a href="../reference/diskcache_oxide.FanoutCache.transact.html" class="gdls-link gdls-code">FanoutCache.transact()</a></td>
 <td>Locks every shard; <code>tx</code> is <code>None</code></td>
 <td><code>transact(*, key)</code> locks one shard and refuses other shards’ keys</td>
 </tr>
@@ -982,7 +985,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>D-042</td>
 <td>Large values’ folders</td>
 <td>Two levels (65,536 folders); a folder goes with its last file</td>
-<td>One level (at most 256); empty ones go at the last close, in <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, and hourly by maintenance</td>
+<td>One level (at most 256); empty ones go at the last close, in <code>clear()</code>, and hourly by maintenance</td>
 </tr>
 <tr class="odd">
 <td>D-043</td>
@@ -1004,7 +1007,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="even">
 <td>D-046</td>
-<td><a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> across key types</td>
+<td><code>iterkeys()</code> across key types</td>
 <td>Numbers, then text, then bytes</td>
 <td><code>str</code> keys, then the other types in a fixed order</td>
 </tr>
@@ -1022,13 +1025,13 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="odd">
 <td>D-049</td>
-<td><a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a></td>
-<td>Persisted and shared; <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> writes while on</td>
-<td>Per process, in memory; <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> never writes</td>
+<td><code>stats()</code></td>
+<td>Persisted and shared; <code>get</code> writes while on</td>
+<td>Per process, in memory; <code>get</code> never writes</td>
 </tr>
 <tr class="even">
 <td>D-050</td>
-<td><a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a></td>
+<td><code>check()</code></td>
 <td>Warns on every empty folder and stray file; fixes a wrong size</td>
 <td>Skips empty folders and files under an hour old; removes a wrong-size entry</td>
 </tr>
@@ -1046,7 +1049,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="odd">
 <td>D-053</td>
-<td><a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> under <code>eviction_policy='none'</code></td>
+<td><code>cull()</code> under <code>eviction_policy='none'</code></td>
 <td>Returns 0 after removing expired entries</td>
 <td>Returns how many it removed</td>
 </tr>
@@ -1058,33 +1061,33 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="odd">
 <td>D-055</td>
-<td><a href="../reference/Cache.peek.html#diskcache_oxide.Cache.peek" class="gdls-link gdls-code">peek()</a>, <a href="../reference/Cache.peekitem.html#diskcache_oxide.Cache.peekitem" class="gdls-link gdls-code">peekitem()</a></td>
+<td><code>peek()</code>, <code>peekitem()</code></td>
 <td>Delete expired heads; hang on a missing value file</td>
-<td>Write only what <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> would; pass over a missing file</td>
+<td>Write only what <code>get</code> would; pass over a missing file</td>
 </tr>
 <tr class="even">
 <td>D-056</td>
-<td><a href="../reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull()</a></td>
+<td><code>pull()</code></td>
 <td>Deletes, then decodes: an unreadable item is lost</td>
 <td>Decodes, then deletes: it stays queued</td>
 </tr>
 <tr class="odd">
 <td>D-057</td>
-<td><a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push()</a> past its range, a bad <code>side</code></td>
+<td><code>push()</code> past its range, a bad <code>side</code></td>
 <td>Leaves the range, then <code>IntegrityError</code>; <code>KeyError</code></td>
 <td><code>OverflowError</code>; <code>ValueError</code></td>
 </tr>
 <tr class="even">
 <td>D-058</td>
 <td>Windows: deleting or overwriting a large value while it’s being read</td>
-<td>Leaks its file, outside <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a></td>
+<td>Leaks its file, outside <code>size_limit</code></td>
 <td>Removes it</td>
 </tr>
 <tr class="odd">
 <td>D-059</td>
 <td>A directory holding another diskcache-oxide format</td>
-<td>(no such thing) <a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a> is the one passed</td>
-<td>Opens <code>diskcache-oxide-format-N</code> inside it; <a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a> says so</td>
+<td>(no such thing) <code>directory</code> is the one passed</td>
+<td>Opens <code>diskcache-oxide-format-N</code> inside it; <code>directory</code> says so</td>
 </tr>
 <tr class="even">
 <td>D-060</td>
@@ -1106,14 +1109,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="odd">
 <td>D-064</td>
-<td><a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> or <a href="../reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="gdls-link gdls-code">decr</a> with an infinity or a NaN</td>
+<td><code>incr</code> or <code>decr</code> with an infinity or a NaN</td>
 <td>Adds it; a NaN result reads back as <code>None</code> and breaks the counter</td>
 <td><code>ValueError</code></td>
 </tr>
 <tr class="even">
 <td>D-065</td>
 <td><code>set(key, value, read=True)</code></td>
-<td>A file object only; an iterable raises; <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read</a> by position</td>
+<td>A file object only; an iterable raises; <code>read</code> by position</td>
 <td>A file object or an iterable of chunks; a <code>str</code> is <code>TypeError</code>; keyword-only</td>
 </tr>
 <tr class="odd">
@@ -1125,8 +1128,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <tr class="even">
 <td>D-067</td>
 <td>When a source is read</td>
-<td>Under the write lock inside <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>; <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> counts from the call</td>
-<td>Outside every lock; refused inside <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>; <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> counts from the commit</td>
+<td>Under the write lock inside <code>transact()</code>; <code>expire</code> counts from the call</td>
+<td>Outside every lock; refused inside <code>transact()</code>; <code>expire</code> counts from the commit</td>
 </tr>
 <tr class="odd">
 <td>D-068</td>
@@ -1136,13 +1139,13 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </tr>
 <tr class="even">
 <td>D-069</td>
-<td>A large <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> on a key that’s there, behind another transaction</td>
+<td>A large <code>add</code> on a key that’s there, behind another transaction</td>
 <td>Waits for the write lock, then <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a></td>
 <td><code>False</code> at once, no file written</td>
 </tr>
 <tr class="odd">
 <td>D-070</td>
-<td>A large value’s old file after <a href="../reference/Cache.delete.html#diskcache_oxide.Cache.delete" class="gdls-link gdls-code">delete</a> or an overwrite</td>
+<td>A large value’s old file after <code>delete</code> or an overwrite</td>
 <td>Removed before the call returns</td>
 <td>Removed a moment later by a thread of the library’s own</td>
 </tr>
@@ -1153,14 +1156,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>Safety</h1>
 <section id="d-001-no-pickle-by-default" class="level2">
 <h2 class="anchored" data-anchor-id="d-001-no-pickle-by-default">D-001: no pickle by default</h2>
-<p>diskcache pickles every value. diskcache-oxide stores <code>str</code> and <code>bytes</code> raw and everything else as msgpack or tagged JSON. A value the format can’t represent exactly raises <code>TypeError</code> at <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a> unless the cache was opened with <code>pickle=True</code>. A cache opened without it never unpickles: reading a pickled value written by a <code>pickle=True</code> peer raises <a href="../reference/UnsafeValueError.html#diskcache_oxide.UnsafeValueError" class="gdls-link gdls-code">UnsafeValueError</a> and leaves the row alone. Unpickling runs code from whatever is in the cache directory, and silently pickling hides values that were never meant to be cached. See <a href="../user-guide/serialization.html">Serialization</a>.</p>
+<p>diskcache pickles every value. diskcache-oxide stores <code>str</code> and <code>bytes</code> raw and everything else as msgpack or tagged JSON. A value the format can’t represent exactly raises <code>TypeError</code> at <code>set()</code> unless the cache was opened with <code>pickle=True</code>. A cache opened without it never unpickles: reading a pickled value written by a <code>pickle=True</code> peer raises <a href="../reference/UnsafeValueError.html#diskcache_oxide.UnsafeValueError" class="gdls-link gdls-code">UnsafeValueError</a> and leaves the row alone. Unpickling runs code from whatever is in the cache directory, and silently pickling hides values that were never meant to be cached. See <a href="../user-guide/serialization.html">Serialization</a>.</p>
 </section>
 <section id="d-015-owner-only-directories" class="level2">
 <h2 class="anchored" data-anchor-id="d-015-owner-only-directories">D-015: owner-only directories</h2>
 <p>A cache directory diskcache-oxide creates, and its value-file subdirectories, are <code>0700</code>. On Windows there are no mode bits: a new directory inherits its parent’s access control list. Existing directories are never changed. Anyone who can write to a cache directory can poison the cache, and its contents (keys with IP addresses in them, for example) can be private.</p>
 </section>
 <section id="d-021-directory-is-required" class="level2">
-<h2 class="anchored" data-anchor-id="d-021-directory-is-required">D-021: <a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a> is required</h2>
+<h2 class="anchored" data-anchor-id="d-021-directory-is-required">D-021: <code>directory</code> is required</h2>
 <p>diskcache creates a temporary directory if you don’t give one. A cache directory is shared state and a security boundary, and an implicit temp directory is almost never what a multi-process app wants.</p>
 </section>
 </section>
@@ -1171,12 +1174,12 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p>In diskcache, <code>set('k', float('nan'))</code> succeeds but <code>get('k')</code> returns <code>None</code>, ignoring any default. In diskcache-oxide it’s a float like any other.</p>
 </section>
 <section id="d-010-expire-removes-everything-that-has-expired" class="level2">
-<h2 class="anchored" data-anchor-id="d-010-expire-removes-everything-that-has-expired">D-010: <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> removes everything that has expired</h2>
-<p>diskcache’s <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> works in chunks of 100, and when expired entries share one expiry time it stops after the first chunk. With 250 such entries, one call removes 100. diskcache-oxide removes all of them, still in chunks so writers can get in between.</p>
+<h2 class="anchored" data-anchor-id="d-010-expire-removes-everything-that-has-expired">D-010: <code>expire()</code> removes everything that has expired</h2>
+<p>diskcache’s <code>expire()</code> works in chunks of 100, and when expired entries share one expiry time it stops after the first chunk. With 250 such entries, one call removes 100. diskcache-oxide removes all of them, still in chunks so writers can get in between.</p>
 </section>
 <section id="d-011-clear-keeps-concurrent-writes" class="level2">
-<h2 class="anchored" data-anchor-id="d-011-clear-keeps-concurrent-writes">D-011: <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> keeps concurrent writes</h2>
-<p>diskcache’s <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> keeps deleting until the cache is empty, including entries written while it runs. In a reproduction with 50,000 entries and a concurrent writer, it deleted 76,000 writes that had already succeeded, and its running time grew with the write rate. diskcache-oxide’s <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> removes only entries that existed when it started, and always finishes. <code>evict(tag)</code> is bounded the same way.</p>
+<h2 class="anchored" data-anchor-id="d-011-clear-keeps-concurrent-writes">D-011: <code>clear()</code> keeps concurrent writes</h2>
+<p>diskcache’s <code>clear()</code> keeps deleting until the cache is empty, including entries written while it runs. In a reproduction with 50,000 entries and a concurrent writer, it deleted 76,000 writes that had already succeeded, and its running time grew with the write rate. diskcache-oxide’s <code>clear()</code> removes only entries that existed when it started, and always finishes. <code>evict(tag)</code> is bounded the same way.</p>
 </section>
 <section id="d-013-and-d-016-large-values-under-pressure" class="level2">
 <h2 class="anchored" data-anchor-id="d-013-and-d-016-large-values-under-pressure">D-013 and D-016: large values under pressure</h2>
@@ -1203,22 +1206,22 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>Transactions</h1>
 <section id="d-029-tx-is-the-cache-and-every-handle-shares-it" class="level2">
 <h2 class="anchored" data-anchor-id="d-029-tx-is-the-cache-and-every-handle-shares-it">D-029: <code>tx</code> is the cache, and every handle shares it</h2>
-<p>diskcache’s <code>with cache.transact() as tx:</code> binds <code>tx</code> to <code>None</code>, and a second <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> on the same directory has its own connection, so its <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> inside the first one’s block waits for the write lock until it times out. In diskcache-oxide <code>tx</code> is the cache itself, and on the thread that entered the block every call on that directory runs in the transaction, through any handle: a <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> on a second handle joins the outer one instead of waiting. Other threads’ calls never join it. See <a href="../user-guide/transactions.html">Transactions</a>.</p>
+<p>diskcache’s <code>with cache.transact() as tx:</code> binds <code>tx</code> to <code>None</code>, and a second <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> on the same directory has its own connection, so its <code>transact()</code> inside the first one’s block waits for the write lock until it times out. In diskcache-oxide <code>tx</code> is the cache itself, and on the thread that entered the block every call on that directory runs in the transaction, through any handle: a <code>transact()</code> on a second handle joins the outer one instead of waiting. Other threads’ calls never join it. See <a href="../user-guide/transactions.html">Transactions</a>.</p>
 </section>
 <section id="d-030-transactionbusy-and-what-retrytrue-retries" class="level2">
-<h2 class="anchored" data-anchor-id="d-030-transactionbusy-and-what-retrytrue-retries">D-030: <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a>, and what <code>retry=True</code> retries</h2>
-<p>Inside one cache’s transaction, diskcache’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> on a second cache waits for its write lock until it times out, and <code>retry=True</code> loops on any <code>sqlite3.OperationalError</code>. When another thread holds that lock, diskcache-oxide raises <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a>, a <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> subclass, at once: that thread could be waiting for a lock this one holds, and no timeout setting fixes that. <code>retry=True</code> retries a plain <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> and never <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a>, and checks for <code>Ctrl-C</code> between attempts.</p>
+<h2 class="anchored" data-anchor-id="d-030-transactionbusy-and-what-retrytrue-retries">D-030: <code>TransactionBusy</code>, and what <code>retry=True</code> retries</h2>
+<p>Inside one cache’s transaction, diskcache’s <code>transact()</code> on a second cache waits for its write lock until it times out, and <code>retry=True</code> loops on any <code>sqlite3.OperationalError</code>. When another thread holds that lock, diskcache-oxide raises <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a>, a <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> subclass, at once: that thread could be waiting for a lock this one holds, and no timeout setting fixes that. <code>retry=True</code> retries a plain <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> and never <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a>, and checks for <code>Ctrl-C</code> between attempts.</p>
 </section>
 <section id="d-031-a-transaction-can-end-on-another-thread" class="level2">
 <h2 class="anchored" data-anchor-id="d-031-a-transaction-can-end-on-another-thread">D-031: a transaction can end on another thread</h2>
-<p>diskcache says a transaction “may not be shared between threads”. In diskcache-oxide any thread may commit or roll back the owner’s transaction through its <a href="../reference/Cache.__exit__.html#diskcache_oxide.Cache.__exit__" class="gdls-link gdls-code">__exit__</a>, within the transaction’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>. A commit that can’t run in time raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> and rolls back, and the owner’s own exit afterwards raises <a href="../reference/TransactionAborted.html#diskcache_oxide.TransactionAborted" class="gdls-link gdls-code">TransactionAborted</a> (a <code>RuntimeError</code>) unless the transaction committed, so a <code>with</code> block never exits cleanly when its writes are gone. An owner’s exit during another thread’s commit waits for the outcome.</p>
+<p>diskcache says a transaction “may not be shared between threads”. In diskcache-oxide any thread may commit or roll back the owner’s transaction through its <code>__exit__</code>, within the transaction’s <code>timeout</code>. A commit that can’t run in time raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> and rolls back, and the owner’s own exit afterwards raises <a href="../reference/TransactionAborted.html#diskcache_oxide.TransactionAborted" class="gdls-link gdls-code">TransactionAborted</a> (a <code>RuntimeError</code>) unless the transaction committed, so a <code>with</code> block never exits cleanly when its writes are gone. An owner’s exit during another thread’s commit waits for the outcome.</p>
 </section>
 </section>
 <section id="resources" class="level1">
 <h1>Resources</h1>
 <section id="d-017-and-d-018-bounded-connections" class="level2">
 <h2 class="anchored" data-anchor-id="d-017-and-d-018-bounded-connections">D-017 and D-018: bounded connections</h2>
-<p>diskcache opens a connection for every thread that uses a cache, so 64 threads hold 131 files open in the cache directory, and <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> closes only the calling thread’s connection. diskcache-oxide uses a pool per database file, at most <code>max_connections</code> (default 8), and the last <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> closes every connection, so the directory is safe to move or delete afterwards.</p>
+<p>diskcache opens a connection for every thread that uses a cache, so 64 threads hold 131 files open in the cache directory, and <code>close()</code> closes only the calling thread’s connection. diskcache-oxide uses a pool per database file, at most <code>max_connections</code> (default 8), and the last <code>close()</code> closes every connection, so the directory is safe to move or delete afterwards.</p>
 </section>
 <section id="d-019-opening-doesnt-write" class="level2">
 <h2 class="anchored" data-anchor-id="d-019-opening-doesnt-write">D-019: opening doesn’t write</h2>
@@ -1230,7 +1233,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="d-024-a-wal-that-shrinks" class="level2">
 <h2 class="anchored" data-anchor-id="d-024-a-wal-that-shrinks">D-024: a WAL that shrinks</h2>
-<p>With readers in other processes, a burst of writes makes SQLite’s write-ahead log grow to fit the burst and stay that size: hundreds of MiB to over 1 GiB beside a database of a few MiB. diskcache-oxide trims the log whenever it resets (<code>wal_size_limit</code>), offers <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> to empty it on demand, checkpoints a large log at <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a>, and can checkpoint automatically with <code>wal_checkpoint='auto'</code>, which tries a few times in a row so that a reader in flight in another process doesn’t defeat it. Background maintenance (D-061) also checkpoints a log grown past half of <code>wal_size_limit</code>, in <code>manual</code> mode too. Its checkpoint never waits for readers: with busy readers in other processes it copies what it can each interval but doesn’t keep the log bounded, so <code>auto</code> or an explicit <a href="../reference/Cache.checkpoint.html#diskcache_oxide.Cache.checkpoint" class="gdls-link gdls-code">checkpoint()</a> is still the answer there. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</p>
+<p>With readers in other processes, a burst of writes makes SQLite’s write-ahead log grow to fit the burst and stay that size: hundreds of MiB to over 1 GiB beside a database of a few MiB. diskcache-oxide trims the log whenever it resets (<code>wal_size_limit</code>), offers <code>checkpoint()</code> to empty it on demand, checkpoints a large log at <code>close()</code>, and can checkpoint automatically with <code>wal_checkpoint='auto'</code>, which tries a few times in a row so that a reader in flight in another process doesn’t defeat it. Background maintenance (D-061) also checkpoints a log grown past half of <code>wal_size_limit</code>, in <code>manual</code> mode too. Its checkpoint never waits for readers: with busy readers in other processes it copies what it can each interval but doesn’t keep the log bounded, so <code>auto</code> or an explicit <code>checkpoint()</code> is still the answer there. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</p>
 </section>
 </section>
 <section id="api-differences" class="level1">
@@ -1239,40 +1242,40 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>D-002:</strong> the database file is <code>diskcache-oxide.sqlite</code>, so the two libraries never misread each other’s files.</li>
 <li><strong>D-003:</strong> the clock is read natively; pass <code>clock=</code> to control it in tests.</li>
 <li><strong>D-004:</strong> keys are <code>str</code>, <code>bytes</code>, <code>int</code> (64-bit), <code>float</code>, <code>bool</code>, <code>None</code>, or tuples of those, nested up to 32 deep. Only those exact types: a subclass (<code>IntEnum</code>, <code>StrEnum</code>, a <code>namedtuple</code>), a <code>list</code>, a <code>frozenset</code> or an int past 64 bits raises <code>TypeError</code>, and a NaN raises <code>ValueError</code>. Keys are never pickled.</li>
-<li><strong>D-005:</strong> <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> must be at least 1 MiB. In diskcache, a limit below the empty database’s size silently evicts every value, including the one just stored.</li>
-<li><strong>D-006:</strong> an empty cache’s <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> differs, so a <a href="../reference/Cache.size_limit.html#diskcache_oxide.Cache.size_limit" class="gdls-link gdls-code">size_limit</a> leaves slightly different room.</li>
+<li><strong>D-005:</strong> <code>size_limit</code> must be at least 1 MiB. In diskcache, a limit below the empty database’s size silently evicts every value, including the one just stored.</li>
+<li><strong>D-006:</strong> an empty cache’s <code>volume()</code> differs, so a <code>size_limit</code> leaves slightly different room.</li>
 <li><strong>D-007:</strong> <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> subclasses <code>TimeoutError</code>, so <code>except TimeoutError</code> catches it too.</li>
 <li><strong>D-009:</strong> <code>bool(Cache)</code> is always True and <code>bool(NullCache)</code> is False, so <code>if cache:</code> means “caching is on”.</li>
-<li><strong>D-022:</strong> there’s no <code>disk=</code> and there won’t be: a Python <code>Disk</code> class would put Python code on every read and write; <code>serializer=</code> and <a href="../reference/register_type.html#diskcache_oxide.register_type" class="gdls-link gdls-code">register_type()</a> cover what it was for. <code>eviction_policy=</code> is <code>'least-recently-stored'</code> (the default) or <code>'none'</code>, stored in the cache and read inside every write, so a change made by one process applies to every other at its next write. Least-recently-used and least-frequently-used raise <code>ValueError</code>, because they make every <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> a write (see the <a href="../user-guide/roadmap.html">roadmap</a>). Tags are always indexed, so there’s no <code>tag_index</code> setting.</li>
+<li><strong>D-022:</strong> there’s no <code>disk=</code> and there won’t be: a Python <code>Disk</code> class would put Python code on every read and write; <code>serializer=</code> and <a href="../reference/register_type.html#diskcache_oxide.register_type" class="gdls-link gdls-code">register_type()</a> cover what it was for. <code>eviction_policy=</code> is <code>'least-recently-stored'</code> (the default) or <code>'none'</code>, stored in the cache and read inside every write, so a change made by one process applies to every other at its next write. Least-recently-used and least-frequently-used raise <code>ValueError</code>, because they make every <code>get</code> a write (see the <a href="../user-guide/roadmap.html">roadmap</a>). Tags are always indexed, so there’s no <code>tag_index</code> setting.</li>
 <li><strong>D-041:</strong> a type the codec doesn’t know is registered per type with <code>register_type(cls, name=..., encode=..., decode=...)</code> (a dataclass needs only a name), process-wide or per cache with <code>types=</code>. It’s stored as a tagged value and read back only where the name is registered, so nothing is imported by name; a registered type is never pickled; a <code>decode</code> error about the row is a <a href="../reference/CorruptValueError.html#diskcache_oxide.CorruptValueError" class="gdls-link gdls-code">CorruptValueError</a> with yours as <code>__cause__</code>. See <a href="../user-guide/serialization.html#your-own-types">Your own types</a>.</li>
 <li><strong>D-028:</strong> <code>Cache(..., durable=True)</code> has no counterpart in diskcache. It answers an outage on a single-key call as a miss or <code>False</code>, and it can drop writes. Beginning a transaction, and anything inside one, still raises. See <a href="../user-guide/getting-started.html#a-cache-that-cant-take-a-request-down">A cache that can’t take a request down</a>.</li>
-<li><strong>D-042:</strong> a large value’s file sits one folder deep, in at most 256 folders. A delete removes only the file; the last close in a process removes folders left empty and untouched for 30 seconds, <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a> removes the ones it emptied, and background maintenance (D-061) runs the same sweep hourly, on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s shards too (their close skips it). Before this, empty folders were never removed and a long-lived cache could hold 65,536 of them, about 257 MiB on ext4. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</li>
+<li><strong>D-042:</strong> a large value’s file sits one folder deep, in at most 256 folders. A delete removes only the file; the last close in a process removes folders left empty and untouched for 30 seconds, <code>clear()</code> removes the ones it emptied, and background maintenance (D-061) runs the same sweep hourly, on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s shards too (their close skips it). Before this, empty folders were never removed and a long-lived cache could hold 65,536 of them, about 257 MiB on ext4. See <a href="../user-guide/storage-and-wal.html">Storage and WAL</a>.</li>
 <li><strong>D-043:</strong> if a cache’s folder is deleted while a process has it open, that process’s next large write raises <code>OSError</code> instead of re-creating the folder. Delete a cache’s folder only with every process stopped.</li>
 <li><strong>D-044:</strong> keys are compared by exact type: <code>1</code>, <code>1.0</code> and <code>True</code> are three keys, as are <code>0</code> and <code>False</code>, while <code>0.0</code> and <code>-0.0</code> are one. diskcache compares through SQLite, so <code>1</code> and <code>1.0</code> are one key there.</li>
 <li><strong>D-045:</strong> <code>memoize(typed=True)</code> adds each argument type’s name (<code>'builtins.int'</code>) to the key, where diskcache adds the class itself, which can’t be a key without pickle.</li>
-<li><strong>D-046:</strong> <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> gives every <code>str</code> key first, in code-point order, then <code>None</code>, <code>False</code>, <code>True</code>, ints, floats, bytes and tuples, each in value order; <code>prefix=</code> walks <code>str</code> keys only. It’s the order of the stored bytes, so it’s an index scan and the same across a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s shards.</li>
-<li><strong>D-047:</strong> <code>retry=</code> is keyword-only and a strict <code>bool</code>, and retries only <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. Dict syntax never retries: <code>cache[k]</code> raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> after <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, where diskcache’s waits forever.</li>
+<li><strong>D-046:</strong> <code>iterkeys()</code> gives every <code>str</code> key first, in code-point order, then <code>None</code>, <code>False</code>, <code>True</code>, ints, floats, bytes and tuples, each in value order; <code>prefix=</code> walks <code>str</code> keys only. It’s the order of the stored bytes, so it’s an index scan and the same across a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s shards.</li>
+<li><strong>D-047:</strong> <code>retry=</code> is keyword-only and a strict <code>bool</code>, and retries only <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. Dict syntax never retries: <code>cache[k]</code> raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> after <code>timeout</code>, where diskcache’s waits forever.</li>
 <li><strong>D-048:</strong> a memoized function’s arguments must be key types, checked before the function runs; leave out one that can’t be (a connection, a client) with <code>ignore=</code>.</li>
-<li><strong>D-049:</strong> <a href="../reference/Cache.stats.html#diskcache_oxide.Cache.stats" class="gdls-link gdls-code">stats()</a> counts hits and misses per process, in memory, so a <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> never writes. Every handle on a directory in one process shares the counts; other processes’ aren’t included, and a restart or a forked child starts at zero.</li>
-<li><strong>D-050:</strong> <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> doesn’t report empty value folders (normal on an open cache) and leaves files under an hour old alone, since a writer may own them. A value file of the wrong size was cut short by a crash, so <code>fix=True</code> removes its entry rather than correct the size and serve the short bytes.</li>
+<li><strong>D-049:</strong> <code>stats()</code> counts hits and misses per process, in memory, so a <code>get</code> never writes. Every handle on a directory in one process shares the counts; other processes’ aren’t included, and a restart or a forked child starts at zero.</li>
+<li><strong>D-050:</strong> <code>check()</code> doesn’t report empty value folders (normal on an open cache) and leaves files under an hour old alone, since a writer may own them. A value file of the wrong size was cut short by a crash, so <code>fix=True</code> removes its entry rather than correct the size and serve the short bytes.</li>
 <li><strong>D-051:</strong> the coordination recipes refuse a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> or <code>durable=True</code> cache, refuse to wait inside their own cache’s transaction, give <a href="../reference/RLock.html#diskcache_oxide.RLock" class="gdls-link gdls-code">RLock</a> a per-process owner nonce, and fix <a href="../reference/throttle.html#diskcache_oxide.throttle" class="gdls-link gdls-code">throttle</a>’s two bugs (upstream bugs 13 and 14). See <a href="../user-guide/coordination.html">Coordination</a>.</li>
-<li><strong>D-052:</strong> tags are compared by exact type, as keys are: <code>1</code>, <code>1.0</code> and <code>True</code> are three tags, and a tuple can be one. diskcache compares them through SQLite, so its <code>evict(1)</code> removes all three and a <code>True</code> tag reads back as <code>1</code>. <code>tag=</code> is keyword-only on <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> and <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a>.</li>
-<li><strong>D-053:</strong> under <code>eviction_policy='none'</code>, <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> returns how many expired entries it removed; diskcache’s returns 0 (upstream bug 15).</li>
-<li><strong>D-054 to D-057:</strong> the queue calls. A queue’s items are only keys of its exact shape, so floats, ordinary keys that share the prefix and nested queues never mix in (upstream bugs 17 and 18); <a href="../reference/Cache.peek.html#diskcache_oxide.Cache.peek" class="gdls-link gdls-code">peek()</a> and <a href="../reference/Cache.peekitem.html#diskcache_oxide.Cache.peekitem" class="gdls-link gdls-code">peekitem()</a> write only what <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> would and never hang on a missing value file (bug 16); <a href="../reference/Cache.pull.html#diskcache_oxide.Cache.pull" class="gdls-link gdls-code">pull()</a> decodes before it deletes, on every path, so an item this process can’t read stays queued; and <a href="../reference/Cache.push.html#diskcache_oxide.Cache.push" class="gdls-link gdls-code">push()</a> raises <code>OverflowError</code> rather than leave its range or overwrite a key. See <a href="../recipes/work-queues.html">Work queues</a>.</li>
+<li><strong>D-052:</strong> tags are compared by exact type, as keys are: <code>1</code>, <code>1.0</code> and <code>True</code> are three tags, and a tuple can be one. diskcache compares them through SQLite, so its <code>evict(1)</code> removes all three and a <code>True</code> tag reads back as <code>1</code>. <code>tag=</code> is keyword-only on <code>set</code> and <code>add</code>.</li>
+<li><strong>D-053:</strong> under <code>eviction_policy='none'</code>, <code>cull()</code> returns how many expired entries it removed; diskcache’s returns 0 (upstream bug 15).</li>
+<li><strong>D-054 to D-057:</strong> the queue calls. A queue’s items are only keys of its exact shape, so floats, ordinary keys that share the prefix and nested queues never mix in (upstream bugs 17 and 18); <code>peek()</code> and <code>peekitem()</code> write only what <code>get</code> would and never hang on a missing value file (bug 16); <code>pull()</code> decodes before it deletes, on every path, so an item this process can’t read stays queued; and <code>push()</code> raises <code>OverflowError</code> rather than leave its range or overwrite a key. See <a href="../recipes/work-queues.html">Work queues</a>.</li>
 <li><strong>D-058:</strong> on Windows, diskcache can’t delete a value file while any reader has it open (Python’s <code>open()</code> doesn’t share delete) and ignores the failure, so the file stays with nothing pointing at it (upstream bug 19); one test left 154 files for 6 entries. diskcache-oxide’s readers allow the delete, so nothing leaks.</li>
-<li><strong>D-059:</strong> when a cache directory holds a cache in another diskcache-oxide format (after an upgrade or a rollback), the cache opens in the subdirectory <code>diskcache-oxide-format-N</code> with a warning, and every later open uses it; <a href="../reference/Cache.directory.html#diskcache_oxide.Cache.directory" class="gdls-link gdls-code">directory</a> reports where the cache really is. <a href="../reference/Cache.remove_old_formats.html#diskcache_oxide.Cache.remove_old_formats" class="gdls-link gdls-code">remove_old_formats()</a> cleans up older formats once the old workers are gone. See <a href="../recipes/upgrading.html">Upgrading across a format change</a>.</li>
-<li><strong>D-060:</strong> an expired entry leaves <code>len()</code>, <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a>, <code>iter()</code> and <code>reversed()</code> the moment it expires, as it already left <a href="../reference/Cache.get.html#diskcache_oxide.Cache.get" class="gdls-link gdls-code">get</a> and <code>in</code>. diskcache keeps counting and listing it until a <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a>, <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> removes its row. Nothing is written by the check: the row and its space, in <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a>, stay until a <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set()</a>, <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> removes them, or background maintenance does (D-061).</li>
-<li><strong>D-061:</strong> one thread per process removes expired entries, trims a cache left over its size limit, checkpoints a grown write-ahead log and clears stray temporary files, every <code>maintenance_interval</code> (default 5 minutes, 0 for off), with the caches and the processes taking turns. It never waits for a lock and holds the write lock only for short chunks, so a request in the same process waits at most one chunk (about 130 µs for 100 small rows); a writer in another process can wait for a few chunks, never past the turn’s 50 ms. So an explicit <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire()</a> or <a href="../reference/Cache.cull.html#diskcache_oxide.Cache.cull" class="gdls-link gdls-code">cull()</a> can return less than diskcache’s would, <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> changes between calls, and a cache held open for an hour is written once to coordinate, even with nothing to do. See <a href="../user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a>.</li>
-<li><strong>D-062:</strong> the Django backend is diskcache-oxide’s own, not a port of <code>diskcache.DjangoCache</code>: <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code> with <code>OPTIONS</code> in <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>’s keyword names, a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> unless <code>OPTIONS['shards']</code>, a 1.0 s lock wait and errors that raise unless <a href="../reference/Cache.durable.html#diskcache_oxide.Cache.durable" class="gdls-link gdls-code">durable</a> (diskcache’s is always a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, 8 shards by default, and its writes retry a 10 ms wait silently, for as long as the lock is held), <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> a no-op, <code>MAX_ENTRIES</code> refused rather than ignored, <code>pickle=True</code> by default (Django caches responses and model instances), and <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> the engine’s atomic one, so a <code>bool</code>, <code>Decimal</code>, <code>IntEnum</code> or an int past 64 bits raises <code>TypeError</code> where Django’s locmem backend adds it. No <code>read=</code>, <code>deque()</code>, <code>index()</code>, <code>cache(name)</code>, <a href="../reference/Cache.memoize.html#diskcache_oxide.Cache.memoize" class="gdls-link gdls-code">memoize</a> or tag-index calls. See <a href="../user-guide/django.html">Django cache backend</a>.</li>
-<li><strong>D-063:</strong> an int past Python’s int-to-str digit limit (4,300 digits by default, <code>sys.get_int_max_str_digits()</code>), top-level or nested, raises <code>ValueError</code> at <a href="../reference/Cache.set.html#diskcache_oxide.Cache.set" class="gdls-link gdls-code">set</a> even with <code>pickle=True</code>, where diskcache pickles it. Big ints are stored as decimal text, and only a type the format can’t hold or a lone surrogate inside a value falls back to pickle. Raising the interpreter’s limit lifts it.</li>
-<li><strong>D-064:</strong> <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> and <a href="../reference/Cache.decr.html#diskcache_oxide.Cache.decr" class="gdls-link gdls-code">decr</a> raise <code>ValueError</code> for a <code>delta</code> or <code>default</code> that is an infinity or a NaN. diskcache adds it, and a counter that reaches NaN that way is stored as NULL: it reads back as <code>None</code>, and the next <a href="../reference/Cache.incr.html#diskcache_oxide.Cache.incr" class="gdls-link gdls-code">incr</a> raises <code>TypeError</code>. A counter that overflows still becomes an infinity, and stays readable.</li>
-<li><strong>D-065:</strong> <code>read=True</code> means “this value is a source”: a binary file object, or an iterable of bytes-like chunks, which diskcache refuses. <code>bytes</code> is still stored as itself. A <code>str</code>, or a source that yields one (a file opened in text mode), raises <code>TypeError</code> with nothing stored, where diskcache fails part way through the write. <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read</a> is keyword-only. See <a href="../user-guide/large-values.html">Large values</a>.</li>
-<li><strong>D-066:</strong> <a href="../reference/Cache.read.html#diskcache_oxide.Cache.read" class="gdls-link gdls-code">read()</a> and <code>get(key, read=True)</code> return a <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> for every <code>bytes</code> value, wherever it’s stored, and raise <code>TypeError</code> for any other type. diskcache returns a file handle only when the value happens to live in a file and the value itself otherwise (<a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/upstream/README.md">bug 20</a>), so the caller can’t know what it will get. A <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> is a stream, not a file: no <code>name</code>, no <code>fileno()</code>, and iterating it yields 1 MiB chunks. It keeps the version it opened, and is the one thing that holds a file open after <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a>.</li>
-<li><strong>D-067:</strong> a source is read with nothing held, then committed in one step. So <a href="../reference/Cache.expire.html#diskcache_oxide.Cache.expire" class="gdls-link gdls-code">expire</a> counts from the commit, a slow source holds up nobody, a <code>retry=True</code> call reads its source once, and <code>read=True</code> inside this thread’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> raises <code>RuntimeError</code>: diskcache reads the source there with the write lock held for as long as it takes.</li>
-<li><strong>D-068:</strong> a value stored from a source is compressed with zstd in its file, at the cache’s <a href="../reference/Cache.compress.html#diskcache_oxide.Cache.compress" class="gdls-link gdls-code">compress</a> level (3 by default), unless its first MiB doesn’t shrink by a fifth. Values passed whole compress only with <code>compress_all=True</code> or <code>compress=</code> on the call. Every read returns what was stored; a reader over a compressed value reads forwards only, and <a href="../reference/Cache.volume.html#diskcache_oxide.Cache.volume" class="gdls-link gdls-code">volume()</a> counts bytes on disk. Releases before 0.6.10 raise <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> on a compressed value and leave it alone.</li>
-<li><strong>D-069:</strong> an <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> whose value is 64 KiB or more first checks, without waiting, whether the key is there. If it is, the <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> returns <code>False</code> at once and writes nothing, even while another thread or process holds a write transaction, where diskcache waits for the lock and raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. A smaller or streamed <a href="../reference/Cache.add.html#diskcache_oxide.Cache.add" class="gdls-link gdls-code">add</a> still waits.</li>
-<li><strong>D-070:</strong> the file of a large value that was deleted or replaced is removed by a thread of the library’s own just after the call returns, so the call never waits on the filesystem. The value is gone at once; only a directory listing can see the file for a moment. <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a>, <a href="../reference/Cache.clear.html#diskcache_oxide.Cache.clear" class="gdls-link gdls-code">clear()</a>, <a href="../reference/Cache.check.html#diskcache_oxide.Cache.check" class="gdls-link gdls-code">check()</a> and interpreter exit wait for queued removals.</li>
-<li><strong>D-025:</strong> <code>iter(cache)</code> and <a href="../reference/Cache.iterkeys.html#diskcache_oxide.Cache.iterkeys" class="gdls-link gdls-code">iterkeys()</a> return a native iterator, not a generator. Two threads calling <code>next()</code> on the same one at once get <code>ValueError</code> at once, as with a shared generator.</li>
+<li><strong>D-059:</strong> when a cache directory holds a cache in another diskcache-oxide format (after an upgrade or a rollback), the cache opens in the subdirectory <code>diskcache-oxide-format-N</code> with a warning, and every later open uses it; <code>directory</code> reports where the cache really is. <code>remove_old_formats()</code> cleans up older formats once the old workers are gone. See <a href="../recipes/upgrading.html">Upgrading across a format change</a>.</li>
+<li><strong>D-060:</strong> an expired entry leaves <code>len()</code>, <code>iterkeys()</code>, <code>iter()</code> and <code>reversed()</code> the moment it expires, as it already left <code>get</code> and <code>in</code>. diskcache keeps counting and listing it until a <code>set()</code>, <code>expire()</code> or <code>cull()</code> removes its row. Nothing is written by the check: the row and its space, in <code>volume()</code>, stay until a <code>set()</code>, <code>expire()</code> or <code>cull()</code> removes them, or background maintenance does (D-061).</li>
+<li><strong>D-061:</strong> one thread per process removes expired entries, trims a cache left over its size limit, checkpoints a grown write-ahead log and clears stray temporary files, every <code>maintenance_interval</code> (default 5 minutes, 0 for off), with the caches and the processes taking turns. It never waits for a lock and holds the write lock only for short chunks, so a request in the same process waits at most one chunk (about 130 µs for 100 small rows); a writer in another process can wait for a few chunks, never past the turn’s 50 ms. So an explicit <code>expire()</code> or <code>cull()</code> can return less than diskcache’s would, <code>volume()</code> changes between calls, and a cache held open for an hour is written once to coordinate, even with nothing to do. See <a href="../user-guide/storage-and-wal.html#background-maintenance">Background maintenance</a>.</li>
+<li><strong>D-062:</strong> the Django backend is diskcache-oxide’s own, not a port of <code>diskcache.DjangoCache</code>: <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code> with <code>OPTIONS</code> in <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>’s keyword names, a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> unless <code>OPTIONS['shards']</code>, a 1.0 s lock wait and errors that raise unless <code>durable</code> (diskcache’s is always a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, 8 shards by default, and its writes retry a 10 ms wait silently, for as long as the lock is held), <code>close()</code> a no-op, <code>MAX_ENTRIES</code> refused rather than ignored, <code>pickle=True</code> by default (Django caches responses and model instances), and <code>incr</code> the engine’s atomic one, so a <code>bool</code>, <code>Decimal</code>, <code>IntEnum</code> or an int past 64 bits raises <code>TypeError</code> where Django’s locmem backend adds it. No <code>read=</code>, <code>deque()</code>, <code>index()</code>, <code>cache(name)</code>, <code>memoize</code> or tag-index calls. See <a href="../user-guide/django.html">Django cache backend</a>.</li>
+<li><strong>D-063:</strong> an int past Python’s int-to-str digit limit (4,300 digits by default, <code>sys.get_int_max_str_digits()</code>), top-level or nested, raises <code>ValueError</code> at <code>set</code> even with <code>pickle=True</code>, where diskcache pickles it. Big ints are stored as decimal text, and only a type the format can’t hold or a lone surrogate inside a value falls back to pickle. Raising the interpreter’s limit lifts it.</li>
+<li><strong>D-064:</strong> <code>incr</code> and <code>decr</code> raise <code>ValueError</code> for a <code>delta</code> or <code>default</code> that is an infinity or a NaN. diskcache adds it, and a counter that reaches NaN that way is stored as NULL: it reads back as <code>None</code>, and the next <code>incr</code> raises <code>TypeError</code>. A counter that overflows still becomes an infinity, and stays readable.</li>
+<li><strong>D-065:</strong> <code>read=True</code> means “this value is a source”: a binary file object, or an iterable of bytes-like chunks, which diskcache refuses. <code>bytes</code> is still stored as itself. A <code>str</code>, or a source that yields one (a file opened in text mode), raises <code>TypeError</code> with nothing stored, where diskcache fails part way through the write. <code>read</code> is keyword-only. See <a href="../user-guide/large-values.html">Large values</a>.</li>
+<li><strong>D-066:</strong> <code>read()</code> and <code>get(key, read=True)</code> return a <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> for every <code>bytes</code> value, wherever it’s stored, and raise <code>TypeError</code> for any other type. diskcache returns a file handle only when the value happens to live in a file and the value itself otherwise (<a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/upstream/README.md">bug 20</a>), so the caller can’t know what it will get. A <a href="../reference/ValueReader.html#diskcache_oxide.ValueReader" class="gdls-link gdls-code">ValueReader</a> is a stream, not a file: no <code>name</code>, no <code>fileno()</code>, and iterating it yields 1 MiB chunks. It keeps the version it opened, and is the one thing that holds a file open after <code>close()</code>.</li>
+<li><strong>D-067:</strong> a source is read with nothing held, then committed in one step. So <code>expire</code> counts from the commit, a slow source holds up nobody, a <code>retry=True</code> call reads its source once, and <code>read=True</code> inside this thread’s <code>transact()</code> raises <code>RuntimeError</code>: diskcache reads the source there with the write lock held for as long as it takes.</li>
+<li><strong>D-068:</strong> a value stored from a source is compressed with zstd in its file, at the cache’s <code>compress</code> level (3 by default), unless its first MiB doesn’t shrink by a fifth. Values passed whole compress only with <code>compress_all=True</code> or <code>compress=</code> on the call. Every read returns what was stored; a reader over a compressed value reads forwards only, and <code>volume()</code> counts bytes on disk. Releases before 0.6.10 raise <a href="../reference/ForeignValueError.html#diskcache_oxide.ForeignValueError" class="gdls-link gdls-code">ForeignValueError</a> on a compressed value and leave it alone.</li>
+<li><strong>D-069:</strong> an <code>add</code> whose value is 64 KiB or more first checks, without waiting, whether the key is there. If it is, the <code>add</code> returns <code>False</code> at once and writes nothing, even while another thread or process holds a write transaction, where diskcache waits for the lock and raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>. A smaller or streamed <code>add</code> still waits.</li>
+<li><strong>D-070:</strong> the file of a large value that was deleted or replaced is removed by a thread of the library’s own just after the call returns, so the call never waits on the filesystem. The value is gone at once; only a directory listing can see the file for a moment. <code>close()</code>, <code>clear()</code>, <code>check()</code> and interpreter exit wait for queued removals.</li>
+<li><strong>D-025:</strong> <code>iter(cache)</code> and <code>iterkeys()</code> return a native iterator, not a generator. Two threads calling <code>next()</code> on the same one at once get <code>ValueError</code> at once, as with a shared generator.</li>
 </ul>
 <section id="fanoutcache-d-032-to-d-040" class="level2">
 <h2 class="anchored" data-anchor-id="fanoutcache-d-032-to-d-040">FanoutCache (D-032 to D-040)</h2>
@@ -1282,9 +1285,9 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>D-033:</strong> the hash is fixed by its definition and part of the format, and <code>iterkeys(prefix=)</code> gives <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> the ordered listing <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> has.</li>
 <li><strong>D-034:</strong> a silently dropped write and a hang are both worse than an error the caller chose how to handle; <code>durable=True</code> is that choice.</li>
 <li><strong>D-035:</strong> a maintenance job must finish in bounded time, and when it can’t, it must say what it did.</li>
-<li><strong>D-036 and D-037:</strong> budgets (size, connections, file descriptors) follow configuration, not the number of threads or shards. With 8 shards and every thread touching every shard, diskcache’s <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> holds 40 file descriptors at 1 thread, 152 at 8, 536 at 32 and 1,048 at 64; diskcache-oxide’s holds 32 at every count. Under a 256-descriptor limit (a macOS shell over ssh, many launchd jobs and containers) diskcache’s <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> fails at 15 threads with <code>sqlite3.OperationalError: unable to open database file</code>, and sooner once <a href="../reference/Cache.close.html#diskcache_oxide.Cache.close" class="gdls-link gdls-code">close()</a> has left connections open (D-018).</li>
+<li><strong>D-036 and D-037:</strong> budgets (size, connections, file descriptors) follow configuration, not the number of threads or shards. With 8 shards and every thread touching every shard, diskcache’s <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> holds 40 file descriptors at 1 thread, 152 at 8, 536 at 32 and 1,048 at 64; diskcache-oxide’s holds 32 at every count. Under a 256-descriptor limit (a macOS shell over ssh, many launchd jobs and containers) diskcache’s <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> fails at 15 threads with <code>sqlite3.OperationalError: unable to open database file</code>, and sooner once <code>close()</code> has left connections open (D-018).</li>
 <li><strong>D-038:</strong> a typo shouldn’t leave a directory that neither kind of cache can open, or a shard written behind the <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>’s back.</li>
-<li><strong>D-039:</strong> <a href="../reference/FanoutCache.shards.html#diskcache_oxide.FanoutCache.shards" class="gdls-link gdls-code">shards</a> is keyword-only so that the second positional argument is <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. The sub-collections would need their own design across shards, so they aren’t copied from diskcache (see the <a href="../user-guide/roadmap.html">roadmap</a>). Everything else on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, apart from the queue calls, works on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> too.</li>
+<li><strong>D-039:</strong> <a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a> is keyword-only so that the second positional argument is <code>timeout</code>, as on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>. The sub-collections would need their own design across shards, so they aren’t copied from diskcache (see the <a href="../user-guide/roadmap.html">roadmap</a>). Everything else on <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, apart from the queue calls, works on a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> too.</li>
 <li><strong>D-040:</strong> holding every shard’s lock would serialize the whole cache behind one transaction, which is what sharding exists to avoid.</li>
 </ul>
 </section>
@@ -1723,28 +1726,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

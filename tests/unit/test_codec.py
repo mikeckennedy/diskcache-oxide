@@ -6,6 +6,7 @@ format these tests pin is specified in plans/spike-3-codecs.md.
 
 from __future__ import annotations
 
+import base64
 import collections
 import datetime as dt
 import enum
@@ -425,6 +426,58 @@ def test_json_tag_spellings() -> None:
         == b'{"$datetime":"2026-11-01T01:30:00-08:00[America/Los_Angeles][_fold=1]"}'
     )
     assert enc(dt.datetime(2026, 1, 1, fold=1)) == b'{"$datetime":"2026-01-01T00:00:00[_fold=1]"}'
+
+
+# Standard base64 of every byte value, written out: these bytes are on disk in every JSON cache that
+# holds a nested `bytes`, so a `base64` upgrade that changed one of them would be a format change.
+BASE64_OF_EVERY_BYTE = (
+    'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0'
+    'BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+A'
+    'gYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wM'
+    'HCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=='
+)
+
+
+def test_json_bytes_encoding_is_frozen() -> None:
+    cases = {
+        b'': '',
+        b'\x00': 'AA==',
+        b'\xff': '/w==',
+        b'\xfb\xf0': '+/A=',
+        b'\xfb\xff\xbf': '+/+/',
+        bytes(range(256)): BASE64_OF_EVERY_BYTE,
+        # Every byte value at each of the three positions in a group.
+        b'\x00' + bytes(range(256)): base64.b64encode(b'\x00' + bytes(range(256))).decode(),
+        b'\x00\x00' + bytes(range(256)): base64.b64encode(b'\x00\x00' + bytes(range(256))).decode(),
+    }
+    for raw, text in cases.items():
+        stored = b'{"$bytes":"' + text.encode() + b'"}'
+        assert _encode([raw], 'json') == (JSON, b'[' + stored + b']')
+        assert _decode(JSON, b'[' + stored + b']') == [raw]
+
+
+@pytest.mark.parametrize(
+    'text',
+    [
+        'AA',  # no padding
+        'AA=',  # half of it
+        'AAA',
+        'AA===',  # too much
+        'AAAA=',
+        '=',
+        'AA==AAAA',  # padding in the middle
+        'AB==',  # bits set past the last byte
+        'AAB=',
+        'AAAA\\n',  # whitespace (a JSON escape)
+        ' AAAA',
+        '-_-_',  # the URL-safe alphabet
+        'AA*A',
+        '\u00e9AAA',
+    ],
+)
+def test_json_bytes_decoding_stays_strict(text: str) -> None:
+    with pytest.raises(CorruptValueError):
+        _decode(JSON, b'{"$bytes":"' + text.encode() + b'"}')
 
 
 def test_msgpack_tag_spellings() -> None:

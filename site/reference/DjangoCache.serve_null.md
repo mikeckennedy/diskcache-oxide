@@ -1,10 +1,10 @@
-## DjangoCache.serve_null()
+# DjangoCache.serve_null()
 
-
-Record a durable alias's failed open and log it. Used by [open_handle](DjangoCache.open_handle.md#diskcache_oxide.DjangoCache.open_handle); not called directly.
-
+Record a durable alias's failed open and log it. Used by [open_handle](../reference/diskcache_oxide.DjangoCache.open_handle.md); not called directly.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L605-L621)
 
 ``` python
 DjangoCache.serve_null(

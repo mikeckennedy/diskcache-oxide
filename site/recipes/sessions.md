@@ -2,9 +2,7 @@
 
 Every request arrives with a cookie and a question: who is this? A session is the one piece of per-user state almost every web app keeps server side to answer it: who's logged in, since when, with which roles. Keeping it in a cache directory means every worker sees the same session the instant it's written, a login on one worker is a login on all of them, and there's no database row per request and no Redis to run. The cookie holds only a random id.
 
-
-# Start, load, end
-
+## Start, load, end
 
 ``` python
 import secrets
@@ -47,21 +45,17 @@ now[0] += 31 * 60
 print('after 71 min:', load_session(sid) is not None)   # idle too long
 ```
 
-
     after 20 min: True
     after 40 min: True
     after 71 min: False
 
-
-- **[touch()](../reference/Cache.touch.md#diskcache_oxide.Cache.touch) slides the idle timeout** without rewriting the session. It's a small write, so it's done only when less than half the idle time is left, which `get(expire_time=True)` tells you in the same read as the data. A busy user costs one write every 15 minutes instead of one per request.
-- **The absolute lifetime is inside the value.** [expire](../reference/Cache.expire.md#diskcache_oxide.Cache.expire) can only say when the session dies if it's left alone; the login time says when it dies regardless.
+- **`touch()` slides the idle timeout** without rewriting the session. It's a small write, so it's done only when less than half the idle time is left, which `get(expire_time=True)` tells you in the same read as the data. A busy user costs one write every 15 minutes instead of one per request.
+- **The absolute lifetime is inside the value.** `expire` can only say when the session dies if it's left alone; the login time says when it dies regardless.
 - **The id is the secret.** `secrets.token_urlsafe(32)` in an `HttpOnly`, `Secure`, `SameSite` cookie, and nothing else in the cookie. The session dict holds ids and roles, not the whole user object, which belongs in the database.
 
-
-# Log out everywhere
+## Log out everywhere
 
 A password change or a stolen laptop should end every session a user has. The second key written at login, `user-sessions:{user_id}:{sid}`, is an index for exactly this: a prefix scan finds them all.
-
 
 ``` python
 other = start_session(42, ['member'])
@@ -78,19 +72,16 @@ def end_all_sessions(user_id: int) -> int:
 print(end_all_sessions(42), 'sessions ended;', 'still valid:', load_session(other) is not None)
 ```
 
-
     2 sessions ended; still valid: False
-
 
 Index entries for sessions that idled out stay until their own `ABSOLUTE` expiry, which is why they have one. To show a user their active sessions, read each `session:` key the index names and skip the ones that are gone.
 
-
-# Sessions are not cache entries
+## Sessions are not cache entries
 
 A lost session is a forced logout, so sessions get a cache of their own, configured unlike the one for page fragments:
 
-- **Nothing evicted for size.** Eviction removes the least recently stored entries, and a long-lived session is exactly that. Open the session cache with `eviction_policy='none'`, so a session goes only when it expires or ends. Sessions are small (a few hundred bytes each), so 1 GiB holds millions; watch [volume()](../reference/Cache.volume.md#diskcache_oxide.Cache.volume) if you store more per session, since under `'none'` the cache can grow past [size_limit](../reference/Cache.size_limit.md#diskcache_oxide.Cache.size_limit).
-- **Never a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache), so not in a registry.** A [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) stores nothing and its [set()](../reference/Cache.set.md#diskcache_oxide.Cache.set) returns `True`, so a login would "succeed" and the next request would be logged out. A [`Caches`](../user-guide/caches.md) registry hands one out whenever a cache can't open or is disabled, so open the session cache with `Cache(...)` directly, as in the [recommended setup](web-workers.md#the-recommended-setup): `Cache('/var/lib/my-app/state/sessions', timeout=3.0, eviction_policy='none')`.
-- **Not `durable=True`.** A dropped write there means a login that silently didn't happen. Let [set()](../reference/Cache.set.md#diskcache_oxide.Cache.set) raise and show the user an error (a 503 page, say).
-- **Nothing to schedule for expired sessions.** They're invisible to [get()](../reference/Cache.get.md#diskcache_oxide.Cache.get) the moment they expire, and background maintenance frees their space within its interval (5 minutes by default), with eviction off too.
+- **Nothing evicted for size.** Eviction removes the least recently stored entries, and a long-lived session is exactly that. Open the session cache with `eviction_policy='none'`, so a session goes only when it expires or ends. Sessions are small (a few hundred bytes each), so 1 GiB holds millions; watch `volume()` if you store more per session, since under `'none'` the cache can grow past `size_limit`.
+- **Never a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache), so not in a registry.** A [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) stores nothing and its `set()` returns `True`, so a login would "succeed" and the next request would be logged out. A [`Caches`](../user-guide/caches.md) registry hands one out whenever a cache can't open or is disabled, so open the session cache with `Cache(...)` directly, as in the [recommended setup](web-workers.md#the-recommended-setup): `Cache('/var/lib/my-app/state/sessions', timeout=3.0, eviction_policy='none')`.
+- **Not `durable=True`.** A dropped write there means a login that silently didn't happen. Let `set()` raise and show the user an error (a 503 page, say).
+- **Nothing to schedule for expired sessions.** They're invisible to `get()` the moment they expire, and background maintenance frees their space within its interval (5 minutes by default), with eviction off too.
 - **One machine.** Every worker on the host shares the sessions. Behind a load balancer across several machines, use sticky sessions or a session store every machine can reach.

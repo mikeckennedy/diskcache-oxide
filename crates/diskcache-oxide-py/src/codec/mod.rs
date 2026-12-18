@@ -426,7 +426,8 @@ fn large_size_estimate(value: &Bound<'_, PyAny>) -> usize {
 /// Test hook: `_core._encode(value, serializer='msgpack', pickle=False, types=None) -> (mode, payload)`.
 #[pyfunction]
 #[pyo3(signature = (value, serializer = "msgpack", pickle = false, types = None))]
-pub fn _encode<'py>(
+#[pyo3(name = "_encode")]
+pub fn encode_hook<'py>(
     py: Python<'py>,
     value: &Bound<'py, PyAny>,
     serializer: &str,
@@ -448,7 +449,8 @@ pub fn _encode<'py>(
 /// `bytes`, `int` or `float` standing for a BLOB, INTEGER or REAL column.
 #[pyfunction]
 #[pyo3(signature = (mode, payload, allow_pickle = false, types = None))]
-pub fn _decode(
+#[pyo3(name = "_decode")]
+pub fn decode_hook(
     py: Python<'_>,
     mode: i64,
     payload: &Bound<'_, PyAny>,

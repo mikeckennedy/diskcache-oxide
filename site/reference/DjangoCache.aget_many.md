@@ -1,10 +1,10 @@
-## DjangoCache.aget_many()
+# DjangoCache.aget_many()
 
-
-[get_many](DjangoCache.get_many.md#diskcache_oxide.DjangoCache.get_many), run in one `sync_to_async` call.
-
+[get_many](../reference/diskcache_oxide.DjangoCache.get_many.md), run in one `sync_to_async` call.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L549-L551)
 
 ``` python
 DjangoCache.aget_many(

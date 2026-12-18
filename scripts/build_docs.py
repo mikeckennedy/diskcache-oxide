@@ -14,13 +14,13 @@ Great Docs takes the version badge in the navbar and the Changelog page from the
 latest GitHub Release, fetched at build time. The docs are built and committed before the release
 exists, so the badge would show the previous version (or nothing, before the first release).
 ``_local_releases`` builds the same release records from Cargo.toml and CHANGELOG.md instead, and
-``main`` installs it in place of the GitHub fetch, so the badge and the Changelog page always
-describe this checkout. ``_check_outputs`` fails the build if no page got the badge.
+``_configured_great_docs`` hands them to Great Docs in place of the GitHub fetch, so the badge and the
+Changelog page always describe this checkout. ``_check_outputs`` fails the build if no page got the badge.
 
 The sources live in ``docs-source/`` (``index.qmd``, ``user_guide/``, ``recipes/``, ``assets/``, ``skills/``),
-not at the repo root where great-docs 0.13.0 looks for the home page, the ordered User Guide, the assets and
-section directories. ``_read_sources_from_docs_source`` runs exactly those lookups with ``docs-source/`` as
-the root, so the published URLs and the build directory (``great-docs/``) stay where they were.
+not beside ``great-docs.yml`` at the repo root, where Great Docs looks for them. ``_configured_great_docs``
+points only its source directory there, so the published URLs and the build directory (``great-docs/``) stay
+where they were.
 
 Great Docs writes ``llms-full.txt`` by importing the package and reading each object's
 ``__doc__`` and signature. The compiled extension carries one-line docstrings and bare
@@ -37,6 +37,7 @@ installs Great Docs into it), e.g.::
 from __future__ import annotations
 
 import ast
+import dataclasses
 import inspect
 import json
 import re
@@ -53,12 +54,9 @@ PKG_DIR = _SCRIPTS.parent  # dir holding pyproject.toml + great-docs.yml
 REPO_ROOT = PKG_DIR  # the package lives at the git root (single-tier)
 DOCS_SOURCE = PKG_DIR / 'docs-source'  # index.qmd, user_guide/, recipes/, assets/, skills/
 SITE = PKG_DIR / 'great-docs' / '_site'
+REPO_URL = 'https://github.com/mikeckennedy/diskcache-oxide'
 DEST = REPO_ROOT / 'site'
 SKILL = DOCS_SOURCE / 'skills' / 'diskcache-oxide' / 'SKILL.md'
-# The GreatDocs methods that find the sources by joining a name to the repo root: the home page and the User
-# Guide go through the package root (`_find_package_root`), the assets and sections through `project_root`.
-# `_read_sources_from_docs_source` runs each with both roots set to DOCS_SOURCE.
-SOURCE_LOOKUPS = ('_find_index_source_file', '_find_user_guide_dir', '_copy_assets', '_process_sections')
 # The files an agent reads, and the paths Great Docs publishes the skill to. Each must exist after
 # a build, and each skill copy must be the hand-written file, or the build failed quietly.
 REQUIRED = ('llms.txt', 'llms-full.txt', 'skill.md')
@@ -238,23 +236,6 @@ def _recipe_groups() -> list[dict[str, Any]]:
     return [g for g in groups if g['contents']]
 
 
-def _group_recipes_sidebar(great_docs: type) -> bool:
-    """Make the Recipes sidebar follow the recipes index: its groups as sidebar headings, in its order, where Great
-    Docs would otherwise list the pages alphabetically. Returns False if the method it wraps is gone."""
-    original = getattr(great_docs, '_add_section_sidebar', None)
-    if not callable(original):
-        print('great-docs no longer has GreatDocs._add_section_sidebar; update _group_recipes_sidebar', file=sys.stderr)
-        return False
-
-    def wrapper(self: Any, title: str, slug: str, *args: Any, **kwargs: Any) -> Any:
-        if slug == 'recipes' and not kwargs.get('sidebar_groups'):
-            kwargs['sidebar_groups'] = _recipe_groups()
-        return original(self, title, slug, *args, **kwargs)
-
-    setattr(great_docs, '_add_section_sidebar', wrapper)
-    return True
-
-
 def _fix_llms_full(dest: Path) -> None:
     """great-docs 0.13.0 pastes the User Guide's Quarto source into ``llms-full.txt`` (fenced-div markers and
     ``{python}`` cells included) and leaves the recipes out. Clean the source, and append the recipes."""
@@ -358,11 +339,49 @@ def _append_llms_sections(dest: Path, base: str) -> None:
     print('  llms.txt: appended User Guide, custom sections, and skill links')
 
 
-def _describe_llms_entries(dest: Path) -> None:
-    """Give each bare ``- [Name](url)`` line in ``llms.txt`` its docstring's first line.
+MEMBER_PAGE_PREFIX = 'diskcache_oxide.'
 
-    great-docs 0.13.0 describes the classes and functions in ``llms.txt`` but not their methods, so an
-    agent reading the index sees ``Cache.set`` with nothing after it. The first line of each
+
+def _member_pages(dest: Path, owner: str) -> list[str]:
+    """The names of a class's member pages (``get``, ``set``), in the order its own page lists them."""
+    page = dest / 'reference' / f'{owner}.md'
+    prefix = re.escape(f'{MEMBER_PAGE_PREFIX}{owner}.')
+    names = re.findall(rf'{prefix}(\w+)\.(?:html|md|qmd)', page.read_text(encoding='utf-8')) if page.is_file() else []
+    return list(dict.fromkeys(names))
+
+
+def _add_llms_members(dest: Path, base: str) -> None:
+    """List each class's methods in ``llms.txt``, in a section after the class's own.
+
+    Great Docs 0.17 listed them; 0.18 lists only the classes and functions, so an agent reading the index would
+    have no address for ``Cache.set``.
+    """
+    llms = dest / 'llms.txt'
+    if not llms.is_file():
+        return
+    count = 0
+    # Split so that each piece is one `#### Section` (the first is everything before them).
+    pieces = re.split(r'(?m)^(?=#{1,4} )', llms.read_text(encoding='utf-8'))
+    out: list[str] = []
+    for piece in pieces:
+        out.append(piece)
+        for owner in re.findall(r'(?m)^- \[(\w+)\]\([^)]*/reference/', piece):
+            members = _member_pages(dest, owner)
+            if not members:
+                continue
+            links = ''.join(
+                f'- [{owner}.{name}]({base}reference/{MEMBER_PAGE_PREFIX}{owner}.{name}.html)\n' for name in members
+            )
+            out.append(f'#### {owner} Methods\n> Methods for the {owner} class\n\n{links}\n')
+            count += len(members)
+    if count:
+        llms.write_text(''.join(out), encoding='utf-8')
+        print(f'  llms.txt: listed {count} methods')
+
+
+def _describe_llms_entries(dest: Path) -> None:
+    """Give each bare ``- [Name](url)`` line in ``llms.txt`` its docstring's first line, so an agent reading the
+    index sees what ``Cache.set`` does. The bare lines are ``_add_llms_members``'s. The first line of each
     docstring is read from the imported package, where ``_install_stub_twins`` has already put the
     stub's docstrings in place of the compiled extension's.
     """
@@ -397,6 +416,31 @@ def _describe_llms_entries(dest: Path) -> None:
         print(f'  llms.txt: described {described} method entries from their docstrings')
 
 
+def _redirect_old_member_pages(dest: Path) -> None:
+    """Keep the member pages' old addresses working: Great Docs 0.18 publishes ``reference/Cache.get.html`` as
+    ``reference/diskcache_oxide.Cache.get.html``. Each old HTML address redirects, with a canonical link so search
+    engines follow, and each old ``.md`` (what agents fetch, and no redirect works in) is a copy."""
+    reference = dest / 'reference'
+    prefix = MEMBER_PAGE_PREFIX
+    count = 0
+    for page in sorted(reference.glob(f'{prefix}*.html')):
+        old = reference / page.name.removeprefix(prefix)
+        if old.exists():
+            continue
+        url = f'{_site_url()}reference/{page.name}'
+        old.write_text(
+            '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
+            f'<title>Moved to {page.stem}</title><link rel="canonical" href="{url}">'
+            f'<meta http-equiv="refresh" content="0; url={page.name}"></head>'
+            f'<body><p>This page moved to <a href="{page.name}">{page.stem}</a>.</p></body></html>\n',
+            encoding='utf-8',
+        )
+        if page.with_suffix('.md').is_file():
+            shutil.copyfile(page.with_suffix('.md'), old.with_suffix('.md'))
+        count += 1
+    print(f'  reference/: {count} old member addresses redirect to the new ones')
+
+
 def _postprocess(dest: Path) -> None:
     """Work around great-docs 0.13.0 issues in the mirrored site.
 
@@ -408,7 +452,7 @@ def _postprocess(dest: Path) -> None:
        canonical element. We add one per page, taking the exact URL from sitemap.xml so it
        matches the sitemap.
     3. Append User Guide, custom sections, and skill links to ``llms.txt``.
-    4. Describe the method entries in ``llms.txt``, which great-docs leaves bare.
+    4. List the methods in ``llms.txt``, which Great Docs 0.18 leaves out, each with its docstring's first line.
     """
     # 1) Prune search.json entries that point at missing files.
     search = dest / 'search.json'
@@ -466,7 +510,8 @@ def _postprocess(dest: Path) -> None:
             changelog.write_text(new, encoding='utf-8')
             print('  changelog.html: credited CHANGELOG.md instead of GitHub Releases')
 
-    # 4) One-line descriptions for the method entries.
+    # 4) The method entries, then a one-line description for each.
+    _add_llms_members(dest, base)
     _describe_llms_entries(dest)
 
     # 5) The measured case for the library, right after the one-line blurb; and a `str` constant inherits str's
@@ -497,6 +542,15 @@ def _postprocess(dest: Path) -> None:
 def _check_outputs(dest: Path) -> list[str]:
     """What's missing or wrong in the mirrored site. Empty when the build is good."""
     problems = [f'{name} is missing from {dest}' for name in REQUIRED if not (dest / name).is_file()]
+    if not any((dest / 'reference').glob(f'{MEMBER_PAGE_PREFIX}*.html')):
+        # Without this, another rename would leave no redirects and no methods in llms.txt, and nothing to check.
+        problems.append(f'no member page is named reference/{MEMBER_PAGE_PREFIX}*.html: Great Docs renamed them again')
+    llms = (dest / 'llms.txt').read_text(encoding='utf-8') if (dest / 'llms.txt').is_file() else ''
+    problems += [
+        f'llms.txt does not list reference/{page.name}'
+        for page in sorted((dest / 'reference').glob(f'{MEMBER_PAGE_PREFIX}*.html'))
+        if f'reference/{page.name})' not in llms
+    ]
     version = _package_version()
     badged = {
         page.relative_to(dest).as_posix(): set(_VERSION_BADGE.findall(page.read_text(encoding='utf-8')))
@@ -684,35 +738,37 @@ def _stub_extension() -> griffe.Extension:
     return StubFixes()
 
 
-def _read_sources_from_docs_source(great_docs: type) -> bool:
-    """Make great-docs read ``index.qmd``, ``user_guide/``, ``assets/`` and the sections from ``docs-source/``.
+def _configured_great_docs() -> Any:
+    """Great Docs for this checkout, with what its config file can't say set on the object:
 
-    Each method in ``SOURCE_LOOKUPS`` runs with ``project_root`` and the package root both set to
-    ``DOCS_SOURCE`` and gets them back when it returns. The build directory (``project_path``) is fixed at
-    construction, so the copies still land in ``great-docs/``. Returns False, after saying which, if a method is
-    gone, so a great-docs upgrade fails the build instead of quietly falling back to the repo root.
+    - It reads ``index.qmd``, ``user_guide/``, ``assets/`` and the sections from ``docs-source/``, while
+      ``great-docs.yml`` and the build directory (``great-docs/``) stay at the root.
+    - The version badge and the Changelog page come from this checkout, not from GitHub Releases.
+    - The Recipes sidebar follows the recipes index, where Great Docs would list the pages alphabetically.
+
+    Anything here that a Great Docs upgrade takes away raises, so the build fails instead of quietly
+    publishing the wrong pages.
     """
-    missing = [name for name in SOURCE_LOOKUPS if not callable(getattr(great_docs, name, None))]
-    if missing:
-        print(f'great-docs no longer has GreatDocs.{", ".join(missing)}; update SOURCE_LOOKUPS', file=sys.stderr)
-        return False
+    from great_docs._project.remote import HttpRemote
+    from great_docs.core import GreatDocs
 
-    def from_docs_source(method: Any) -> Any:
-        def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
-            saved = self.project_root
-            self.project_root = DOCS_SOURCE
-            self._find_package_root = lambda: DOCS_SOURCE
-            try:
-                return method(self, *args, **kwargs)
-            finally:
-                self.project_root = saved
-                del self._find_package_root
+    docs = GreatDocs(project_path=PKG_DIR)
+    docs.layout = dataclasses.replace(docs.layout, source_dir=DOCS_SOURCE)
 
-        return wrapper
+    if not callable(getattr(HttpRemote, 'repository_releases', None)):
+        raise RuntimeError('great-docs no longer reads releases through HttpRemote.repository_releases')
 
-    for name in SOURCE_LOOKUPS:
-        setattr(great_docs, name, from_docs_source(getattr(great_docs, name)))
-    return True
+    class CheckoutReleases(HttpRemote):
+        """Great Docs' own remote, except for the releases."""
+
+        def repository_releases(self, repo: Any, max_releases: int) -> list[Any]:
+            return _local_releases(REPO_URL, max_releases)
+
+    docs._remote = CheckoutReleases(report=print)
+
+    [recipes] = [section for section in docs._config.sections if section['dir'] == 'recipes']
+    recipes['sidebar_groups'] = _recipe_groups()
+    return docs
 
 
 EXECUTED_CELL = re.compile(r'^```\{python[^}]*\}[ \t]*$')
@@ -830,31 +886,17 @@ def main() -> int:
     _install_stub_twins()
     _name_django_timeout_default()
 
-    # The version badge and the Changelog page come from this checkout, not from GitHub Releases.
-    from great_docs.core import GreatDocs
+    from great_docs._build.steps import BuildError
 
-    if not callable(getattr(GreatDocs, '_fetch_github_releases', None)):
-        print('great-docs no longer has GreatDocs._fetch_github_releases; update _local_releases', file=sys.stderr)
-        return 1
+    # Great Docs 0.18 refuses to overwrite a site directory without its ownership marker, and never writes the
+    # marker for a `_site/` inside the build directory, so the last build's output would stop this one.
+    if SITE.exists():
+        shutil.rmtree(SITE)
 
-    def _releases_from_checkout(self: GreatDocs, owner: str, repo: str, max_releases: int = 50) -> list[dict[str, Any]]:
-        return _local_releases(f'https://github.com/{owner}/{repo}', max_releases)
-
-    GreatDocs._fetch_github_releases = _releases_from_checkout  # type: ignore[method-assign]
-
-    if not _read_sources_from_docs_source(GreatDocs):
-        return 1
-    if not _group_recipes_sidebar(GreatDocs):
-        return 1
-
-    from great_docs.cli import main as gd_main
-
-    sys.argv = ['great-docs', 'build']
     try:
-        gd_main()
-    except SystemExit as exc:
-        if exc.code not in (0, None):
-            return int(exc.code) if isinstance(exc.code, int) else 1
+        _configured_great_docs().build()
+    except BuildError:
+        return 1  # Great Docs has already said why.
     except Exception as exc:
         print(f'Build error: {exc}', file=sys.stderr)
         return 1
@@ -867,6 +909,7 @@ def main() -> int:
         shutil.rmtree(DEST)
     shutil.copytree(SITE, DEST)
     _postprocess(DEST)
+    _redirect_old_member_pages(DEST)
     print(f'Mirrored -> {DEST} ({sum(1 for p in DEST.rglob("*") if p.is_file())} files)')
     problems = _check_outputs(DEST)
     if problems:

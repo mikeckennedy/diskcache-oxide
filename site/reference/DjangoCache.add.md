@@ -1,10 +1,10 @@
-## DjangoCache.add()
+# DjangoCache.add()
 
-
-Django's [add](Cache.add.md#diskcache_oxide.Cache.add), plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
-
+Django's `add`, plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L345-L350)
 
 ``` python
 DjangoCache.add(

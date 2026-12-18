@@ -585,7 +585,7 @@ mod tests {
         deflater.flush(&mut sink).unwrap();
         assert!(seen > 1_000 && is_worth(data.len(), seen), "{seen} bytes for {}", data.len());
         let mut random = vec![0u8; HOLD];
-        getrandom::getrandom(&mut random).unwrap();
+        getrandom::fill(&mut random).unwrap();
         let mut seen = 0;
         let mut sink = |piece: &[u8]| {
             seen += piece.len();

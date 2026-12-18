@@ -104,7 +104,7 @@ def sqlite_version() -> str:
     Examples:
         ```python
         import diskcache_oxide
-        diskcache_oxide.sqlite_version()   # '3.54.1', the bundled library, whatever the system has
+        diskcache_oxide.sqlite_version()   # '3.55.0', the bundled library, whatever the system has
         ```
     """
 
@@ -257,7 +257,8 @@ class ValueReader:
         """Close the reader and release its file descriptor. Closing twice is fine."""
     def __len__(self) -> int:
         """The value's length in bytes."""
-    def __enter__(self) -> Self: ...
+    def __enter__(self) -> Self:
+        """The reader itself, so `with cache.read(key) as reader:` closes it at the end of the block."""
     def __exit__(
         self,
         exc_type: Optional[type[BaseException]],
@@ -266,7 +267,8 @@ class ValueReader:
         /,
     ) -> None:
         """Closes the reader."""
-    def __iter__(self) -> Self: ...
+    def __iter__(self) -> Self:
+        """The reader itself: iterating it yields chunks of up to 1 MiB, not lines."""
     def __next__(self) -> bytes:
         """The next chunk, up to 1 MiB."""
 

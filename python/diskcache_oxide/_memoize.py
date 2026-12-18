@@ -122,7 +122,7 @@ def memoize(
                     cache.set(key, result, expire, tag=tag, retry=retry)
             return result
 
-        wrapper.__cache_key__ = __cache_key__  # ty: ignore[unresolved-attribute]
+        wrapper.__cache_key__ = __cache_key__  # ty: ignore[missing-attribute]
         return wrapper
 
     return decorator

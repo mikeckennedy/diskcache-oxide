@@ -1,10 +1,10 @@
-## Cache.incr()
-
+# Cache.incr()
 
 Add `delta` to the number stored under `key`, atomically, and return the result.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L859-L891)
 
 ``` python
 Cache.incr(
@@ -16,12 +16,9 @@ Cache.incr(
 )
 ```
 
-
 Atomic across threads and processes, so concurrent increments are never lost. The entry keeps its existing expiry.
 
-
 ## Parameters
-
 
 `key: Key`  
 The key.
@@ -32,12 +29,10 @@ The amount to add (default 1). An int or a finite float.
 `default: Optional[float] = …`  
 The starting value for a missing or expired key (default 0), an int or a finite float. Pass None to raise `KeyError` instead.
 
-`retry: bool = ``False`  
-On a [Timeout](Timeout.md#diskcache_oxide.Timeout), try again until the call gets through, each round with the whole [timeout](Cache.timeout.md#diskcache_oxide.Cache.timeout), a `durable=True` handle included. Only [Timeout](Timeout.md#diskcache_oxide.Timeout) is retried.
-
+`retry: bool = False`  
+On a [Timeout](../reference/Timeout.md#diskcache_oxide.Timeout), try again until the call gets through, each round with the whole `timeout`, a `durable=True` handle included. Only [Timeout](../reference/Timeout.md#diskcache_oxide.Timeout) is retried.
 
 ## Returns
-
 
 `int | float`  
 The new value. With `durable=True`, `default + delta` if the call failed, whatever was
@@ -46,9 +41,7 @@ stored, so a rate limiter fails open. Don't use that number as an id: two caller
 
 get the same one.
 
-
 ## Raises
-
 
 `KeyError`  
 The key is missing and `default` is None, or with `durable=True`, the call failed and `default` is None.
@@ -60,8 +53,7 @@ The stored value isn't a number.
 `delta` or `default` is an infinity or a NaN. Nothing is read or written.
 
 `Timeout`  
-Another process held the write lock for longer than [timeout](Cache.timeout.md#diskcache_oxide.Cache.timeout).
-
+Another process held the write lock for longer than `timeout`.
 
 ## Examples
 

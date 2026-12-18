@@ -10,6 +10,7 @@ from __future__ import annotations
 import enum
 import math
 from collections import namedtuple
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -180,15 +181,24 @@ def same(a: Any, b: Any) -> bool:
     return a == b
 
 
-@given(key=KEYS | TUPLE_KEYS)
-def test_any_key_round_trips_through_set_get_and_iteration(tmp_path_factory: pytest.TempPathFactory, key: Any) -> None:
+@pytest.fixture(scope='module')
+def shared_cache(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Cache]:
+    """One cache for every Hypothesis example: creating one costs fsyncs, and 1,500 of them took 80 s
+    on Linux, past the 60 s test timeout."""
     with Cache(tmp_path_factory.mktemp('k')) as cache:
-        cache.set(key, 'v')
-        assert cache.get(key) == 'v'
-        [back] = list(cache)
-        assert same(back, key) or (back == 0.0 and key == 0.0), (back, key)
-        [back] = list(cache.iterkeys())
-        assert same(back, key) or (back == 0.0 and key == 0.0), (back, key)
+        yield cache
+
+
+@given(key=KEYS | TUPLE_KEYS)
+def test_any_key_round_trips_through_set_get_and_iteration(shared_cache: Cache, key: Any) -> None:
+    cache = shared_cache
+    cache.clear()
+    cache.set(key, 'v')
+    assert cache.get(key) == 'v'
+    [back] = list(cache)
+    assert same(back, key) or (back == 0.0 and key == 0.0), (back, key)
+    [back] = list(cache.iterkeys())
+    assert same(back, key) or (back == 0.0 and key == 0.0), (back, key)
 
 
 def test_a_damaged_stored_key_raises_corrupt_key_error_on_iteration(tmp_path: Path) -> None:

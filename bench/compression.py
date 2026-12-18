@@ -50,7 +50,7 @@ RUNS = 3
 TEXT_SUFFIXES = {'.html', '.rs', '.py', '.md', '.qmd', '.txt', '.json', '.toml', '.pyi'}
 
 try:
-    import lz4.frame as lz4frame  # ty: ignore[unresolved-import]
+    import lz4.frame as lz4frame  # ty: ignore[import-not-found]
 except ImportError:
     lz4frame = None
 
@@ -142,14 +142,14 @@ def gzip_codec(level: int) -> Codec:
 
 def lz4_codec() -> Codec:
     def compress(source: Iterator[bytes]) -> list[bytes]:
-        c = lz4frame.LZ4FrameCompressor()  # ty: ignore[unresolved-attribute]
+        c = lz4frame.LZ4FrameCompressor()  # ty: ignore[missing-union-attribute]
         out = [c.begin()]
         out += [c.compress(chunk) for chunk in source]
         out.append(c.flush())
         return out
 
     def decompress(source: Iterator[bytes]) -> int:
-        d = lz4frame.LZ4FrameDecompressor()  # ty: ignore[unresolved-attribute]
+        d = lz4frame.LZ4FrameDecompressor()  # ty: ignore[missing-union-attribute]
         return sum(len(d.decompress(chunk)) for chunk in source)
 
     return compress, decompress

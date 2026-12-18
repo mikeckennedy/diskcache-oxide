@@ -24,6 +24,7 @@ from diskcache_oxide._core import Transaction
 
 from tests.conformance.proc_workers import stored_rows
 from tests.keys import str_keys
+from tests.platforms import unix_only
 from tests.unit.test_durable import SHORT, peer_holding_the_write_lock
 
 MiB = 1 << 20
@@ -587,6 +588,7 @@ assert other.get('x') == 1
 """
 
 
+@unix_only('its last case forks')
 def test_the_held_store_count_returns_to_zero_after_every_kind_of_end(tmp_path: Path) -> None:
     proc = subprocess.run(
         [sys.executable, '-c', HELD_STORES_RETURN_TO_ZERO, str(tmp_path)],

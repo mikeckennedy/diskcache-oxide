@@ -1,10 +1,10 @@
-## DjangoCache.set()
+# DjangoCache.set()
 
-
-Django's [set](Cache.set.md#diskcache_oxide.Cache.set), plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
-
+Django's `set`, plus `tag=`: an entry tagged here can be removed with `evict(tag)`.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L357-L362)
 
 ``` python
 DjangoCache.set(

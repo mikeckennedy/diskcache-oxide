@@ -538,8 +538,8 @@ def a_child_with_no_stranded_level(cache: Cache, hold: object, directory: Path, 
     assert holders() == 0, f'{holders()} gate levels are held in a child that holds none'
     assert 'Ending' in repr(hold), repr(hold)
     # At once: no waiting out the timeout for an end that can never finish here.
-    fails_fast('leaving the inherited transaction', lambda: hold.__exit__(None, None, None))  # ty: ignore[unresolved-attribute]
-    fails_fast('leaving it again', lambda: hold.__exit__(None, None, None))  # ty: ignore[unresolved-attribute]
+    fails_fast('leaving the inherited transaction', lambda: hold.__exit__(None, None, None))  # ty: ignore[missing-attribute]
+    fails_fast('leaving it again', lambda: hold.__exit__(None, None, None))  # ty: ignore[missing-attribute]
     assert holders() == 0
     # Another cache waits for locks as in any process, not as if inside a transaction.
     with Cache(other, timeout=TIMEOUT) as elsewhere:

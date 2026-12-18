@@ -1,10 +1,10 @@
-## Cache.peek()
+# Cache.peek()
 
-
-The item at `side` of a queue, without removing it, as diskcache's [peek](Cache.peek.md#diskcache_oxide.Cache.peek).
-
+The item at `side` of a queue, without removing it, as diskcache's `peek`.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1328-L1342)
 
 ``` python
 Cache.peek(
@@ -14,9 +14,8 @@ Cache.peek(
     *,
     expire_time=False,
     tag=False,
-    retry=False
+    retry=False,
 )
 ```
 
-
-Writes only what [get](Cache.get.md#diskcache_oxide.Cache.get) would (D-055): expired items are passed over and left for [expire()](Cache.expire.md#diskcache_oxide.Cache.expire). Arguments and return values as for [pull()](Cache.pull.md#diskcache_oxide.Cache.pull).
+Writes only what `get` would (D-055): expired items are passed over and left for `expire()`. Arguments and return values as for `pull()`.

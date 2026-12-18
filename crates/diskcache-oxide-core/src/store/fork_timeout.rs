@@ -1492,6 +1492,7 @@ fn a_fresh_open_of_an_unusable_file_is_refused_before_it_connects() {
     let unusable = crate::poison::unusable_for_test(id);
     assert!(matches!(Store::open(&options(tmp.path(), T)), Err(Error::Unusable)));
     assert!(matches!(crate::layout::read_format(tmp.path(), T, Instant::now() + T), Err(Error::Unusable)));
+    #[cfg(unix)]
     assert_eq!(fds_inside(tmp.path()), 0, "no connection was left open");
     drop(unusable);
     open_store(tmp.path()).release_handle();

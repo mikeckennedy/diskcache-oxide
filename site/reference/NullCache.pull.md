@@ -1,10 +1,10 @@
-## NullCache.pull()
+# NullCache.pull()
 
-
-Return `default` (widened as [Cache.pull](Cache.pull.md#diskcache_oxide.Cache.pull) widens it): the queue is always empty. Never forwarded
-
+Return `default` (widened as [Cache.pull](../reference/diskcache_oxide.Cache.pull.md) widens it): the queue is always empty. Never forwarded to `invalidate=`, which a switched-off cache must not consume.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L712-L727)
 
 ``` python
 NullCache.pull(
@@ -14,9 +14,6 @@ NullCache.pull(
     *,
     expire_time=False,
     tag=False,
-    retry=False
+    retry=False,
 )
 ```
-
-
-to `invalidate=`, which a switched-off cache must not consume.

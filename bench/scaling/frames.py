@@ -26,9 +26,9 @@ keys = [f'rl:h:10.0.{i // 256}.{i % 256}:2026110512' for i in range(3000)]
 for k in keys:
     c.add(k, 0, expire=3600)
 if backend == 'stock':
-    c._sql('PRAGMA wal_checkpoint(TRUNCATE)')  # ty: ignore[unresolved-attribute] stock-only private API
+    c._sql('PRAGMA wal_checkpoint(TRUNCATE)')  # ty: ignore[missing-union-attribute] stock-only private API
 else:
-    c.checkpoint()  # ty: ignore[unresolved-attribute] oxide-only; the union includes stock diskcache
+    c.checkpoint()  # ty: ignore[missing-union-attribute] oxide-only; the union includes stock diskcache
 db = 'cache.db' if backend == 'stock' else 'diskcache-oxide.sqlite'
 wal = os.path.join(d, db + '-wal')
 size0 = os.path.getsize(wal) if os.path.exists(wal) else 0

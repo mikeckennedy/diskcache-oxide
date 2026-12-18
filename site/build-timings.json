@@ -1,1725 +1,1730 @@
 {
-  "build_time": "2026-12-16T17:40:28Z",
-  "total_seconds": 148.946,
+  "build_time": "2026-12-17T21:06:53Z",
+  "total_seconds": 96.415,
   "pages": [
     {
       "page": "user-guide/troubleshooting.qmd",
-      "seconds": 16.599,
+      "seconds": 1.976,
       "frozen": false
     },
     {
       "page": "changelog.qmd",
-      "seconds": 1.797,
-      "frozen": false
-    },
-    {
-      "page": "reference/index.qmd",
-      "seconds": 0.8,
+      "seconds": 1.836,
       "frozen": false
     },
     {
       "page": "user-guide/errors.qmd",
-      "seconds": 0.614,
-      "frozen": false
-    },
-    {
-      "page": "example-apps/django.qmd",
-      "seconds": 0.538,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/divergences.qmd",
-      "seconds": 0.511,
+      "seconds": 0.677,
       "frozen": false
     },
     {
       "page": "reference/Cache.qmd",
-      "seconds": 0.495,
+      "seconds": 0.651,
       "frozen": false
     },
     {
-      "page": "recipes/upgrading.qmd",
-      "seconds": 0.49,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.qmd",
-      "seconds": 0.484,
+      "page": "user-guide/divergences.qmd",
+      "seconds": 0.619,
       "frozen": false
     },
     {
       "page": "user-guide/concurrency-and-forks.qmd",
-      "seconds": 0.478,
+      "seconds": 0.569,
       "frozen": false
     },
     {
-      "page": "reference/NullCache.__reversed__.qmd",
-      "seconds": 0.45,
+      "page": "reference/FanoutCache.qmd",
+      "seconds": 0.565,
+      "frozen": false
+    },
+    {
+      "page": "example-apps/django.qmd",
+      "seconds": 0.523,
+      "frozen": false
+    },
+    {
+      "page": "recipes/upgrading.qmd",
+      "seconds": 0.513,
       "frozen": false
     },
     {
       "page": "recipes/web-workers.qmd",
-      "seconds": 0.444,
-      "frozen": false
-    },
-    {
-      "page": "reference/TypeRegistry.qmd",
-      "seconds": 0.444,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.read1.qmd",
-      "seconds": 0.442,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/getting-started.qmd",
-      "seconds": 0.442,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.transact.qmd",
-      "seconds": 0.441,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.read.qmd",
-      "seconds": 0.434,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.readable.qmd",
-      "seconds": 0.425,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.decr.qmd",
-      "seconds": 0.421,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.iterkeys.qmd",
-      "seconds": 0.421,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.readall.qmd",
-      "seconds": 0.421,
-      "frozen": false
-    },
-    {
-      "page": "reference/ForkedInsideTransactionError.qmd",
-      "seconds": 0.419,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.cull_limit.qmd",
-      "seconds": 0.417,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.timeout.qmd",
-      "seconds": 0.417,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.set.qmd",
-      "seconds": 0.416,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.evict.qmd",
-      "seconds": 0.416,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.memoize.qmd",
-      "seconds": 0.416,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.maintenance_stats.qmd",
-      "seconds": 0.416,
-      "frozen": false
-    },
-    {
-      "page": "reference/StreamingCacheLike.qmd",
-      "seconds": 0.415,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.expire.qmd",
-      "seconds": 0.414,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__setitem__.qmd",
-      "seconds": 0.414,
+      "seconds": 0.478,
       "frozen": false
     },
     {
       "page": "reference/NullCache.qmd",
-      "seconds": 0.413,
+      "seconds": 0.47,
       "frozen": false
     },
     {
-      "page": "reference/NullCache.memoize.qmd",
-      "seconds": 0.412,
-      "frozen": false
-    },
-    {
-      "page": "reference/ForeignValueError.qmd",
-      "seconds": 0.411,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.read.qmd",
-      "seconds": 0.411,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.iterkeys.qmd",
-      "seconds": 0.409,
-      "frozen": false
-    },
-    {
-      "page": "reference/Memoized.qmd",
-      "seconds": 0.409,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.qmd",
-      "seconds": 0.409,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.get.qmd",
-      "seconds": 0.408,
-      "frozen": false
-    },
-    {
-      "page": "reference/TransactionalCacheLike.qmd",
-      "seconds": 0.408,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.cull.qmd",
-      "seconds": 0.407,
-      "frozen": false
-    },
-    {
-      "page": "index.qmd",
-      "seconds": 0.406,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.decr.qmd",
-      "seconds": 0.406,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.pop.qmd",
-      "seconds": 0.405,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.compress.qmd",
-      "seconds": 0.404,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.eviction_policy.qmd",
-      "seconds": 0.404,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.touch.qmd",
-      "seconds": 0.404,
-      "frozen": false
-    },
-    {
-      "page": "reference/MaintenanceStats.qmd",
-      "seconds": 0.404,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.peekitem.qmd",
-      "seconds": 0.402,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.add.qmd",
-      "seconds": 0.401,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.get.qmd",
-      "seconds": 0.401,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.stats.qmd",
-      "seconds": 0.401,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__exit__.qmd",
-      "seconds": 0.4,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.peek.qmd",
-      "seconds": 0.4,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.pop.qmd",
-      "seconds": 0.4,
-      "frozen": false
-    },
-    {
-      "page": "reference/Lock.qmd",
-      "seconds": 0.399,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.incr.qmd",
-      "seconds": 0.399,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.cull.qmd",
-      "seconds": 0.398,
-      "frozen": false
-    },
-    {
-      "page": "reference/sqlite_compile_options.qmd",
-      "seconds": 0.398,
-      "frozen": false
-    },
-    {
-      "page": "reference/Averager.qmd",
-      "seconds": 0.397,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.incr.qmd",
-      "seconds": 0.397,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.pull.qmd",
-      "seconds": 0.397,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aset_many.qmd",
-      "seconds": 0.397,
+      "page": "user-guide/getting-started.qmd",
+      "seconds": 0.47,
       "frozen": false
     },
     {
       "page": "user-guide/django.qmd",
-      "seconds": 0.397,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.clear.qmd",
-      "seconds": 0.396,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.delete.qmd",
-      "seconds": 0.396,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.pop.qmd",
-      "seconds": 0.396,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.transact.qmd",
-      "seconds": 0.396,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.writable.qmd",
-      "seconds": 0.396,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__reversed__.qmd",
-      "seconds": 0.395,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.register.qmd",
-      "seconds": 0.395,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.set.qmd",
-      "seconds": 0.395,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.transact.qmd",
-      "seconds": 0.394,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.qmd",
-      "seconds": 0.394,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__iter__.qmd",
-      "seconds": 0.394,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.evict.qmd",
-      "seconds": 0.394,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.__exit__.qmd",
-      "seconds": 0.394,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.tell.qmd",
-      "seconds": 0.394,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.stats.qmd",
-      "seconds": 0.393,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__exit__.qmd",
-      "seconds": 0.393,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.delete.qmd",
-      "seconds": 0.393,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.get.qmd",
-      "seconds": 0.393,
-      "frozen": false
-    },
-    {
-      "page": "reference/TransactionAborted.qmd",
-      "seconds": 0.393,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.close.qmd",
-      "seconds": 0.393,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.readinto.qmd",
-      "seconds": 0.393,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.check.qmd",
-      "seconds": 0.392,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.push.qmd",
-      "seconds": 0.392,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.touch.qmd",
-      "seconds": 0.392,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__contains__.qmd",
-      "seconds": 0.392,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.volume.qmd",
-      "seconds": 0.392,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__repr__.qmd",
-      "seconds": 0.392,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.add.qmd",
-      "seconds": 0.392,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__bool__.qmd",
-      "seconds": 0.391,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.iterkeys.qmd",
-      "seconds": 0.391,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.durable.qmd",
-      "seconds": 0.391,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.reset.qmd",
-      "seconds": 0.391,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.set.qmd",
-      "seconds": 0.391,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.shards.qmd",
-      "seconds": 0.391,
-      "frozen": false
-    },
-    {
-      "page": "reference/register_type.qmd",
-      "seconds": 0.391,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.cull.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.maintenance_stats.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.memoize.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__setitem__.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.read.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/Key.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__getitem__.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.check.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.reset.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/RLock.qmd",
-      "seconds": 0.39,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.read.qmd",
-      "seconds": 0.389,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.checkpoint.qmd",
-      "seconds": 0.389,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.check.qmd",
-      "seconds": 0.389,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.enabled.qmd",
-      "seconds": 0.389,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.size_limit.qmd",
-      "seconds": 0.389,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.decr.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.remove_old_formats.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.incr.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.remove_old_formats.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.cull.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.clear.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.checkpoint.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.compress_all.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.remove_old_formats.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/ShardedCacheLike.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/switching-from-diskcache.qmd",
-      "seconds": 0.388,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__setitem__.qmd",
-      "seconds": 0.387,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.get.qmd",
-      "seconds": 0.387,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__iter__.qmd",
-      "seconds": 0.387,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.compress_all.qmd",
-      "seconds": 0.387,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.directory.qmd",
-      "seconds": 0.387,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.__iter__.qmd",
-      "seconds": 0.387,
-      "frozen": false
-    },
-    {
-      "page": "reference/BoundedSemaphore.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.close.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.add.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.delete.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.delete.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.incr.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.incr.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.maintenance_stats.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.shard_of.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/FormatMismatchError.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.expire.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.pull.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.push.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/barrier.qmd",
-      "seconds": 0.386,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__iter__.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.__exit__.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.fanout.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.stats.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.remove_old_formats.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__delitem__.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/TransactionBusy.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/UnsafeValueError.qmd",
-      "seconds": 0.385,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.volume.qmd",
-      "seconds": 0.384,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.__getitem__.qmd",
-      "seconds": 0.384,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.__len__.qmd",
-      "seconds": 0.384,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.qmd",
-      "seconds": 0.384,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.checkpoint.qmd",
-      "seconds": 0.384,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__len__.qmd",
-      "seconds": 0.384,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.reset.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.iterkeys.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.remove_old_formats.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__delitem__.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/LayoutMismatchError.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__contains__.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.close.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.__next__.qmd",
-      "seconds": 0.383,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__iter__.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.directory.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.peek.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__bool__.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.decr.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.clear.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.expire.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.seek.qmd",
-      "seconds": 0.382,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.compress.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.evict.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.expire.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__delitem__.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.expire.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.maintenance_stats.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.reset.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheStats.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.decr.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.maintenance_stats.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__exit__.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__len__.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/sqlite_version.qmd",
-      "seconds": 0.381,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__enter__.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.get.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.make_and_validate_key.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.set_many.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.cull_limit.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.stats.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/Timeout.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.closed.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/registered_types.qmd",
-      "seconds": 0.38,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__reversed__.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.checkpoint.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.peekitem.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.check.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.evict.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.disable.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.enabled.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aclose.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/Memoizer.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.enabled.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.touch.qmd",
-      "seconds": 0.379,
+      "seconds": 0.458,
       "frozen": false
     },
     {
       "page": "user-guide/fanoutcache.qmd",
-      "seconds": 0.379,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__contains__.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__len__.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__setitem__.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.delete.qmd",
-      "seconds": 0.378,
+      "seconds": 0.451,
       "frozen": false
     },
     {
       "page": "reference/CacheLike.qmd",
-      "seconds": 0.378,
+      "seconds": 0.447,
       "frozen": false
     },
     {
-      "page": "reference/CacheLike.size_limit.qmd",
-      "seconds": 0.378,
+      "page": "reference/DjangoCache.qmd",
+      "seconds": 0.445,
       "frozen": false
     },
     {
-      "page": "reference/Caches.close_all.qmd",
-      "seconds": 0.378,
+      "page": "user-guide/switching-from-diskcache.qmd",
+      "seconds": 0.42,
       "frozen": false
     },
     {
-      "page": "reference/CorruptValueError.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.adecr.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aget_many.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.cache.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.delete_many.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.get_backend_timeout.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.serve_null.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.touch.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__bool__.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.__len__.qmd",
-      "seconds": 0.378,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__enter__.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__getitem__.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/CorruptKeyError.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aadd.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.add.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.ahas_key.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aset.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.set.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__contains__.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.close.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.size_limit.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__bool__.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "reference/memoize_stampede.qmd",
-      "seconds": 0.377,
-      "frozen": false
-    },
-    {
-      "page": "package-info.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.size_limit.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.__len__.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.eviction_policy.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.pop.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.clear.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.directory.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.adelete_many.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aget.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aincr.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.open_handle.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.pop.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__reversed__.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.volume.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/UnknownFileWarning.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.seekable.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/unregister_type.qmd",
-      "seconds": 0.376,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__getitem__.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.eviction_policy.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.volume.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.cull.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.memoize.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.__enter__.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.expire_all.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.__enter__.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.compress.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.directory.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.durable.qmd",
-      "seconds": 0.375,
-      "frozen": false
-    },
-    {
-      "page": "reference/BUNDLED_SQLITE_VERSION.qmd",
-      "seconds": 0.374,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.close.qmd",
-      "seconds": 0.374,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.get.qmd",
-      "seconds": 0.374,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.check.qmd",
-      "seconds": 0.374,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.evict.qmd",
-      "seconds": 0.374,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.has_key.qmd",
-      "seconds": 0.374,
-      "frozen": false
-    },
-    {
-      "page": "reference/ValueReader.__enter__.qmd",
-      "seconds": 0.374,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.touch.qmd",
-      "seconds": 0.373,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__getitem__.qmd",
-      "seconds": 0.373,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.timeout.qmd",
-      "seconds": 0.373,
-      "frozen": false
-    },
-    {
-      "page": "reference/UNKNOWN.qmd",
-      "seconds": 0.373,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__delitem__.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.cull_limit.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.enabled.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.timeout.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.durable.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.timeout.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.__contains__.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.stats.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.__enter__.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.clear.qmd",
-      "seconds": 0.372,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.compress_all.qmd",
-      "seconds": 0.371,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.set.qmd",
-      "seconds": 0.371,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.stats.qmd",
-      "seconds": 0.371,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.__iter__.qmd",
-      "seconds": 0.371,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.atouch.qmd",
-      "seconds": 0.371,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.get_many.qmd",
-      "seconds": 0.371,
-      "frozen": false
-    },
-    {
-      "page": "reference/registry.qmd",
-      "seconds": 0.371,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.__repr__.qmd",
-      "seconds": 0.37,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.validate_key.qmd",
-      "seconds": 0.37,
-      "frozen": false
-    },
-    {
-      "page": "reference/FanoutCache.add.qmd",
-      "seconds": 0.37,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.__exit__.qmd",
-      "seconds": 0.369,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.clear.qmd",
-      "seconds": 0.369,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.cull_limit.qmd",
-      "seconds": 0.369,
-      "frozen": false
-    },
-    {
-      "page": "reference/Caches.enable.qmd",
-      "seconds": 0.369,
-      "frozen": false
-    },
-    {
-      "page": "reference/ENOVAL.qmd",
-      "seconds": 0.369,
-      "frozen": false
-    },
-    {
-      "page": "reference/NullCache.eviction_policy.qmd",
-      "seconds": 0.367,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.aclear.qmd",
-      "seconds": 0.366,
-      "frozen": false
-    },
-    {
-      "page": "reference/throttle.qmd",
-      "seconds": 0.366,
-      "frozen": false
-    },
-    {
-      "page": "reference/Cache.durable.qmd",
-      "seconds": 0.364,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.directory.qmd",
-      "seconds": 0.364,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.adelete.qmd",
-      "seconds": 0.364,
-      "frozen": false
-    },
-    {
-      "page": "reference/EmptyDirWarning.qmd",
-      "seconds": 0.364,
-      "frozen": false
-    },
-    {
-      "page": "reference/DjangoCache.close.qmd",
-      "seconds": 0.363,
-      "frozen": false
-    },
-    {
-      "page": "reference/CacheLike.enabled.qmd",
-      "seconds": 0.362,
+      "page": "index.qmd",
+      "seconds": 0.41,
       "frozen": false
     },
     {
       "page": "user-guide/caches.qmd",
-      "seconds": 0.356,
+      "seconds": 0.401,
       "frozen": false
     },
     {
       "page": "user-guide/storage-and-wal.qmd",
-      "seconds": 0.352,
+      "seconds": 0.399,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__exit__.qmd",
+      "seconds": 0.396,
       "frozen": false
     },
     {
       "page": "recipes/monitoring.qmd",
-      "seconds": 0.343,
+      "seconds": 0.374,
       "frozen": true
     },
     {
-      "page": "user-guide/new-to-caching.qmd",
-      "seconds": 0.334,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/large-values.qmd",
-      "seconds": 0.328,
+      "page": "reference/diskcache_oxide.Cache.__exit__.qmd",
+      "seconds": 0.371,
       "frozen": false
     },
     {
-      "page": "user-guide/roadmap.qmd",
-      "seconds": 0.324,
+      "page": "reference/TypeRegistry.qmd",
+      "seconds": 0.367,
+      "frozen": false
+    },
+    {
+      "page": "reference/ValueReader.qmd",
+      "seconds": 0.359,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.set.qmd",
+      "seconds": 0.359,
       "frozen": false
     },
     {
       "page": "example-apps/fastapi.qmd",
-      "seconds": 0.321,
+      "seconds": 0.354,
       "frozen": false
     },
     {
-      "page": "user-guide/building-from-source.qmd",
-      "seconds": 0.313,
+      "page": "user-guide/new-to-caching.qmd",
+      "seconds": 0.353,
+      "frozen": true
+    },
+    {
+      "page": "reference/Caches.qmd",
+      "seconds": 0.352,
       "frozen": false
     },
     {
       "page": "user-guide/serialization.qmd",
-      "seconds": 0.31,
+      "seconds": 0.351,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__getitem__.qmd",
+      "seconds": 0.349,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/roadmap.qmd",
+      "seconds": 0.349,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/large-values.qmd",
+      "seconds": 0.347,
+      "frozen": false
+    },
+    {
+      "page": "reference/UNKNOWN.qmd",
+      "seconds": 0.338,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__delitem__.qmd",
+      "seconds": 0.337,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.memoize.qmd",
+      "seconds": 0.333,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.remove_old_formats.qmd",
+      "seconds": 0.333,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/building-from-source.qmd",
+      "seconds": 0.332,
       "frozen": false
     },
     {
       "page": "recipes/work-queues.qmd",
-      "seconds": 0.308,
+      "seconds": 0.329,
       "frozen": true
+    },
+    {
+      "page": "reference/index.qmd",
+      "seconds": 0.329,
+      "frozen": false
     },
     {
       "page": "user-guide/null-cache.qmd",
-      "seconds": 0.297,
-      "frozen": false
-    },
-    {
-      "page": "recipes/docker.qmd",
-      "seconds": 0.293,
-      "frozen": false
-    },
-    {
-      "page": "recipes/caching-expensive-calls.qmd",
-      "seconds": 0.289,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/performance.qmd",
-      "seconds": 0.287,
-      "frozen": false
-    },
-    {
-      "page": "skills.qmd",
-      "seconds": 0.286,
+      "seconds": 0.327,
       "frozen": false
     },
     {
       "page": "recipes/counters.qmd",
-      "seconds": 0.285,
+      "seconds": 0.325,
       "frozen": true
     },
     {
-      "page": "recipes/invalidating-groups.qmd",
-      "seconds": 0.285,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/transactions.qmd",
-      "seconds": 0.285,
+      "page": "reference/diskcache_oxide.Cache.maintenance_stats.qmd",
+      "seconds": 0.32,
       "frozen": false
     },
     {
-      "page": "recipes/single-use-keys.qmd",
-      "seconds": 0.28,
+      "page": "reference/diskcache_oxide.Cache.pop.qmd",
+      "seconds": 0.317,
+      "frozen": false
+    },
+    {
+      "page": "recipes/docker.qmd",
+      "seconds": 0.315,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.incr.qmd",
+      "seconds": 0.312,
+      "frozen": false
+    },
+    {
+      "page": "recipes/caching-expensive-calls.qmd",
+      "seconds": 0.309,
       "frozen": true
     },
     {
-      "page": "recipes/caching-http-responses.qmd",
-      "seconds": 0.279,
-      "frozen": true
-    },
-    {
-      "page": "recipes/sessions.qmd",
-      "seconds": 0.279,
-      "frozen": true
-    },
-    {
-      "page": "recipes/custom-types.qmd",
-      "seconds": 0.278,
-      "frozen": true
-    },
-    {
-      "page": "recipes/asyncio.qmd",
-      "seconds": 0.276,
-      "frozen": true
-    },
-    {
-      "page": "recipes/stale-while-revalidate.qmd",
-      "seconds": 0.276,
-      "frozen": true
-    },
-    {
-      "page": "recipes/site-caches.qmd",
-      "seconds": 0.275,
+      "page": "reference/diskcache_oxide.Cache.clear.qmd",
+      "seconds": 0.308,
       "frozen": false
     },
     {
       "page": "user-guide/coordination.qmd",
-      "seconds": 0.275,
+      "seconds": 0.306,
+      "frozen": false
+    },
+    {
+      "page": "recipes/site-caches.qmd",
+      "seconds": 0.305,
+      "frozen": false
+    },
+    {
+      "page": "recipes/sessions.qmd",
+      "seconds": 0.304,
+      "frozen": true
+    },
+    {
+      "page": "recipes/caching-http-responses.qmd",
+      "seconds": 0.301,
+      "frozen": true
+    },
+    {
+      "page": "recipes/invalidating-groups.qmd",
+      "seconds": 0.301,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/performance.qmd",
+      "seconds": 0.301,
+      "frozen": false
+    },
+    {
+      "page": "skills.qmd",
+      "seconds": 0.299,
+      "frozen": false
+    },
+    {
+      "page": "reference/TransactionalCacheLike.qmd",
+      "seconds": 0.297,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.evict.qmd",
+      "seconds": 0.297,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.iterkeys.qmd",
+      "seconds": 0.297,
       "frozen": false
     },
     {
       "page": "recipes/testing.qmd",
-      "seconds": 0.274,
+      "seconds": 0.296,
       "frozen": true
     },
     {
+      "page": "reference/diskcache_oxide.Cache.reset.qmd",
+      "seconds": 0.296,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.transact.qmd",
+      "seconds": 0.296,
+      "frozen": false
+    },
+    {
       "page": "recipes/index.qmd",
-      "seconds": 0.273,
+      "seconds": 0.295,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/transactions.qmd",
+      "seconds": 0.295,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aclose.qmd",
+      "seconds": 0.294,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.pop.qmd",
+      "seconds": 0.293,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.touch.qmd",
+      "seconds": 0.291,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__enter__.qmd",
+      "seconds": 0.291,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.memoize.qmd",
+      "seconds": 0.29,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__reversed__.qmd",
+      "seconds": 0.289,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__getitem__.qmd",
+      "seconds": 0.289,
+      "frozen": false
+    },
+    {
+      "page": "recipes/single-use-keys.qmd",
+      "seconds": 0.288,
+      "frozen": true
+    },
+    {
+      "page": "recipes/asyncio.qmd",
+      "seconds": 0.287,
+      "frozen": true
+    },
+    {
+      "page": "recipes/custom-types.qmd",
+      "seconds": 0.287,
+      "frozen": true
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.read.qmd",
+      "seconds": 0.287,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.incr.qmd",
+      "seconds": 0.287,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.add.qmd",
+      "seconds": 0.285,
       "frozen": false
     },
     {
       "page": "recipes/rate-limiting.qmd",
-      "seconds": 0.272,
+      "seconds": 0.283,
       "frozen": true
     },
     {
       "page": "recipes/run-once.qmd",
-      "seconds": 0.262,
+      "seconds": 0.282,
       "frozen": true
     },
     {
+      "page": "recipes/stale-while-revalidate.qmd",
+      "seconds": 0.282,
+      "frozen": true
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.atouch.qmd",
+      "seconds": 0.282,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__delitem__.qmd",
+      "seconds": 0.28,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.pull.qmd",
+      "seconds": 0.28,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__getitem__.qmd",
+      "seconds": 0.279,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.stats.qmd",
+      "seconds": 0.278,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__setitem__.qmd",
+      "seconds": 0.278,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.transact.qmd",
+      "seconds": 0.278,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.get.qmd",
+      "seconds": 0.277,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.size_limit.qmd",
+      "seconds": 0.277,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.delete.qmd",
+      "seconds": 0.276,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.clear.qmd",
+      "seconds": 0.275,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__setitem__.qmd",
+      "seconds": 0.274,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__len__.qmd",
+      "seconds": 0.272,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.maintenance_stats.qmd",
+      "seconds": 0.272,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aget.qmd",
+      "seconds": 0.271,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.incr.qmd",
+      "seconds": 0.27,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.remove_old_formats.qmd",
+      "seconds": 0.269,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.stats.qmd",
+      "seconds": 0.269,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.adelete.qmd",
+      "seconds": 0.269,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.expire.qmd",
+      "seconds": 0.269,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.add.qmd",
+      "seconds": 0.269,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__enter__.qmd",
+      "seconds": 0.268,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.peek.qmd",
+      "seconds": 0.268,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.add.qmd",
+      "seconds": 0.268,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.__exit__.qmd",
+      "seconds": 0.268,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.close.qmd",
+      "seconds": 0.267,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.delete.qmd",
+      "seconds": 0.267,
+      "frozen": false
+    },
+    {
+      "page": "reference/StreamingCacheLike.qmd",
+      "seconds": 0.266,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.enabled.qmd",
+      "seconds": 0.266,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__iter__.qmd",
+      "seconds": 0.266,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.checkpoint.qmd",
+      "seconds": 0.265,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__delitem__.qmd",
+      "seconds": 0.265,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.add.qmd",
+      "seconds": 0.265,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.expire.qmd",
+      "seconds": 0.264,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.push.qmd",
+      "seconds": 0.263,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__iter__.qmd",
+      "seconds": 0.263,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.eviction_policy.qmd",
+      "seconds": 0.263,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.get.qmd",
+      "seconds": 0.263,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__iter__.qmd",
+      "seconds": 0.262,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.eviction_policy.qmd",
+      "seconds": 0.262,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.__contains__.qmd",
+      "seconds": 0.262,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.delete_many.qmd",
+      "seconds": 0.262,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.cull.qmd",
+      "seconds": 0.262,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.get.qmd",
+      "seconds": 0.261,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.maintenance_stats.qmd",
+      "seconds": 0.261,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__enter__.qmd",
+      "seconds": 0.261,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__exit__.qmd",
+      "seconds": 0.26,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.timeout.qmd",
+      "seconds": 0.259,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.set_many.qmd",
+      "seconds": 0.259,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.iterkeys.qmd",
+      "seconds": 0.259,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.peekitem.qmd",
+      "seconds": 0.257,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.remove_old_formats.qmd",
+      "seconds": 0.257,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.get_backend_timeout.qmd",
+      "seconds": 0.257,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.pop.qmd",
+      "seconds": 0.257,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.set.qmd",
+      "seconds": 0.257,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.adelete_many.qmd",
+      "seconds": 0.256,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.validate_key.qmd",
+      "seconds": 0.256,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.pop.qmd",
+      "seconds": 0.256,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.shards.qmd",
+      "seconds": 0.256,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.read.qmd",
+      "seconds": 0.256,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.make_and_validate_key.qmd",
+      "seconds": 0.255,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__setitem__.qmd",
+      "seconds": 0.255,
+      "frozen": false
+    },
+    {
+      "page": "reference/UnknownFileWarning.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__reversed__.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.directory.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.get.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.cache.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.check.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__iter__.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.close.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.compress_all.qmd",
+      "seconds": 0.254,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.decr.qmd",
+      "seconds": 0.253,
+      "frozen": false
+    },
+    {
+      "page": "reference/Lock.qmd",
+      "seconds": 0.252,
+      "frozen": false
+    },
+    {
+      "page": "reference/TransactionBusy.qmd",
+      "seconds": 0.252,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.register.qmd",
+      "seconds": 0.252,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.touch.qmd",
+      "seconds": 0.252,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.clear.qmd",
+      "seconds": 0.252,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.compress.qmd",
+      "seconds": 0.252,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.expire.qmd",
+      "seconds": 0.25,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.reset.qmd",
+      "seconds": 0.25,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.checkpoint.qmd",
+      "seconds": 0.25,
+      "frozen": false
+    },
+    {
+      "page": "reference/CorruptKeyError.qmd",
+      "seconds": 0.249,
+      "frozen": false
+    },
+    {
+      "page": "reference/RLock.qmd",
+      "seconds": 0.249,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.memoize.qmd",
+      "seconds": 0.249,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.set.qmd",
+      "seconds": 0.249,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.check.qmd",
+      "seconds": 0.249,
+      "frozen": false
+    },
+    {
+      "page": "reference/gd-sidebar-reference.qmd",
+      "seconds": 0.249,
+      "frozen": false
+    },
+    {
+      "page": "reference/BoundedSemaphore.qmd",
+      "seconds": 0.248,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.volume.qmd",
+      "seconds": 0.248,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.enabled.qmd",
+      "seconds": 0.248,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.serve_null.qmd",
+      "seconds": 0.248,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__bool__.qmd",
+      "seconds": 0.248,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.get.qmd",
+      "seconds": 0.248,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.__next__.qmd",
+      "seconds": 0.248,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.compress.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__bool__.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.__enter__.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.__getitem__.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.cull.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.clear.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.remove_old_formats.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.set.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.stats.qmd",
+      "seconds": 0.247,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.incr.qmd",
+      "seconds": 0.246,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.directory.qmd",
+      "seconds": 0.246,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aclear.qmd",
+      "seconds": 0.246,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__reversed__.qmd",
+      "seconds": 0.246,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.timeout.qmd",
+      "seconds": 0.246,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__bool__.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.__iter__.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.disable.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.open_handle.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__len__.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.cull.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__repr__.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.push.qmd",
+      "seconds": 0.245,
+      "frozen": false
+    },
+    {
+      "page": "reference/ForkedInsideTransactionError.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__contains__.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.__len__.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.__repr__.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.stats.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.shard_of.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.volume.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__len__.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.cull_limit.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.delete.qmd",
+      "seconds": 0.244,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.reset.qmd",
+      "seconds": 0.243,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.expire_all.qmd",
+      "seconds": 0.243,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.get_many.qmd",
+      "seconds": 0.243,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__contains__.qmd",
+      "seconds": 0.243,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__bool__.qmd",
+      "seconds": 0.243,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.volume.qmd",
+      "seconds": 0.242,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.iterkeys.qmd",
+      "seconds": 0.242,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.size_limit.qmd",
+      "seconds": 0.242,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.close_all.qmd",
+      "seconds": 0.242,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aadd.qmd",
+      "seconds": 0.242,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.remove_old_formats.qmd",
+      "seconds": 0.242,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__contains__.qmd",
+      "seconds": 0.242,
+      "frozen": false
+    },
+    {
+      "page": "reference/CorruptValueError.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.decr.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.check.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.decr.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.stats.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.touch.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__delitem__.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.pull.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.__enter__.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/sqlite_compile_options.qmd",
+      "seconds": 0.241,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.expire.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aget_many.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.cull_limit.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.eviction_policy.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.close.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
+      "page": "reference/register_type.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
+      "page": "reference/registry.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
+      "page": "reference/throttle.qmd",
+      "seconds": 0.24,
+      "frozen": false
+    },
+    {
       "page": "example-apps/index.qmd",
-      "seconds": 0.232,
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/CacheStats.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.check.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.delete.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.fanout.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.size_limit.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__reversed__.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.directory.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.eviction_policy.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.seek.qmd",
+      "seconds": 0.239,
+      "frozen": false
+    },
+    {
+      "page": "reference/memoize_stampede.qmd",
+      "seconds": 0.239,
       "frozen": false
     },
     {
       "page": "license.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/Averager.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/Key.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.cull.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.__enter__.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.checkpoint.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.read.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.volume.qmd",
+      "seconds": 0.238,
+      "frozen": false
+    },
+    {
+      "page": "reference/Memoized.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/ShardedCacheLike.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/TransactionAborted.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__contains__.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.set.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.stats.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.get.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.transact.qmd",
+      "seconds": 0.237,
+      "frozen": false
+    },
+    {
+      "page": "reference/UnsafeValueError.qmd",
+      "seconds": 0.236,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.durable.qmd",
+      "seconds": 0.236,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.compress.qmd",
+      "seconds": 0.236,
+      "frozen": false
+    },
+    {
+      "page": "reference/MaintenanceStats.qmd",
+      "seconds": 0.235,
+      "frozen": false
+    },
+    {
+      "page": "reference/Timeout.qmd",
+      "seconds": 0.235,
+      "frozen": false
+    },
+    {
+      "page": "reference/barrier.qmd",
+      "seconds": 0.235,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.__len__.qmd",
+      "seconds": 0.235,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.close.qmd",
+      "seconds": 0.235,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.evict.qmd",
+      "seconds": 0.235,
+      "frozen": false
+    },
+    {
+      "page": "reference/FormatMismatchError.qmd",
+      "seconds": 0.234,
+      "frozen": false
+    },
+    {
+      "page": "reference/LayoutMismatchError.qmd",
+      "seconds": 0.234,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.decr.qmd",
+      "seconds": 0.234,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.memoize.qmd",
+      "seconds": 0.234,
+      "frozen": false
+    },
+    {
+      "page": "reference/registered_types.qmd",
+      "seconds": 0.234,
+      "frozen": false
+    },
+    {
+      "page": "reference/ENOVAL.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/Memoizer.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.adecr.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aset_many.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__exit__.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.peekitem.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.__iter__.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.read.qmd",
+      "seconds": 0.233,
+      "frozen": false
+    },
+    {
+      "page": "reference/ForeignValueError.qmd",
+      "seconds": 0.232,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.check.qmd",
+      "seconds": 0.232,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.cull_limit.qmd",
+      "seconds": 0.232,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Caches.enable.qmd",
+      "seconds": 0.232,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.size_limit.qmd",
+      "seconds": 0.232,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.close.qmd",
+      "seconds": 0.231,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.__getitem__.qmd",
+      "seconds": 0.231,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.touch.qmd",
+      "seconds": 0.231,
+      "frozen": false
+    },
+    {
+      "page": "package-info.qmd",
+      "seconds": 0.23,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.delete.qmd",
+      "seconds": 0.23,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.reset.qmd",
+      "seconds": 0.23,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.timeout.qmd",
+      "seconds": 0.23,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.closed.qmd",
+      "seconds": 0.23,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.timeout.qmd",
+      "seconds": 0.229,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aincr.qmd",
+      "seconds": 0.229,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.aset.qmd",
+      "seconds": 0.229,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.__setitem__.qmd",
+      "seconds": 0.229,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.pop.qmd",
+      "seconds": 0.229,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.__exit__.qmd",
+      "seconds": 0.229,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.checkpoint.qmd",
+      "seconds": 0.228,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.evict.qmd",
+      "seconds": 0.228,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.add.qmd",
+      "seconds": 0.228,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.compress_all.qmd",
+      "seconds": 0.228,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.peek.qmd",
+      "seconds": 0.228,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.readall.qmd",
+      "seconds": 0.228,
+      "frozen": false
+    },
+    {
+      "page": "reference/sqlite_version.qmd",
+      "seconds": 0.228,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.enabled.qmd",
+      "seconds": 0.227,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.ahas_key.qmd",
+      "seconds": 0.227,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.clear.qmd",
+      "seconds": 0.227,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.durable.qmd",
+      "seconds": 0.227,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.enabled.qmd",
+      "seconds": 0.227,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.readable.qmd",
+      "seconds": 0.227,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.compress_all.qmd",
+      "seconds": 0.226,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.decr.qmd",
+      "seconds": 0.226,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.cull.qmd",
+      "seconds": 0.226,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.directory.qmd",
+      "seconds": 0.226,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.DjangoCache.has_key.qmd",
+      "seconds": 0.226,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.iterkeys.qmd",
+      "seconds": 0.226,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.readinto.qmd",
+      "seconds": 0.226,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.clear.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.maintenance_stats.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.directory.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.enabled.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.__len__.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.seekable.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.tell.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/unregister_type.qmd",
+      "seconds": 0.225,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.Cache.cull_limit.qmd",
+      "seconds": 0.224,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.touch.qmd",
+      "seconds": 0.224,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.read1.qmd",
+      "seconds": 0.224,
+      "frozen": false
+    },
+    {
+      "page": "reference/EmptyDirWarning.qmd",
       "seconds": 0.223,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.durable.qmd",
+      "seconds": 0.223,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.evict.qmd",
+      "seconds": 0.223,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.FanoutCache.durable.qmd",
+      "seconds": 0.222,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.evict.qmd",
+      "seconds": 0.222,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.expire.qmd",
+      "seconds": 0.222,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.incr.qmd",
+      "seconds": 0.221,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.NullCache.maintenance_stats.qmd",
+      "seconds": 0.219,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.CacheLike.close.qmd",
+      "seconds": 0.218,
+      "frozen": false
+    },
+    {
+      "page": "reference/BUNDLED_SQLITE_VERSION.qmd",
+      "seconds": 0.217,
+      "frozen": false
+    },
+    {
+      "page": "reference/diskcache_oxide.ValueReader.writable.qmd",
+      "seconds": 0.214,
       "frozen": false
     }
   ]

@@ -61,12 +61,13 @@ venv/bin/ty check --python venv
 
 # Everything CI would run, on 3.14, 3.14t, 3.15 and 3.15t (add --slow for the slow tests)
 scripts/check.sh
+pwsh -NoProfile -File scripts\check_windows.ps1   # the same on Windows, one pytest per unit test file; -NoRust skips clippy and cargo test
 
 # Benchmarks (AC power, nothing else heavy running)
 venv/bin/python -m bench.gate            # latency and throughput gate vs diskcache, 3.14
 .venv-ft/bin/python -m bench.gate        # 3.14t
 
-# Docs: builds with Quarto + Great Docs (>=0.17) and mirrors into site/ (committed). Needs the docs group in venv/:
+# Docs: builds with Quarto + Great Docs (>=0.18) and mirrors into site/ (committed). Needs the docs group in venv/:
 # `uv pip install --python venv/bin/python --group docs` (Great Docs runs the docs' code cells in venv/).
 make docs
 make docs-serve
@@ -105,6 +106,7 @@ Every heavy job on the Mac runs under `nice -n 20` so the machine stays usable, 
 - A step is done when `cargo clippy`/`cargo test` pass and the suite is green on both 3.14 (`venv/`) and 3.14t (`.venv-ft/`), against oxide. `scripts/check.sh` before a phase ends.
 - Commit and push to `main` at the end of each phase (standing approval). Mid-phase commits, other branches, force-pushes, filing upstream issues and publishing to PyPI need Michael to ask. Commit messages are one descriptive paragraph on a single line saying what changed and why (see `git log`); no `Co-Authored-By` lines.
 - Record user-visible changes in `CHANGELOG.md` under Unreleased. The version lives in `Cargo.toml` (`workspace.package.version`); `pyproject.toml` reads it dynamically.
+- Update the dependencies and the toolchain by [the process in plan 38](plans/38-dependency-updates.md#the-process-this-leaves-behind). If the next release needs the full gate anyway (`scripts/release_tier.sh`), do it on that release's branch once the feature work is done and before the gate starts, so one gate and one 24-hour soak cover both. Otherwise do it on its own branch right after a release. Never add a bump once the gate has started.
 - Release: pick the gate from the tiers below, then PGO wheels (`make wheels`) and PyPI. PyPI already holds a `0.0.1` placeholder and a yanked `0.1.0.dev1`; those filenames can never be reused.
 
 ### Release tiers
@@ -115,7 +117,7 @@ The gate depends on what a change touches, not how big it is: a one-line change 
 |---|---|---|
 | None | Docs, recipes, the skill, scripts, benchmarks, tests that don't change shipped code | No release. `make docs` for docs; run what a script change affects |
 | Patch | Python-only code, the codecs (without changing the bytes they write), error messages, `durable`, `check`, `stats`, `queue`, the PyO3 layer, an isolated Rust fix outside the full-tier areas | `scripts/check.sh` (all four Pythons), `scripts/sanitize.sh --quick`, a 2-hour soak in the release shape (`soak/run.sh --hours 2 --procs 7 --threads 4 --rate 180000 --fanout-threads 16`). Release, then run the 24-hour soak on the released commit; if it finds a problem, yank and fix |
-| Full | Locks, the fork gate, `sync`, the lock-free `stack`, `sqlite_mutex` and `sqlite`, `lockwait`, `poison`, `pool`, `store`, `open`, the WAL, value files (`spill`), `rows`, `ops`, `maintenance` (eviction, `cull`, `clear`), `background` (the maintenance thread, its turns and its fork stop), any `unsafe`, the core's integration tests, `.cargo/config.toml` (SQLite's compile flags), `rust-toolchain.toml`, or a new SQLite, rusqlite or PyO3 | Every sanitizer lane, then a 24-hour soak on the final commit, before the release |
+| Full | Locks, the fork gate, `sync`, the lock-free `stack`, `sqlite_mutex` and `sqlite`, `lockwait`, `poison`, `pool`, `store`, `open`, the WAL, value files (`spill`), `rows`, `ops`, `maintenance` (eviction, `cull`, `clear`), `background` (the maintenance thread, its turns and its fork stop), any `unsafe`, the core's integration tests, `.cargo/config.toml` (SQLite's compile flags), `rust-toolchain.toml`, or a new SQLite, rusqlite, PyO3, zstd, `libc` or `cc` (the script reads `Cargo.lock`) | Every sanitizer lane, then a 24-hour soak on the final commit, before the release |
 | Format | Anything that changes what's on disk: `schema`, key encoding, the fanout root, the bytes a codec writes | A minor bump (the last number still goes up: 0.2.3 to 0.3.4), the full gate, and upgrade notes first in the changelog entry (see `docs-source/recipes/upgrading.qmd`) |
 
 Every soak, either length, uses the release shape: `--procs 7 --threads 4 --rate 180000 --fanout-threads 16`. Without `--rate` the load runs unpaced and saturates the disk. The patch soak is 2 hours, not 30 minutes, because of the record: the only soak that has failed (2026-11-07, run without `--rate`, so `durable` calls overran their budget) first failed at 1.17 hours and again at 1.58. Problems that build up under load take more than half an hour to show. Every other soak through 2026-11-10 passed. A 2-hour run's leak check can flag workers whose RSS rises and falls in a slow wave, since it's tuned for 24 hours; that flag is a WARN, not a failure.

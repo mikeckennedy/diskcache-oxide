@@ -2,8 +2,7 @@
 
 The [Django example](https://github.com/mikeckennedy/diskcache-oxide/tree/main/examples/django) is a small Django project that runs Django's cache framework on diskcache-oxide, under gunicorn with four workers that share one cache on disk. It's deliberately small: one view per way Django uses a cache, over a slow stand-in database so you can see the cache save the time. This page walks through it file by file. The [Django cache backend](../user-guide/django.md) guide page is the reference for every setting it uses.
 
-
-# Run it
+## Run it
 
 From `examples/django`, in an environment with diskcache-oxide, Django and gunicorn:
 
@@ -15,8 +14,7 @@ gunicorn -c gunicorn.conf.py          # four workers on 127.0.0.1:8000
 
 Open <http://127.0.0.1:8000> and reload. The session counter goes up on every reload while the episode list keeps the time it was rendered at. Open an episode twice: the second visit shows the same render time, because it came from the cache. Every response carries an `X-Worker` header with the pid of the worker that answered, so `curl -i` shows different workers serving the same cached page.
 
-
-# The files
+## The files
 
 - `demo/settings.py`: the two cache aliases, sessions and logging. Most of what this page is about.
 - `demo/views.py`: one view per way Django uses a cache.
@@ -25,8 +23,7 @@ Open <http://127.0.0.1:8000> and reload. The session counter goes up on every re
 - `demo/middleware.py`: the `X-Worker` and `X-Warmed-In` headers.
 - `tests/`: the views through Django's test client, then gunicorn with four real workers.
 
-
-# Two aliases: one for pages, one for state
+## Two aliases: one for pages, one for state
 
 The first decision is the one that matters most. Pages and fragments are cache: if they're lost, the next request rebuilds them. Sessions and counters are state: if a write is lost, a visitor is logged out or a count is wrong. They need opposite settings, so they get two aliases in two directories ([state isn't cache](../user-guide/caches.md#state-isnt-cache) explains why):
 
@@ -55,8 +52,7 @@ CACHES = {
 
 The layout keeps them apart on disk too: `cache/` holds only what can be rebuilt, so a deploy can delete it safely, and `state/` must never go with it.
 
-
-# Sessions on the state alias
+## Sessions on the state alias
 
 ``` python
 SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
@@ -69,8 +65,7 @@ Django's cache session engine keeps each session in the cache, so a visitor's se
 
 This demo makes a session for every visitor to `/`, to show the counter. A real site shouldn't make sessions for anonymous visitors, since a `state` alias that never evicts grows with every one.
 
-
-# The per-view cache
+## The per-view cache
 
 ``` python
 @cache_page(60)
@@ -84,8 +79,7 @@ def episode(request: HttpRequest, number: int) -> HttpResponse:
 
 The view doesn't read the session, and that matters. `SessionMiddleware` adds `Vary: Cookie` to a response whose view touched the session, but only after `cache_page` has already stored it, so the stored copy doesn't vary on the cookie and one visitor's page would be served to everyone. A `cache_page` view that must read the session needs `@vary_on_cookie` as well. The per-view cache keys also include the `Host` header, which is why `ALLOWED_HOSTS` names real hosts: with `'*'`, anyone could fill the page cache with copies under made-up hosts and push the real pages out.
 
-
-# A template fragment
+## A template fragment
 
 The episode list on the home page is a `{% cache %}` block in `home.html`:
 
@@ -94,7 +88,7 @@ The episode list on the home page is a `{% cache %}` block in `home.html`:
 <p>Episode list rendered at {{ rendered_at|floatformat:3 }} (cached for ten minutes).</p>
 <ul id="episodes" data-rendered-at="{{ rendered_at }}">
   {% for episode in episodes %}
-  <li>[{{ episode.title }}](/episode/{{ episode.number }})</li>
+  <li><a href="/episode/{{ episode.number }}">{{ episode.title }}</a></li>
   {% endfor %}
 </ul>
 {% endcache %}
@@ -102,8 +96,7 @@ The episode list on the home page is a `{% cache %}` block in `home.html`:
 
 The view passes `catalog.episode_list` itself, not its result. Django templates call a callable when they use it, so the slow load runs only when the fragment misses. The rest of the page, the session counter included, renders on every request.
 
-
-# The low-level API
+## The low-level API
 
 ``` python
 def stats(request: HttpRequest) -> JsonResponse:
@@ -118,10 +111,9 @@ def visits(request: HttpRequest) -> JsonResponse:
 
 `get_or_set` is cache-aside in one call: it returns the cached value or computes, stores and returns it. Two workers that miss at once both compute; the cache doesn't hold one back.
 
-The visit counter is state, so it lives on `state`. [add](../reference/Cache.add.md#diskcache_oxide.Cache.add) stores 0 only if the key isn't there yet, and [incr](../reference/Cache.incr.md#diskcache_oxide.Cache.incr) is atomic across processes, so with four workers taking requests at once every count is handed out exactly once. On Django 5.2 and 6.0, Django's own [aincr](../reference/DjangoCache.aincr.md#diskcache_oxide.DjangoCache.aincr) is a get and then a set; [DjangoCache](../reference/DjangoCache.md#diskcache_oxide.DjangoCache) overrides it, so the async form is atomic too.
+The visit counter is state, so it lives on `state`. `add` stores 0 only if the key isn't there yet, and `incr` is atomic across processes, so with four workers taking requests at once every count is handed out exactly once. On Django 5.2 and 6.0, Django's own [aincr](../reference/diskcache_oxide.DjangoCache.aincr.md) is a get and then a set; [DjangoCache](../reference/DjangoCache.md#diskcache_oxide.DjangoCache) overrides it, so the async form is atomic too.
 
-
-# gunicorn, forking and the warm cache
+## gunicorn, forking and the warm cache
 
 ``` python
 # gunicorn.conf.py
@@ -149,13 +141,11 @@ Opening a cache before forking is safe: every worker keeps using the handle it i
 
 `timeout = 30` is gunicorn's worker timeout. It's well past the cache's 1 second lock wait, so a write stuck behind a held lock raises [Timeout](../reference/Timeout.md#diskcache_oxide.Timeout) long before gunicorn would kill the worker.
 
-
-# Seeing which worker answered
+## Seeing which worker answered
 
 `demo/middleware.py` adds two headers to every response: `X-Worker`, the pid of the worker that answered, and `X-Warmed-In`, the pid of the process that warmed the cache, which under `preload_app` is the master. The middleware sits outside `cache_page`, so the headers are set on every response, a cached one included, and are never stored with it.
 
-
-# Logging
+## Logging
 
 ``` python
 LOGGING = {
@@ -171,8 +161,7 @@ LOGGING = {
 
 The `diskcache_oxide` logger is where a durable alias reports what it absorbed: a dropped write, a failed read, a directory that couldn't open. Keep it, or the durable alias's outages are silent. `django.request` is there because with `DEBUG` off, Django sends a 500's traceback only to `mail_admins`, and a failed write on `state` (which raises, by design) should show up in the log too.
 
-
-# The tests
+## The tests
 
 The [tests](https://github.com/mikeckennedy/diskcache-oxide/tree/main/examples/django/tests) come in two parts. `test_pages.py` runs each view through Django's test client: the per-view cache serves the stored response, a missing episode is a 404 and isn't cached, the fragment renders once, the session lands in the `state` alias, `get_or_set` computes once, `manage.py check` passes, and a durable session alias is refused.
 
@@ -193,9 +182,8 @@ done
 venv/bin/pytest -c examples/django/pyproject.toml examples/django/tests
 ```
 
+## Where to go next
 
-# Where to go next
-
-- The [Django cache backend](../user-guide/django.md) guide page: every setting, what's refused and why, errors and what [durable](../reference/Cache.durable.md#diskcache_oxide.Cache.durable) covers, and coming from diskcache's backend.
+- The [Django cache backend](../user-guide/django.md) guide page: every setting, what's refused and why, errors and what `durable` covers, and coming from diskcache's backend.
 - The [FastAPI example](fastapi.md), which does the same jobs with diskcache-oxide's own API, plus rate limits, a work queue and a job only one worker runs.
 - [Sharing a cache across web workers](../recipes/web-workers.md), the production setup this example follows.

@@ -689,7 +689,7 @@ def caller_holding_the_logging_lock(directory: Path) -> None:
 
     other = filled(directory, 'other')
     fork = StuckFork(directory)
-    with logging._lock:  # ty: ignore[unresolved-attribute]
+    with logging._lock:  # ty: ignore[missing-attribute]
         fork.start_fork()
         start = time.monotonic()
         try:

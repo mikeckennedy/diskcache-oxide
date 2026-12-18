@@ -2,8 +2,7 @@
 
 If you've never put a cache in front of anything, this page is the ten minutes that make the rest of the docs read easily. If you have, skip to [Getting started](getting-started.md); nothing here is specific to diskcache-oxide except the examples.
 
-
-# What a cache is
+## What a cache is
 
 A cache is a copy of an answer, kept somewhere cheaper to reach than wherever the answer came from. The database can tell you the ten most popular episodes, but it takes a few milliseconds and some of its attention to do it, and the answer is the same for everyone who asks in the next five minutes. So you ask once, keep the answer, and hand out the copy.
 
@@ -14,7 +13,6 @@ Something is worth caching when all three of these are true:
 - **A slightly old answer is acceptable, or you can tell when it stops being right.** This is the one that bites, and the rest of this page is mostly about it.
 
 Here it is in the smallest possible form. The first call does the work; the second gets the copy:
-
 
 ``` python
 import tempfile
@@ -38,15 +36,12 @@ for attempt in ('first call', 'second call'):
     print(f'{attempt}: {(time.perf_counter() - start) * 1000:.2f} ms')
 ```
 
-
     first call: 55.26 ms
     second call: 0.01 ms
 
-
 That shape, check the cache, do the work on a miss, store the result, is called **cache-aside**, and it's the one you'll use most. `@cache.memoize()` wraps it up as a decorator; the [caching recipe](../recipes/caching-expensive-calls.md) shows how.
 
-
-# Why bother
+## Why bother
 
 Three reasons, and you usually get all three at once:
 
@@ -56,8 +51,7 @@ Three reasons, and you usually get all three at once:
 
 The flip side: a cache is a copy, and copies go out of date. Every design decision in caching is a trade between how fresh the answer is and how cheap it is to serve.
 
-
-# The words
+## The words
 
 - **Hit / miss**: A lookup found a live entry, or didn't. The **hit rate** is the fraction of lookups that hit; a cache with a low hit rate is costing you writes for nothing.
 - **Key**: The name an entry is stored under. In diskcache-oxide a key is usually a string like `user:42:profile`; numbers, bytes and tuples such as `('user', 42)` work too.
@@ -69,8 +63,7 @@ The flip side: a cache is a copy, and copies go out of date. Every design decisi
 - **Stampede (thundering herd)**: A popular entry expires and every worker recomputes it at the same instant. See [Serving stale values while refreshing](../recipes/stale-while-revalidate.md).
 - **Negative caching**: Caching "there's no such thing" so a missing record doesn't cost a database query every time someone asks. Use a short expiry.
 
-
-# The first hard thing: invalidation
+## The first hard thing: invalidation
 
 > There are only two hard things in Computer Science: cache invalidation and naming things.
 >
@@ -80,12 +73,11 @@ The flip side: a cache is a copy, and copies go out of date. Every design decisi
 
 Invalidation is hard because the cache can't know when the source changed. It has a copy of the answer; it has no idea the user just renamed themselves. Something has to tell it, and the three ways to do that are the whole of the art:
 
-1.  **Let it expire.** Give every entry an [expire](../reference/Cache.expire.md#diskcache_oxide.Cache.expire), chosen by how stale you can stand: five minutes for a popular list, an hour for a rendered page, a day for a thumbnail. It's the simplest strategy, it needs no knowledge of where the data changes, and it's the one safety net that catches every mistake in the other two. **Always set an expiry, even when you also invalidate explicitly.** An invalidation you forgot is otherwise forever.
+1.  **Let it expire.** Give every entry an `expire`, chosen by how stale you can stand: five minutes for a popular list, an hour for a rendered page, a day for a thumbnail. It's the simplest strategy, it needs no knowledge of where the data changes, and it's the one safety net that catches every mistake in the other two. **Always set an expiry, even when you also invalidate explicitly.** An invalidation you forgot is otherwise forever.
 2.  **Invalidate at the write.** When your code saves the user's new name, it also deletes `user:42:profile`. The next read misses and rebuilds. This gives exact freshness, at the cost of knowing every key the change affects, which is where naming (below) comes in. When many keys depend on one thing, delete them by prefix, store them with a shared tag and drop them all with `evict(tag)`, or change a generation number so the old keys are never read again: [Invalidating groups of keys](../recipes/invalidating-groups.md).
 3.  **Put the version in the key.** If the key is `episode:512:v7:page`, then publishing revision 8 means readers ask for `episode:512:v8:page`, miss, and rebuild, and the old entry is simply never asked for again. Nothing is deleted; the stale copy expires on its own.
 
 Most apps use all three: an expiry on everything, a delete where the write is obvious, and versioned keys for things that have a natural version. Here's the first two, with a dict standing in for the database and a fake clock so the expiry runs instantly:
-
 
 ``` python
 now = [1_000_000.0]
@@ -118,7 +110,6 @@ rename_user(42, 'Samantha')
 print('after rename: ', get_user(42))                  # deleted at the write, so it loads the new name
 ```
 
-
       (loaded from the database)
     first read:    {'name': 'Sam'}
     second read:   {'name': 'Sam'}
@@ -127,11 +118,9 @@ print('after rename: ', get_user(42))                  # deleted at the write, s
       (loaded from the database)
     after rename:  {'name': 'Samantha'}
 
-
 One more rule that saves real grief: **never cache a value that depends on who's asking under a key that doesn't say who's asking.** A profile page cached as `page:profile` will be shown to the next user who asks for it. If the answer depends on the user, the locale, the plan, or the A/B group, the key includes them.
 
-
-# The second hard thing: naming
+## The second hard thing: naming
 
 Keys are names, and the two problems turn out to be the same problem: an invalidation can only find the entries whose names tell it what they depend on. Some conventions that hold up:
 
@@ -140,8 +129,7 @@ Keys are names, and the two problems turn out to be the same problem: an invalid
 - **Include everything the value depends on, and nothing it doesn't.** A key with the request's timestamp in it never hits. A key without the locale serves French pages to English readers.
 - **Keys are cheap.** A long, descriptive key costs almost nothing; a short, clever one costs you a debugging session later.
 
-
-# What goes wrong, and the fix
+## What goes wrong, and the fix
 
 - **Stale data.** Shorter expiry, or an invalidation at the write. If you can't say which writes affect an entry, the expiry is your answer.
 - **A stampede after a deploy or an expiry.** Refresh hot entries ahead of time, or serve the stale copy while one worker rebuilds: [Serving stale values while refreshing](../recipes/stale-while-revalidate.md).
@@ -149,8 +137,7 @@ Keys are names, and the two problems turn out to be the same problem: an invalid
 - **Treating the cache as storage.** An entry can be evicted or expire at any moment, and a deploy can clear the whole directory. Anything you can't rebuild from somewhere else (a session, a one-time token, a counter you haven't flushed) belongs in a cache of its own, opened with `eviction_policy='none'` so nothing is evicted for size, and ideally also somewhere permanent. The [sessions](../recipes/sessions.md) and [counters](../recipes/counters.md) recipes show the pattern.
 - **A bug that might be the cache.** Turn caching off without touching the code that uses it, with [`NullCache`](null-cache.md), and see whether the bug survives.
 
-
-# Where diskcache-oxide fits
+## Where diskcache-oxide fits
 
 There are three usual places to keep a cache, and the choice is about who can see it and what survives:
 

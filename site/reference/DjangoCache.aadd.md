@@ -1,10 +1,10 @@
-## DjangoCache.aadd()
+# DjangoCache.aadd()
 
-
-[add](Cache.add.md#diskcache_oxide.Cache.add), run in one `sync_to_async` call.
-
+`add`, run in one `sync_to_async` call.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L513-L517)
 
 ``` python
 DjangoCache.aadd(

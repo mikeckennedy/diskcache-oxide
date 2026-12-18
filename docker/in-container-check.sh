@@ -89,6 +89,10 @@ fi
 
 sync_env() {  # sync_env <python> <env>
     CARGO_TARGET_DIR="/cache/target/py-$1" dco_env "$2" "$1" || return 1
+    # The `django` group, as in scripts/check.sh: ty and tests/unit/test_django.py need it, and
+    # dco_env leaves it out because it isn't a default group.
+    uv export --quiet --locked --only-group django --no-emit-project --no-hashes --format requirements-txt \
+        | uv pip install --quiet --python "$2/bin/python" -r - || return 1
     # Optional: lets tests/proctitle.py name the processes (dco-pytest[...], dco-bench[...]).
     uv pip install --quiet --python "$2/bin/python" setproctitle || true
 }

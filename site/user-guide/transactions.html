@@ -2,13 +2,16 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="transact(): several writes that commit together or not at all, with TransactionBusy, TransactionAborted and retry.">
 
-<title>Transactions – diskcache-oxide | diskcache-oxide</title>
+<title>Transactions | diskcache-oxide</title>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -438,33 +441,34 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer="" src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer="" src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer="" src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="diskcache-oxide-logo-dark.png">
 <link rel="icon" type="image/x-icon" href="https://mkennedy.codes/docs/diskcache-oxide/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="https://mkennedy.codes/docs/diskcache-oxide/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://mkennedy.codes/docs/diskcache-oxide/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/transactions.html">
+<meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/transactions.html">
+<link rel="alternate" type="text/markdown" href="transactions.md">
 
 
-  <link rel="alternate" type="text/markdown" href="transactions.md">
-  <link rel="canonical" href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/transactions.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Transactions – diskcache-oxide | diskcache-oxide">
-  <meta property="og:description" content="transact(): several writes that commit together or not at all, with TransactionBusy, TransactionAborted and retry.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/diskcache-oxide/user-guide/transactions.html">
-  <meta property="og:site_name" content="diskcache-oxide">
-  <meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Transactions – diskcache-oxide | diskcache-oxide">
-  <meta name="twitter:description" content="transact(): several writes that commit together or not at all, with TransactionBusy, TransactionAborted and retry.">
-  <meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:title" content="Transactions | diskcache-oxide">
+<meta property="og:description" content="transact(): several writes that commit together or not at all, with TransactionBusy, TransactionAborted and retry.">
+<meta property="og:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta property="og:site_name" content="diskcache-oxide">
+<meta name="twitter:title" content="Transactions | diskcache-oxide">
+<meta name="twitter:description" content="transact(): several writes that commit together or not at all, with TransactionBusy, TransactionAborted and retry.">
+<meta name="twitter:image" content="https://mkennedy.codes/docs/diskcache-oxide/assets/diskcache-oxide-slogan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -479,7 +483,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-16">v0.6.10</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -510,15 +514,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="diskcache-oxide" data-stars="35" data-forks="1"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/diskcache-oxide"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/diskcache-oxide" data-issues-url="https://github.com/mikeckennedy/diskcache-oxide/issues" data-requests-url="https://github.com/mikeckennedy/diskcache-oxide/pulls" data-releases-url="https://github.com/mikeckennedy/diskcache-oxide/releases" data-fork-url="https://github.com/mikeckennedy/diskcache-oxide/fork" data-public-api="https://api.github.com/repos/mikeckennedy/diskcache-oxide" data-stars="36" data-forks="1"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
   <nav class="quarto-secondary-nav" aria-label="Toolbar">
@@ -729,7 +732,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </header>
 
 
-<p>Every write is already its own transaction, atomic across every thread and process using the directory. Sometimes one write at a time isn’t enough. A request bumps a total, bumps a per-path counter and records when it happened, and a reader that sees two of those three has seen something that was never true. <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> groups several calls into one: they all commit together when the block exits, or none of them do.</p>
+<p>Every write is already its own transaction, atomic across every thread and process using the directory. Sometimes one write at a time isn’t enough. A request bumps a total, bumps a per-path counter and records when it happened, and a reader that sees two of those three has seen something that was never true. <code>transact()</code> groups several calls into one: they all commit together when the block exits, or none of them do.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> cache.transact() <span class="im">as</span> tx:</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    tx.incr(<span class="st">'requests'</span>)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    tx.incr(<span class="ss">f'requests:</span><span class="sc">{</span>path<span class="sc">}</span><span class="ss">'</span>)</span>
@@ -739,9 +742,9 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1>What the block does</h1>
 <ul>
 <li><strong>Commit on exit, roll back on an exception.</strong> If the block raises, none of its writes are kept, and the exception carries on as usual.</li>
-<li><strong><code>tx</code> is the cache itself.</strong> On the thread that entered the block, every call on that cache directory inside it runs in the transaction, whether you call it on <code>tx</code>, on <a href="../reference/DjangoCache.cache.html#diskcache_oxide.DjangoCache.cache" class="gdls-link gdls-code">cache</a>, or on another <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> handle for the same directory. diskcache’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> yields <code>None</code>, so code written for it keeps working.</li>
-<li><strong>The block reads its own writes.</strong> Other threads and processes see nothing until it commits, and their writes to this directory wait for it, up to their own <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>. Keep blocks short.</li>
-<li><strong>Nesting joins the outer block.</strong> A <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> inside another one on the same directory, on the same thread, joins the outer transaction instead of starting its own. As in diskcache, the inner block’s exit commits nothing, and an exception you catch inside the outer block doesn’t undo the inner block’s writes. Only the outer block’s exit commits.</li>
+<li><strong><code>tx</code> is the cache itself.</strong> On the thread that entered the block, every call on that cache directory inside it runs in the transaction, whether you call it on <code>tx</code>, on <a href="../reference/diskcache_oxide.DjangoCache.cache.html" class="gdls-link gdls-code">cache</a>, or on another <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> handle for the same directory. diskcache’s <code>transact()</code> yields <code>None</code>, so code written for it keeps working.</li>
+<li><strong>The block reads its own writes.</strong> Other threads and processes see nothing until it commits, and their writes to this directory wait for it, up to their own <code>timeout</code>. Keep blocks short.</li>
+<li><strong>Nesting joins the outer block.</strong> A <code>transact()</code> inside another one on the same directory, on the same thread, joins the outer transaction instead of starting its own. As in diskcache, the inner block’s exit commits nothing, and an exception you catch inside the outer block doesn’t undo the inner block’s writes. Only the outer block’s exit commits.</li>
 </ul>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> cache.transact():</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    cache.<span class="bu">set</span>(<span class="st">'a'</span>, <span class="dv">1</span>)</span>
@@ -752,16 +755,16 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">pass</span></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Both 'a' and 'b' are committed: the inner block had no savepoint of its own.</span></span></code></pre></div>
-<p>The object <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> returns is used once: entering it a second time, or while another thread is entering it, raises <code>RuntimeError</code>.</p>
+<p>The object <code>transact()</code> returns is used once: entering it a second time, or while another thread is entering it, raises <code>RuntimeError</code>.</p>
 </section>
 <section id="beginning-one-timeout-and-retry" class="level1">
-<h1>Beginning one: <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> and <code>retry=</code></h1>
-<p>Beginning a transaction takes the directory’s write lock, and waits for it up to the cache’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, as a write does. With <code>retry=True</code> it keeps trying instead. Each attempt waits up to <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a> with the interpreter released, and <code>Ctrl-C</code> is checked between attempts, so a <code>KeyboardInterrupt</code> gets through within one <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>.</p>
+<h1>Beginning one: <code>timeout</code> and <code>retry=</code></h1>
+<p>Beginning a transaction takes the directory’s write lock, and waits for it up to the cache’s <code>timeout</code>, then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, as a write does. With <code>retry=True</code> it keeps trying instead. Each attempt waits up to <code>timeout</code> with the interpreter released, and <code>Ctrl-C</code> is checked between attempts, so a <code>KeyboardInterrupt</code> gets through within one <code>timeout</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> cache.transact(retry<span class="op">=</span><span class="va">True</span>) <span class="im">as</span> tx:</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div>
 <section id="two-caches-at-once-transactionbusy" class="level2">
-<h2 class="anchored" data-anchor-id="two-caches-at-once-transactionbusy">Two caches at once: <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a></h2>
-<p>Inside one cache’s transaction, beginning a transaction on a second cache takes that cache’s write lock if it’s free. If another thread holds it, <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> raises <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a> at once instead of waiting: that thread could be waiting for the lock you hold, and then neither would ever finish. <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a> is a subclass of <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, so existing handlers still catch it, and <code>retry=True</code> never retries it, since trying again while you still hold the first lock can’t help.</p>
+<h2 class="anchored" data-anchor-id="two-caches-at-once-transactionbusy">Two caches at once: <code>TransactionBusy</code></h2>
+<p>Inside one cache’s transaction, beginning a transaction on a second cache takes that cache’s write lock if it’s free. If another thread holds it, <code>transact()</code> raises <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a> at once instead of waiting: that thread could be waiting for the lock you hold, and then neither would ever finish. <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a> is a subclass of <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>, so existing handlers still catch it, and <code>retry=True</code> never retries it, since trying again while you still hold the first lock can’t help.</p>
 <p>To use two caches in one block, always nest them in the same order everywhere in your app, and if <a href="../reference/TransactionBusy.html#diskcache_oxide.TransactionBusy" class="gdls-link gdls-code">TransactionBusy</a> reaches you, leave the outer block and try the whole thing again.</p>
 </section>
 </section>
@@ -771,16 +774,16 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <ul>
 <li>an operation inside it failed in a way that left the transaction unusable (a full disk, an I/O error). Later writes in the block fail at once, and nothing in it commits;</li>
 <li>it was ended from another thread, which rolled it back (below);</li>
-<li>it was ended from inside one of its own operations, such as a pickle hook that calls the block’s <a href="../reference/Cache.__exit__.html#diskcache_oxide.Cache.__exit__" class="gdls-link gdls-code">__exit__</a>. That raises <code>RuntimeError</code> where it’s called, and the transaction rolls back when that operation returns.</li>
+<li>it was ended from inside one of its own operations, such as a pickle hook that calls the block’s <code>__exit__</code>. That raises <code>RuntimeError</code> where it’s called, and the transaction rolls back when that operation returns.</li>
 </ul>
 <p>A commit that can’t finish raises too: a busy or failed <code>COMMIT</code> raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> or an <code>OSError</code>, and nothing is kept.</p>
 <section id="ending-it-from-another-thread" class="level2">
 <h2 class="anchored" data-anchor-id="ending-it-from-another-thread">Ending it from another thread</h2>
-<p>diskcache says a transaction “may not be shared between threads”. In diskcache-oxide, any thread may call the transaction’s <a href="../reference/Cache.__exit__.html#diskcache_oxide.Cache.__exit__" class="gdls-link gdls-code">__exit__</a>, to commit (no exception) or roll back the owner’s transaction. The rules:</p>
+<p>diskcache says a transaction “may not be shared between threads”. In diskcache-oxide, any thread may call the transaction’s <code>__exit__</code>, to commit (no exception) or roll back the owner’s transaction. The rules:</p>
 <ul>
-<li>While the owner is inside one of its own operations (decoding a value, say), a rollback is left to that operation, and happens when it returns. A commit waits for it, up to the cache’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>. A commit that can’t run by then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> and rolls back.</li>
+<li>While the owner is inside one of its own operations (decoding a value, say), a rollback is left to that operation, and happens when it returns. A commit waits for it, up to the cache’s <code>timeout</code>. A commit that can’t run by then raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> and rolls back.</li>
 <li>The owner’s own exit afterwards raises <a href="../reference/TransactionAborted.html#diskcache_oxide.TransactionAborted" class="gdls-link gdls-code">TransactionAborted</a> unless the transaction committed.</li>
-<li>An owner’s exit that comes while the other thread is still committing waits for the outcome, up to the cache’s <a href="../reference/Cache.timeout.html#diskcache_oxide.Cache.timeout" class="gdls-link gdls-code">timeout</a>, and reports it. Past that, it raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> (“whether it committed is unknown”). An exit with an exception passing doesn’t wait.</li>
+<li>An owner’s exit that comes while the other thread is still committing waits for the outcome, up to the cache’s <code>timeout</code>, and reports it. Past that, it raises <a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a> (“whether it committed is unknown”). An exit with an exception passing doesn’t wait.</li>
 <li>Writes the owner makes after another thread ended the transaction run on their own, outside it.</li>
 </ul>
 </section>
@@ -791,22 +794,22 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="a-transaction-belongs-to-a-thread-not-a-task" class="level1">
 <h1>A transaction belongs to a thread, not a task</h1>
-<p>The calls that join a transaction are the ones made on the thread that entered the block. In asyncio, every task on a loop runs on that same thread. So if you <code>await</code> inside the block, another coroutine that runs meanwhile and writes to the same cache joins your transaction, and rolls back with it if your block raises. Don’t <code>await</code> inside a <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> block. An <code>async with cache.transact_async()</code> form, where waiting for the write lock wouldn’t block the event loop, is part of the planned <code>AsyncCache</code> experiment (see the <a href="../user-guide/roadmap.html">roadmap</a>).</p>
+<p>The calls that join a transaction are the ones made on the thread that entered the block. In asyncio, every task on a loop runs on that same thread. So if you <code>await</code> inside the block, another coroutine that runs meanwhile and writes to the same cache joins your transaction, and rolls back with it if your block raises. Don’t <code>await</code> inside a <code>transact()</code> block. An <code>async with cache.transact_async()</code> form, where waiting for the write lock wouldn’t block the event loop, is part of the planned <code>AsyncCache</code> experiment (see the <a href="../user-guide/roadmap.html">roadmap</a>).</p>
 </section>
 <section id="transactions-and-forks" class="level1">
 <h1>Transactions and forks</h1>
 <p>A fork waits for every transaction other threads hold, with no timeout, so the child never inherits half of one (D-012). A long transaction holds up every fork in the process while it’s open, and calls behind that fork time out (see <a href="../user-guide/concurrency-and-forks.html#how-long-a-call-waits-for-a-fork">How long a call waits for a fork</a>). Forking from inside your own transaction can’t be waited for: the child can’t use that cache at all, and every call on it there raises <code>RuntimeError</code> (see <a href="../user-guide/concurrency-and-forks.html#forking-from-inside-your-own-transaction">Forking from inside your own transaction</a>).</p>
 </section>
 <section id="typing-transactionalcachelike" class="level1">
-<h1>Typing: <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a></h1>
-<p><a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="../user-guide/null-cache.html"><code>NullCache</code></a> both have <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>. Annotate with <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a> to accept either and call it:</p>
+<h1>Typing: <code>TransactionalCacheLike</code></h1>
+<p><a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="../user-guide/null-cache.html"><code>NullCache</code></a> both have <code>transact()</code>. Annotate with <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a> to accept either and call it:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> TransactionalCacheLike</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> count(cache: TransactionalCacheLike, path: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> cache.transact() <span class="im">as</span> tx:</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        tx.incr(<span class="st">'requests'</span>)</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        tx.incr(<span class="ss">f'requests:</span><span class="sc">{</span>path<span class="sc">}</span><span class="ss">'</span>)</span></code></pre></div>
-<p>On a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> is a no-op that yields the <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. A <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> is not a <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a>: its <code>transact(*, key)</code> covers only the shard that <code>key</code> lives in, and refuses calls for keys on other shards inside the block. Annotate with <a href="../reference/ShardedCacheLike.html#diskcache_oxide.ShardedCacheLike" class="gdls-link gdls-code">ShardedCacheLike</a> to accept a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> or a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> itself has no <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a>, so a cache whose transactions need more than <code>retry=</code> (a sharded cache’s <code>transact(key=...)</code>) can still be a <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a>. A <a href="../user-guide/caches.html"><code>Caches</code></a> lookup is a <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a>, so <code>caches['general'].transact()</code> type-checks, and a disabled cache’s <a href="../reference/Cache.transact.html#diskcache_oxide.Cache.transact" class="gdls-link gdls-code">transact()</a> is the <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> one.</p>
+<p>On a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, <code>transact()</code> is a no-op that yields the <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. A <a href="../user-guide/fanoutcache.html"><code>FanoutCache</code></a> is not a <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a>: its <code>transact(*, key)</code> covers only the shard that <code>key</code> lives in, and refuses calls for keys on other shards inside the block. Annotate with <a href="../reference/ShardedCacheLike.html#diskcache_oxide.ShardedCacheLike" class="gdls-link gdls-code">ShardedCacheLike</a> to accept a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> or a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>. <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> itself has no <code>transact()</code>, so a cache whose transactions need more than <code>retry=</code> (a sharded cache’s <code>transact(key=...)</code>) can still be a <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a>. A <a href="../user-guide/caches.html"><code>Caches</code></a> lookup is a <a href="../reference/TransactionalCacheLike.html#diskcache_oxide.TransactionalCacheLike" class="gdls-link gdls-code">TransactionalCacheLike</a>, so <code>caches['general'].transact()</code> type-checks, and a disabled cache’s <code>transact()</code> is the <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> one.</p>
 
 
 </section>
@@ -1241,28 +1244,36 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="../github-widget.js"></script>
+<script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
 <script src="../sidebar-filter.js"></script>
 <script src="../dark-mode-toggle.js"></script>
 <script src="../back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
 <script src="../keyboard-nav.js"></script>
 <script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
 <script src="../tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
+<script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
+<script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

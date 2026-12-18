@@ -1,10 +1,10 @@
-## DjangoCache.decr()
+# DjangoCache.decr()
 
-
-Subtract `delta` atomically, as [incr](Cache.incr.md#diskcache_oxide.Cache.incr) adds it.
-
+Subtract `delta` atomically, as `incr` adds it.
 
 Usage
+
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L392-L394)
 
 ``` python
 DjangoCache.decr(
