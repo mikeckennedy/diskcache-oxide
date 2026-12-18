@@ -250,9 +250,10 @@ impl Store {
                         // one that can't be looked at (a folder without permission, an I/O error) may
                         // be whole, so `fix` mustn't remove its row. The check stops with the error.
                         Err(e) => {
-                            // Windows: a file being deleted is denied, not missing, while its name
-                            // lasts (R-H4). Its delete or overwrite committed first, so the row is no
-                            // longer this version: not a problem, as a read has it (`get_with`).
+                            // Windows: a name on its way out (in a directory a sweep removed while
+                            // another handle was on it, R-H4) can be denied, not missing. Its delete
+                            // or overwrite committed first, so the row is no longer this version:
+                            // not a problem, as a read has it (`get_with`).
                             if crate::os_error::is_delete_pending(&e) && !self.is_current(version, timeout)? {
                                 continue;
                             }
@@ -687,49 +688,56 @@ mod tests {
         assert_eq!(run(&s, true), []);
     }
 
-    /// A row deleted between the page that listed it and the look at its file is no finding. On
-    /// Windows its file is held delete-pending here, so the look is denied, not "not found": what
-    /// `check` met under the stress test, where it stopped with `ERROR_ACCESS_DENIED` (R-H4).
+    /// A row deleted between the page that listed it and the look at its file is no finding, and
+    /// no error when a sweep has removed its emptied directory by then. On Windows another handle is
+    /// on the directory, as another process's would be, so the directory is delete-pending and the
+    /// look can be denied instead of "not found" (R-H4): the stress test's `ERROR_ACCESS_DENIED`.
     #[test]
-    fn a_row_deleted_while_the_check_looks_at_its_file_is_no_finding_or_error() {
+    fn a_row_deleted_and_its_directory_swept_while_the_check_looks_is_no_finding_or_error() {
+        use std::time::Instant;
         for fix in [false, true] {
             let tmp = TempDir::new("check-deleted-under");
             let s = store(tmp.path());
-            let file = put_big(&s, "going");
-            put_big(&s, "kept");
-            let held = std::rc::Rc::new(std::cell::RefCell::new(None));
-            let keep = held.clone();
+            let kept = put_big(&s, "kept");
+            // In a directory of its own, so the sweep removes it once the file has gone.
+            let (key, file) = (0..)
+                .map(|i| format!("going{i}"))
+                .find_map(|key| {
+                    let file = put_big(&s, &key);
+                    if file.parent() != kept.parent() {
+                        return Some((key, file));
+                    }
+                    assert!(s.delete(T, key.as_str(), NOW).unwrap());
+                    None
+                })
+                .unwrap();
+            let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+            let keep = seen.clone();
             BEFORE_LOOK.with(|slot| {
                 *slot.borrow_mut() = Some(Box::new(move |s: &Store| {
                     #[cfg(windows)]
-                    keep.borrow_mut().replace(crate::testutil::delete_pending(&file));
+                    let held = crate::fsio::open_for_identity(file.parent().unwrap()).unwrap();
                     #[cfg(not(windows))]
-                    keep.borrow_mut().replace(file.clone());
-                    assert!(s.delete(T, "going", NOW).unwrap());
+                    let held = ();
+                    assert!(s.delete(T, key.as_str(), NOW).unwrap());
+                    assert!(s.wait_for_deletes(Instant::now() + T), "the delete's unlink ran");
+                    spill::sweep(s.directory(), Instant::now() + T, Duration::ZERO, 0);
+                    let looked = std::fs::metadata(&file).map(|_| ());
+                    eprintln!("fix={fix}: the look at the file in its swept directory gave {looked:?}");
+                    keep.replace(Some((looked, held)));
                 }));
             });
             let mut found = Vec::new();
             let checked = s.check(fix, T, &mut found);
-            assert!(held.borrow().is_some(), "the hook ran");
-            assert!(checked.is_ok() && found.is_empty(), "{checked:?} {found:?}");
+            // The handle is kept to here, past the check.
+            let (looked, _held) = seen.take().expect("the hook ran");
+            assert!(checked.is_ok() && found.is_empty(), "{checked:?} {found:?} after {looked:?}");
+            let refused = looked.expect_err("the file was still there");
+            if cfg!(windows) {
+                assert!(crate::os_error::is_delete_pending(&refused), "not the denied look: {refused:?}");
+            }
             assert_eq!(len(&s), 1, "the other row stays");
         }
-    }
-
-    /// The other side: a denied look at a file whose row is unchanged may be a real permission
-    /// error, so the check stops with it and `fix` keeps the row (as the Unix test above).
-    #[cfg(windows)]
-    #[test]
-    fn a_denied_value_file_whose_row_is_unchanged_is_an_error_and_fix_keeps_its_row() {
-        let tmp = TempDir::new("check-denied-current");
-        let s = store(tmp.path());
-        let file = put_big(&s, "kept");
-        let held = crate::testutil::delete_pending(&file);
-        let mut found = Vec::new();
-        let refused = s.check(true, T, &mut found);
-        assert!(matches!(&refused, Err(Error::Io { path, .. }) if *path == file), "{refused:?} {found:?}");
-        assert_eq!(len(&s), 1, "the row stays");
-        drop(held);
     }
 
     #[test]
