@@ -238,6 +238,8 @@ impl Store {
                 // Lossy: a name that isn't UTF-8 becomes one that can't be a value path (below).
                 let name = String::from_utf8_lossy(&name).into_owned();
                 let version = Version::new(id, store_seq);
+                #[cfg(test)]
+                run_hook(self);
                 let problem = match spill::value_path(self.directory(), &name) {
                     None => Some(Finding::BadFilename { name, fixed: false }),
                     Some(path) => match std::fs::metadata(&path) {
@@ -247,7 +249,15 @@ impl Store {
                         // Only a file that isn't there is missing, as a read has it (`spill::read`):
                         // one that can't be looked at (a folder without permission, an I/O error) may
                         // be whole, so `fix` mustn't remove its row. The check stops with the error.
-                        Err(e) => return Err(Error::Io { path, source: e }),
+                        Err(e) => {
+                            // Windows: a file being deleted is denied, not missing, while its name
+                            // lasts (R-H4). Its delete or overwrite committed first, so the row is no
+                            // longer this version: not a problem, as a read has it (`get_with`).
+                            if crate::os_error::is_delete_pending(&e) && !self.is_current(version, timeout)? {
+                                continue;
+                            }
+                            return Err(Error::Io { path, source: e });
+                        }
                         Ok(meta) if i64::try_from(meta.len()).ok() != Some(size) => {
                             Some(Finding::WrongSize { path, expected: size, actual: meta.len(), fixed: false })
                         }
@@ -541,6 +551,23 @@ fn set_fixed(finding: &mut Finding, value: bool) {
 }
 
 #[cfg(test)]
+type TestHook = std::cell::RefCell<Option<Box<dyn FnMut(&Store)>>>;
+
+#[cfg(test)]
+thread_local! {
+    /// Tests only: runs in `check_rows` before it looks at each row's file, the page already read.
+    static BEFORE_LOOK: TestHook = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs the test hook taken out of its slot, so it may call back into the store. It runs once.
+#[cfg(test)]
+fn run_hook(store: &Store) {
+    if let Some(mut run) = BEFORE_LOOK.with(|slot| slot.borrow_mut().take()) {
+        run(store);
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use std::path::Path;
     use std::sync::Arc;
@@ -658,6 +685,51 @@ mod tests {
         assert!(matches!(&refused, Err(Error::Io { path, .. }) if *path == file), "{refused:?} {found:?}");
         assert_eq!(len(&s), 1, "the row stays: its file is whole");
         assert_eq!(run(&s, true), []);
+    }
+
+    /// A row deleted between the page that listed it and the look at its file is no finding. On
+    /// Windows its file is held delete-pending here, so the look is denied, not "not found": what
+    /// `check` met under the stress test, where it stopped with `ERROR_ACCESS_DENIED` (R-H4).
+    #[test]
+    fn a_row_deleted_while_the_check_looks_at_its_file_is_no_finding_or_error() {
+        for fix in [false, true] {
+            let tmp = TempDir::new("check-deleted-under");
+            let s = store(tmp.path());
+            let file = put_big(&s, "going");
+            put_big(&s, "kept");
+            let held = std::rc::Rc::new(std::cell::RefCell::new(None));
+            let keep = held.clone();
+            BEFORE_LOOK.with(|slot| {
+                *slot.borrow_mut() = Some(Box::new(move |s: &Store| {
+                    #[cfg(windows)]
+                    keep.borrow_mut().replace(crate::testutil::delete_pending(&file));
+                    #[cfg(not(windows))]
+                    keep.borrow_mut().replace(file.clone());
+                    assert!(s.delete(T, "going", NOW).unwrap());
+                }));
+            });
+            let mut found = Vec::new();
+            let checked = s.check(fix, T, &mut found);
+            assert!(held.borrow().is_some(), "the hook ran");
+            assert!(checked.is_ok() && found.is_empty(), "{checked:?} {found:?}");
+            assert_eq!(len(&s), 1, "the other row stays");
+        }
+    }
+
+    /// The other side: a denied look at a file whose row is unchanged may be a real permission
+    /// error, so the check stops with it and `fix` keeps the row (as the Unix test above).
+    #[cfg(windows)]
+    #[test]
+    fn a_denied_value_file_whose_row_is_unchanged_is_an_error_and_fix_keeps_its_row() {
+        let tmp = TempDir::new("check-denied-current");
+        let s = store(tmp.path());
+        let file = put_big(&s, "kept");
+        let held = crate::testutil::delete_pending(&file);
+        let mut found = Vec::new();
+        let refused = s.check(true, T, &mut found);
+        assert!(matches!(&refused, Err(Error::Io { path, .. }) if *path == file), "{refused:?} {found:?}");
+        assert_eq!(len(&s), 1, "the row stays");
+        drop(held);
     }
 
     #[test]
