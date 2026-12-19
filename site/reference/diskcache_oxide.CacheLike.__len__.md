@@ -4,7 +4,7 @@ The number of live entries: expired ones don't count.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L252-L253)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L255-L256)
 
 ``` python
 CacheLike.__len__()

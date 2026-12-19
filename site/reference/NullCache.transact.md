@@ -4,7 +4,7 @@ A no-op context manager that yields this [NullCache](../reference/NullCache.md#d
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L805-L823)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L821-L839)
 
 ``` python
 NullCache.transact(

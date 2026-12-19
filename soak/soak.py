@@ -1084,7 +1084,9 @@ class Soak:
         out = {'busy': 0, 'broken': 0, 'lost_deletes': 0}
         for s in self.last_stats.values():
             for bucket, ops in (s.get('durable') or {}).items():
-                out[bucket] += sum(ops.values())
+                # A failed delete is under its cause too, but its log line is the lost delete's, so
+                # leave it out of busy and broken: each bucket here is compared with its own lines.
+                out[bucket] += ops if isinstance(ops, int) else sum(n for op, n in ops.items() if op != 'delete')
         return out
 
     def auto_summary(self) -> dict[int, dict[str, Any]]:
@@ -1391,7 +1393,8 @@ class Soak:
         by_op: dict[str, dict[str, int]] = {}
         for s in self.last_stats.values():
             for bucket, ops in (s.get('durable') or {}).items():
-                for op, n in ops.items():
+                # `lost_deletes` is one number; under the other two it is by operation.
+                for op, n in ({'delete': ops} if isinstance(ops, int) else ops).items():
                     if n:
                         by_op.setdefault(bucket, {}).setdefault(op, 0)
                         by_op[bucket][op] += n

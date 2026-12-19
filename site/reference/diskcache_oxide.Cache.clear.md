@@ -4,7 +4,7 @@ Remove every entry that existed when the call started.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1099-L1122)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1111-L1134)
 
 ``` python
 Cache.clear(

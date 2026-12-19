@@ -227,7 +227,7 @@ These always raise:
 
 A failure reaches you as "wasn't there", so know what each one means before you turn this on.
 
-- **A dropped `set`, `delete`, `pop` or version-bump `incr` serves stale data.** The old entry stays. It's served until it expires, and with no expiry that means forever, or until a later write replaces it. `delete` returns `False`, the same as for a key that wasn't there, so your code can't tell. The log line is the only signal. If stale data would be a real problem, give those entries an expiry.
+- **A dropped `set`, `delete`, `pop` or version-bump `incr` serves stale data.** The old entry stays. It's served until it expires, and with no expiry that means forever, or until a later write replaces it. `delete` returns `False`, the same as for a key that wasn't there, so your code can't tell. The log line and [`durable_stats()`](#reporting) are the only signals. If stale data would be a real problem, give those entries an expiry.
 - **A `pop` whose delete fails returns the default, not the value**, since the row is still there and a later `pop` could deliver the value a second time.
 - **A fake `incr` isn't a count.** It's what a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) returns, so a rate limiter fails open. Don't use one as an id: two callers can get the same number.
 - **`add` fails closed.** It returns `False` under `durable=True`, but `True` on a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache), so [Caches](../reference/Caches.md#diskcache_oxide.Caches) can give you either answer for one key. Use a separate handle without `durable` for claims and locks, and treat its exceptions as "not claimed".
@@ -242,13 +242,13 @@ A call still waits up to its `timeout` before it gives up, so pair `durable=True
 
 Every swallowed failure is counted in one of three groups, and logged on the `diskcache_oxide` logger, so one group can't hide another:
 
-| Group | Level | What's in it |
-|----|----|----|
-| Busy | `WARNING` | [Timeout](../reference/Timeout.md#diskcache_oxide.Timeout): a lock or a fork outlasted `timeout` |
-| Failing | `ERROR` | Everything else: a full disk, an I/O error, a damaged database |
-| Lost invalidations | `ERROR` | Any failed `delete` |
+| Group | Level | What's in it | In `durable_stats()` |
+|----|----|----|----|
+| Busy | `WARNING` | [Timeout](../reference/Timeout.md#diskcache_oxide.Timeout): a lock or a fork outlasted `timeout` | `'busy'` |
+| Failing | `ERROR` | Everything else: a full disk, an I/O error, a damaged database | `'broken'` |
+| Lost invalidations | `ERROR` | Any failed `delete` | `'lost_deletes'` |
 
-Each group logs its first failure at once, then at most once a minute per cache handle, with counts by operation since its last line: `get: 1204, set: 37`. An outage can be thousands of failures a second, and that's one line a minute. Failures after a group's last line stay counted until its next one, or until you call `close()`, which logs what's left. Dropping a handle without `close()` doesn't. An outage that ends within the minute can therefore show only its first failure until then, which is why each line says more may follow. A hook outage on a read is reported once per stored version, as in the table in [Reading damaged values](errors.md#reading-damaged-values), and counted here as busy for a timeout and failing otherwise, with no line of its own: the group's next line includes it. Time comes from the failing call's clock, so `clock=` drives it in tests. `cache._durable_stats()` has the running totals by group and operation, the place to look for "how many invalidations did we lose?". It's a private hook for now, like `_wal_stats()`.
+Each group logs its first failure at once, then at most once a minute per cache handle, with counts by operation since its last line: `get: 1204, set: 37`. An outage can be thousands of failures a second, and that's one line a minute. Failures after a group's last line stay counted until its next one, or until you call `close()`, which logs what's left. Dropping a handle without `close()` doesn't. An outage that ends within the minute can therefore show only its first failure until then, which is why each line says more may follow. A hook outage on a read is reported once per stored version, as in the table in [Reading damaged values](errors.md#reading-damaged-values), and counted here as busy for a timeout and failing otherwise, with no line of its own: the group's next line includes it. Time comes from the failing call's clock, so `clock=` drives it in tests. `cache.durable_stats()` has the running totals for the handle. `'busy'` and `'broken'` count by operation, and `'lost_deletes'` is one number, so `cache.durable_stats()['lost_deletes']` answers "how many invalidations did we lose?". A failed `delete` has its own log line, and in the totals it's counted under `'busy'` or `'broken'` as well, by its cause, so `sum(stats['broken'].values())` sees a damaged database whichever call met it. The totals only go up; subtract two readings for a rate. Without `durable=True` they're all zero, and a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) gives the totals of the cache it forwards removals to, or zeros if it has none.
 
 The limit is per handle, so a `with Cache(...)` per request logs on every request during an outage. A handle from [Caches](../reference/Caches.md#diskcache_oxide.Caches) is opened once, so it isn't affected.
 

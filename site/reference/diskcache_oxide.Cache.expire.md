@@ -4,7 +4,7 @@ Remove every expired entry, and its value file.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1078-L1098)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1090-L1110)
 
 ``` python
 Cache.expire(

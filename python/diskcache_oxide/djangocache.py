@@ -39,7 +39,7 @@ logged at WARNING, and after 10 s for anything else, logged at ERROR with the tr
 per retry.
 
 **Beyond Django's API**: `tag=` on `set` and `add`, `evict(tag)`, `pop`, `expire()`, `cull()`,
-`stats()`, `maintenance_stats()`, `check()`, and `cache`, the `Cache` underneath.
+`stats()`, `maintenance_stats()`, `durable_stats()`, `check()`, and `cache`, the `Cache` underneath.
 
 **One cache per directory per process.** Django builds a backend instance per thread, and under ASGI
 up to one per request. Instances hold no cache of their own: every instance for a directory, in every
@@ -70,7 +70,7 @@ from django.core.signals import setting_changed
 from django.utils.module_loading import import_string
 
 from diskcache_oxide._core import Cache, FanoutCache, ForkedInsideTransactionError, Timeout
-from diskcache_oxide._types import Key, MaintenanceStats
+from diskcache_oxide._types import DurableStats, Key, MaintenanceStats
 from diskcache_oxide.null import NullCache
 
 __all__ = ['DjangoCache', 'close_all']
@@ -501,6 +501,10 @@ class DjangoCache(BaseCache):
     def maintenance_stats(self) -> MaintenanceStats:
         """What background maintenance has done; see `Cache.maintenance_stats`."""
         return self.cache.maintenance_stats()
+
+    def durable_stats(self) -> DurableStats:
+        """What `OPTIONS['durable']` has answered as a miss or False; see `Cache.durable_stats`."""
+        return self.cache.durable_stats()
 
     def check(self, fix: bool = False) -> list[Any]:
         """Check the cache's consistency, returning the problems as warnings; see `Cache.check`."""

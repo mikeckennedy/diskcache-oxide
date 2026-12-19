@@ -4,7 +4,7 @@ A disk cache backed by SQLite, shared safely across threads and processes.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L275-L1422)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L275-L1452)
 
 ``` python
 Cache(
@@ -158,6 +158,7 @@ cache.close()                    # or `with Cache(...) as cache:`
 | [cull()](diskcache_oxide.Cache.cull.md) | Remove expired entries, then evict the least recently stored until under `size_limit`. |
 | [decr()](diskcache_oxide.Cache.decr.md) | Subtract `delta` from the number stored under `key`, atomically. See `incr()`. |
 | [delete()](diskcache_oxide.Cache.delete.md) | Remove `key`. |
+| [durable_stats()](diskcache_oxide.Cache.durable_stats.md) | Every failure `durable=True` has answered as a miss or False on this handle. |
 | [evict()](diskcache_oxide.Cache.evict.md) | Remove every entry tagged `tag` that existed when the call started. |
 | [expire()](diskcache_oxide.Cache.expire.md) | Remove every expired entry, and its value file. |
 | [get()](diskcache_oxide.Cache.get.md) | Return the value stored for `key`, or `default` if it's missing or expired. |

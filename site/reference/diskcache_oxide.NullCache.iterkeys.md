@@ -4,7 +4,7 @@ Yield nothing, or with `invalidate=`, that cache's keys, so list-then-delete sti
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L797-L801)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L813-L817)
 
 ``` python
 NullCache.iterkeys(

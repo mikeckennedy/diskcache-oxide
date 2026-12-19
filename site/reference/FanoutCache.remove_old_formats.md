@@ -4,7 +4,7 @@ As [Cache.remove_old_formats()](../reference/diskcache_oxide.Cache.remove_old_fo
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1907-L1909)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1938-L1940)
 
 ``` python
 FanoutCache.remove_old_formats()

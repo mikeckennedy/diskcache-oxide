@@ -4,6 +4,26 @@ All notable changes to diskcache-oxide are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.11 and on this release share one cache through a rolling deploy. **Two changes can break working code:** `FanoutCache(path, 4)` now raises `TypeError`, and a hand-written cache typed or checked as `CacheLike` needs a `durable_stats()` method. Both are under Changed.
+
+### Added
+
+- `durable_stats()` on `Cache`, `FanoutCache`, `NullCache` and `DjangoCache`, returning a `DurableStats` dict: the failures `durable=True` has answered as a miss or False on that handle. `'busy'` and `'broken'` count by operation, and `'lost_deletes'` is how many `delete` calls failed in all, so `cache.durable_stats()['lost_deletes']` is how many invalidations were lost. The counts only go up. Without `durable=True` they're all zero, and a `NullCache` gives the counts of its `invalidate=` cache.
+
+### Fixed
+
+- `check()` said nothing about an entry whose key or tag can't be read. A key whose bytes don't parse makes iteration raise `CorruptKeyError`, and the errors page sent you to a check that came back clean. It now reports the entry (`damaged row N: its key can't be read (WHY)`, or `its tag`), and `check(fix=True)` removes it with its value file, after which iteration works again. On a `FanoutCache` it also reports and removes an entry in a shard its key doesn't hash to, which iteration lists and no lookup finds.
+- `check(fix=True)` could fail on a database with one damaged page, where the table and an index disagree and SQLite refuses the delete. It now rebuilds the indexes from the table first when SQLite's integrity check finds anything, under the write lock, and reports it (`indexes rebuilt from the table`). If they can't be rebuilt, because damage left two entries with one key, it says so and repairs nothing.
+
+### Changed
+
+- **Breaking:** `FanoutCache` takes only its directory by position. `FanoutCache(path, 4)` now raises `TypeError`; in diskcache it means 4 shards, and here it used to open 8 shards with a 4-second timeout. Write `shards=4` or `timeout=4`.
+- **Breaking for a hand-written cache:** the `CacheLike` protocol has `durable_stats()`, so a fake typed or checked as `CacheLike` needs it too. `NullCache` has it.
+
+### Documentation
+
+- The docs said `FanoutCache` has no `reversed()` and no `read()`. It has both.
+
 ## [0.6.11] - 2026-12-18
 
 No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.

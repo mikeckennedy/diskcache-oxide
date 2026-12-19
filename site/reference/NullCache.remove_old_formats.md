@@ -4,7 +4,7 @@ Always `[]`: a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) 
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L346-L348)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L351-L353)
 
 ``` python
 NullCache.remove_old_formats()

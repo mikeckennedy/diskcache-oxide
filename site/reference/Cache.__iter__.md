@@ -4,7 +4,7 @@ Iterate over keys in insertion order. An overwrite keeps its key's place. The wa
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1405-L1412)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1435-L1442)
 
 ``` python
 Cache.__iter__()

@@ -970,14 +970,26 @@ class Cache:
         directory, that no entry names and that is over an hour old (`unknown file: ...`, an
         `UnknownFileWarning`; a younger one may be a writer's in flight); an entry with a column of
         the wrong SQLite type, as a damaged page leaves it (`damaged row N: its COLUMN is stored as
-        TYPE`); a stored total or next sequence number that is damaged the same way (`damaged cache
-        state: its COLUMN is stored as TYPE`); and stored totals that don't match the rows. Empty
+        TYPE`); an entry whose key or tag can't be read (`damaged row N: its key can't be read
+        (WHY)`, or `its tag`), which for a key whose bytes don't parse makes iteration raise
+        `CorruptKeyError` until it's removed; in a
+        `FanoutCache`, an entry in a shard its key doesn't hash to, which no lookup finds
+        (`misplaced row N: ...`); a stored total or next sequence number that is damaged the same
+        way (`damaged cache state: its COLUMN is stored as TYPE`); and stored totals that don't
+        match the rows. A damaged key that still reads as some other key can't be told from a
+        real one. Empty
         value folders aren't reported: they're normal on an open cache. Runs in short steps, so
-        writers and forks aren't held up, apart from `integrity_check` and `VACUUM`.
+        writers and forks aren't held up, apart from `integrity_check`, `VACUUM` and the index
+        rebuild.
 
         Args:
-            fix: Also repair: remove an entry whose file is missing or the wrong size, or with a
-                damaged column (it reads as a miss, or raises), remove unknown files in value folders
+            fix: Also repair: if `integrity_check` found anything, rebuild the indexes from the
+                table first (`REINDEX`, under the write lock; reported as `indexes rebuilt from the
+                table`; when damage left two entries with one key it can't be done, which is reported
+                as `the indexes couldn't be rebuilt, so nothing was repaired: WHY`, and the rest of
+                the call then only reports); remove an entry whose file is missing or the wrong
+                size, with a damaged column (it reads as a miss, or raises), with a key or tag that
+                can't be read, or in the wrong shard; remove unknown files in value folders
                 (never elsewhere; each under the write lock, so it waits for an open transaction, whose
                 uncommitted entry may be the one naming the file), sweep empty value folders, correct
                 the totals, then `VACUUM` and checkpoint. `VACUUM` writes the
@@ -1212,17 +1224,24 @@ class Cache:
         """Test hook: forced WAL checkpoint counters (checks, attempts, successes, busy, errors, no_slot, fork_pending,
         max_pause_us, max_passive_us, max_truncate_us, slow, last_wal_bytes)."""
     def durable_stats(self) -> DurableStats:
-        """Every failure `durable=True` has answered as a miss on this handle, by group and then by
-        operation, such as `cache.durable_stats()['lost_deletes']['delete']`.
+        """Every failure `durable=True` has answered as a miss or False on this handle.
 
-        `busy` is a lock or a fork that outlasted `timeout`; `broken` is everything else: a full disk,
-        an I/O error, a damaged database; `lost_deletes` is any failed `delete`, whose entry stays and
-        can be served stale. Counted in memory since the handle was opened, so other handles and other
-        processes aren't included. All zero on a handle without `durable=True`, which raises instead.
+        `busy` counts by operation the calls a lock or a fork kept waiting past `timeout`; `broken`
+        counts everything else the same way: a full disk, an I/O error, a damaged database.
+        `lost_deletes` is how many `delete` calls failed in all, each counted under its cause too;
+        the entry stays and can be served stale.
+
+        Counted in memory for the life of this object: the counts only go up, are never reset, and
+        are kept across `close()` and reuse, so subtract two readings for a rate. Other handles and
+        other processes aren't included, except that a forked child starts with its parent's counts
+        at the fork. An unpickled cache starts at zero. All zero on a handle without
+        `durable=True`, which raises instead.
 
         Examples:
             ```python
-            lost = cache.durable_stats()['lost_deletes']['delete']   # how many invalidations did we lose?
+            stats = cache.durable_stats()
+            lost = stats['lost_deletes']                   # how many invalidations did we lose?
+            damaged = sum(stats['broken'].values())        # anything but a busy lock
             ```
         """
     def _handle_count(self) -> int:
@@ -1928,14 +1947,26 @@ class FanoutCache:
         directory, that no entry names and that is over an hour old (`unknown file: ...`, an
         `UnknownFileWarning`; a younger one may be a writer's in flight); an entry with a column of
         the wrong SQLite type, as a damaged page leaves it (`damaged row N: its COLUMN is stored as
-        TYPE`); a stored total or next sequence number that is damaged the same way (`damaged cache
-        state: its COLUMN is stored as TYPE`); and stored totals that don't match the rows. Empty
+        TYPE`); an entry whose key or tag can't be read (`damaged row N: its key can't be read
+        (WHY)`, or `its tag`), which for a key whose bytes don't parse makes iteration raise
+        `CorruptKeyError` until it's removed; in a
+        `FanoutCache`, an entry in a shard its key doesn't hash to, which no lookup finds
+        (`misplaced row N: ...`); a stored total or next sequence number that is damaged the same
+        way (`damaged cache state: its COLUMN is stored as TYPE`); and stored totals that don't
+        match the rows. A damaged key that still reads as some other key can't be told from a
+        real one. Empty
         value folders aren't reported: they're normal on an open cache. Runs in short steps, so
-        writers and forks aren't held up, apart from `integrity_check` and `VACUUM`.
+        writers and forks aren't held up, apart from `integrity_check`, `VACUUM` and the index
+        rebuild.
 
         Args:
-            fix: Also repair: remove an entry whose file is missing or the wrong size, or with a
-                damaged column (it reads as a miss, or raises), remove unknown files in value folders
+            fix: Also repair: if `integrity_check` found anything, rebuild the indexes from the
+                table first (`REINDEX`, under the write lock; reported as `indexes rebuilt from the
+                table`; when damage left two entries with one key it can't be done, which is reported
+                as `the indexes couldn't be rebuilt, so nothing was repaired: WHY`, and the rest of
+                the call then only reports); remove an entry whose file is missing or the wrong
+                size, with a damaged column (it reads as a miss, or raises), with a key or tag that
+                can't be read, or in the wrong shard; remove unknown files in value folders
                 (never elsewhere; each under the write lock, so it waits for an open transaction, whose
                 uncommitted entry may be the one naming the file), sweep empty value folders, correct
                 the totals, then `VACUUM` and checkpoint. `VACUUM` writes the
@@ -2046,17 +2077,25 @@ class FanoutCache:
             checkpoint: Checkpoint each shard's write-ahead log first, as `Cache.close` does.
         """
     def durable_stats(self) -> DurableStats:
-        """Every failure `durable=True` has answered as a miss on this handle, all shards together,
-        by group and then by operation, such as `cache.durable_stats()['lost_deletes']['delete']`.
+        """Every failure `durable=True` has answered as a miss or False on this handle, all shards
+        together.
 
-        `busy` is a lock or a fork that outlasted `timeout`; `broken` is everything else: a full disk,
-        an I/O error, a damaged database; `lost_deletes` is any failed `delete`, whose entry stays and
-        can be served stale. Counted in memory since the handle was opened, so other handles and other
-        processes aren't included. All zero on a handle without `durable=True`, which raises instead.
+        `busy` counts by operation the calls a lock or a fork kept waiting past `timeout`; `broken`
+        counts everything else the same way: a full disk, an I/O error, a damaged database.
+        `lost_deletes` is how many `delete` calls failed in all, each counted under its cause too;
+        the entry stays and can be served stale.
+
+        Counted in memory for the life of this object: the counts only go up, are never reset, and
+        are kept across `close()` and reuse, so subtract two readings for a rate. Other handles and
+        other processes aren't included, except that a forked child starts with its parent's counts
+        at the fork. An unpickled cache starts at zero. All zero on a handle without
+        `durable=True`, which raises instead.
 
         Examples:
             ```python
-            lost = cache.durable_stats()['lost_deletes']['delete']   # how many invalidations did we lose?
+            stats = cache.durable_stats()
+            lost = stats['lost_deletes']                   # how many invalidations did we lose?
+            damaged = sum(stats['broken'].values())        # anything but a busy lock
             ```
         """
     def _handle_counts(self) -> list[int]:

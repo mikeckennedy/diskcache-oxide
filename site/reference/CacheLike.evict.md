@@ -4,7 +4,7 @@ Remove every entry tagged `tag` that existed when the call started. Returns how 
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L225-L226)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L228-L229)
 
 ``` python
 CacheLike.evict(

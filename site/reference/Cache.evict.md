@@ -4,7 +4,7 @@ Remove every entry tagged `tag` that existed when the call started.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1123-L1150)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1135-L1162)
 
 ``` python
 Cache.evict(

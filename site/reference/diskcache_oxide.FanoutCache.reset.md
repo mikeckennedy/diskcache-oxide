@@ -4,7 +4,7 @@ Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all`
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1965-L1984)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2008-L2027)
 
 ``` python
 FanoutCache.reset(

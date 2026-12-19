@@ -51,6 +51,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [Cache.cull](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.Cache.cull.html): Remove expired entries, then evict the least recently stored until under `size_limit`
 - [Cache.decr](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.Cache.decr.html): Subtract `delta` from the number stored under `key`, atomically. See `incr()`
 - [Cache.delete](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.Cache.delete.html): Remove `key`
+- [Cache.durable_stats](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.Cache.durable_stats.html): Every failure `durable=True` has answered as a miss or False on this handle
 - [Cache.evict](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.Cache.evict.html): Remove every entry tagged `tag` that existed when the call started
 - [Cache.expire](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.Cache.expire.html): Remove every expired entry, and its value file
 - [Cache.get](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.Cache.get.html): Return the value stored for `key`, or `default` if it's missing or expired
@@ -133,6 +134,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [FanoutCache.cull](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.FanoutCache.cull.html): Remove expired entries, then evict the least recently stored from each shard until it's
 - [FanoutCache.decr](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.FanoutCache.decr.html): As `Cache.decr`, on the key's shard
 - [FanoutCache.delete](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.FanoutCache.delete.html): As `Cache.delete`, on the key's shard
+- [FanoutCache.durable_stats](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.FanoutCache.durable_stats.html): Every failure `durable=True` has answered as a miss or False on this handle, all shards
 - [FanoutCache.evict](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.FanoutCache.evict.html): Remove every entry tagged `tag` that existed when the call started, from every shard, as
 - [FanoutCache.expire](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.FanoutCache.expire.html): Remove every expired entry from every shard, and its value file, as `Cache.expire` does
 - [FanoutCache.get](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.FanoutCache.get.html): As `Cache.get`, on the key's shard
@@ -191,6 +193,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [NullCache.cull](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.NullCache.cull.html): Always 0
 - [NullCache.decr](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.NullCache.decr.html): Return `default - delta`. See `incr()`
 - [NullCache.delete](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.NullCache.delete.html): False, or with `invalidate=`, delete the key from that cache and return its result
+- [NullCache.durable_stats](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.NullCache.durable_stats.html): The `invalidate=` cache's counts, since removals are forwarded to it and can be lost there;
 - [NullCache.evict](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.NullCache.evict.html): 0, or with `invalidate=`, evict `tag` from that cache (passing `timeout` on) and return its
 - [NullCache.expire](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.NullCache.expire.html): Always 0
 - [NullCache.get](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.NullCache.get.html): Return `default`, as every entry has already expired. With `expire_time=True` or `tag=True`,
@@ -240,6 +243,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [CacheLike.cull](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.CacheLike.cull.html): Remove expired entries, then evict until under `size_limit`. Returns how many
 - [CacheLike.decr](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.CacheLike.decr.html): Subtract `delta` from the number under `key`, atomically, and return the result
 - [CacheLike.delete](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.CacheLike.delete.html): Remove `key`. True if a live entry was removed
+- [CacheLike.durable_stats](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.CacheLike.durable_stats.html): The failures `durable=True` has answered as a miss or False on this handle; all zero without it
 - [CacheLike.evict](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.CacheLike.evict.html): Remove every entry tagged `tag` that existed when the call started. Returns how many
 - [CacheLike.expire](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.CacheLike.expire.html): Remove every expired entry. Returns how many were removed
 - [CacheLike.get](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.CacheLike.get.html): Return the value for `key`, or `default` if it's missing or expired
@@ -288,6 +292,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [DjangoCache.cull](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.DjangoCache.cull.html): Remove expired entries, then evict until the cache is under `size_limit`. Returns how many
 - [DjangoCache.decr](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.DjangoCache.decr.html): Subtract `delta` atomically, as `incr` adds it
 - [DjangoCache.delete](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.DjangoCache.delete.html): Delete the key. Returns whether it was there
+- [DjangoCache.durable_stats](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.DjangoCache.durable_stats.html): What `OPTIONS['durable']` has answered as a miss or False; see `Cache.durable_stats`
 - [DjangoCache.evict](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.DjangoCache.evict.html): Remove every entry tagged `tag` (with `set(..., tag=)` or `add(..., tag=)`). Returns how many
 - [DjangoCache.expire](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.DjangoCache.expire.html): Remove expired entries now, rather than waiting for background maintenance. Returns how many
 - [DjangoCache.get](https://mkennedy.codes/docs/diskcache-oxide/reference/diskcache_oxide.DjangoCache.get.html): The value, or `default` on a miss (a stored None is returned as None)
@@ -309,6 +314,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [Caches](https://mkennedy.codes/docs/diskcache-oxide/reference/Caches.html): A registry of named caches under one base directory
 - [CacheStats](https://mkennedy.codes/docs/diskcache-oxide/reference/CacheStats.html): One cache's numbers, for an admin page. `error` says why it couldn't be read, if it couldn't
 - [MaintenanceStats](https://mkennedy.codes/docs/diskcache-oxide/reference/MaintenanceStats.html): How background maintenance has gone on a cache in this process: `maintenance_stats()`
+- [DurableStats](https://mkennedy.codes/docs/diskcache-oxide/reference/DurableStats.html): The failures `durable=True` has answered as a miss on one handle: `durable_stats()`
 
 #### Caches Methods
 > Methods for the Caches class

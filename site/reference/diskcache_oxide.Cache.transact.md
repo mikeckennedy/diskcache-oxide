@@ -4,7 +4,7 @@ A write transaction, for `with cache.transact() as tx:`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1355-L1387)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1385-L1417)
 
 ``` python
 Cache.transact(retry=False)

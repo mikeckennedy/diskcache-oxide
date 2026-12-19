@@ -4,7 +4,7 @@ The shard `key` lives in, from 0 to `shards - 1`: the same in every process and 
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1563-L1570)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1594-L1601)
 
 ``` python
 FanoutCache.shard_of(key)

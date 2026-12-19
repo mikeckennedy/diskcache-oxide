@@ -4,7 +4,7 @@ Return True without storing anything: the write succeeds, then expires instantly
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L520-L543)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L536-L559)
 
 ``` python
 NullCache.set(

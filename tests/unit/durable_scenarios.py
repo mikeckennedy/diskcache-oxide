@@ -133,7 +133,8 @@ def every_row_behind_a_fork(directory: Path) -> None:
     assert busy['set'] == 3
     assert busy['pop'] == 1
     assert (busy['incr'], busy['decr']) == (2, 1)
-    assert c.durable_stats()['lost_deletes']['delete'] == 2
+    assert c.durable_stats()['lost_deletes'] == 2
+    assert busy['delete'] == 2, busy
     levels = {r.levelno for r in log.records}
     assert levels == {logging.WARNING, logging.ERROR}, levels
     c.close()
@@ -250,7 +251,8 @@ def rlimit_fsize(directory: Path) -> None:
             stats_now = c.durable_stats()
             assert stats_now['broken']['set'] == 2, stats_now
             assert stats_now['broken']['pop'] == 1, stats_now
-            assert stats_now['lost_deletes']['delete'] == 1, stats_now
+            assert stats_now['lost_deletes'] == 1, stats_now
+            assert stats_now['broken']['delete'] == 1, stats_now
             assert {r.levelno for r in log.records} == {logging.ERROR}, log.records
             # Past the failure the handle works again.
             resource.setrlimit(resource.RLIMIT_FSIZE, (hard, hard))
@@ -311,11 +313,8 @@ def fork_inside_a_hold(directory: Path) -> None:
                 else:
                     raise AssertionError(f'{name} answered {got!r}; it must raise')
             stats_now = c.durable_stats()
-            swallowed = sum(
-                n
-                for group in (stats_now['busy'], stats_now['broken'], stats_now['lost_deletes'])
-                for n in group.values()
-            )
+            swallowed = sum(n for group in (stats_now['busy'], stats_now['broken']) for n in group.values())
+            swallowed += stats_now['lost_deletes']
             assert swallowed == 0, stats_now
             code = 0
         except BaseException:

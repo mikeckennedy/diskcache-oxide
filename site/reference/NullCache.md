@@ -4,7 +4,7 @@ A switched-off cache, so app code needs no `if cache is None` checks.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L202-L855)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L207-L871)
 
 ``` python
 NullCache(
@@ -93,6 +93,7 @@ off.delete('user:42')    # removed from `real`; off.get('user:42') is still None
 | [cull()](diskcache_oxide.NullCache.cull.md) | Always 0. |
 | [decr()](diskcache_oxide.NullCache.decr.md) | Return `default - delta`. See `incr()`. |
 | [delete()](diskcache_oxide.NullCache.delete.md) | False, or with `invalidate=`, delete the key from that cache and return its result. |
+| [durable_stats()](diskcache_oxide.NullCache.durable_stats.md) | The `invalidate=` cache's counts, since removals are forwarded to it and can be lost there; all zero without one: a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) has no outages of its own to answer. |
 | [evict()](diskcache_oxide.NullCache.evict.md) | 0, or with `invalidate=`, evict `tag` from that cache (passing `timeout` on) and return its count. |
 | [expire()](diskcache_oxide.NullCache.expire.md) | Always 0. |
 | [get()](diskcache_oxide.NullCache.get.md) | Return `default`, as every entry has already expired. With `expire_time=True` or `tag=True`, `(default, None)`; with both, `(default, None, None)`. `read=True` changes nothing: there is never a value to open a reader on. |

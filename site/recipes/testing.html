@@ -775,7 +775,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <section id="testing-expiry-without-sleeping" class="level1">
 <h1>Testing expiry without sleeping</h1>
 <p>diskcache-oxide reads the clock natively in Rust, so patching <code>time.time</code> doesn’t affect it on its own. Pass <code>clock=</code> instead. A small fake clock lets a test jump forward in time:</p>
-<div id="c2b3558d" class="cell" data-execution_count="1">
+<div id="369752b6" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diskcache_oxide <span class="im">import</span> Cache</span>
@@ -823,7 +823,7 @@ after 31 s: None</code></pre>
 <h1>Background maintenance in tests</h1>
 <p>Background maintenance runs on the wall clock, so it never runs for a cache with its own <code>clock</code>: leave <code>maintenance_interval</code> out, or pass 0, since any other value with <code>clock=</code> raises <code>ValueError</code>. One <code>clock=</code> handle turns maintenance off for its directory in the whole process, other handles on it included, until every handle on that directory has closed.</p>
 <p>A cache’s first turn comes at least one interval after it opens, so a test shorter than 5 minutes never sees maintenance at the default. A long run, or a suite that sets a short <code>maintenance_interval</code>, can see it remove expired entries between two lines of a test, which changes what an <code>expire()</code> or <code>cull()</code> returns and what <code>volume()</code> says. Pass <code>maintenance_interval=0</code> to every handle the test opens on those directories: one that asks for an interval keeps maintenance on for all of them.</p>
-<p>A hand-written fake that stands in for a cache, typed as <a href="../user-guide/null-cache.html#cachelike"><code>CacheLike</code></a>, needs <code>maintenance_stats()</code> and <code>remove_old_formats()</code> too. <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> already has both.</p>
+<p>A hand-written fake that stands in for a cache, typed as <a href="../user-guide/null-cache.html#cachelike"><code>CacheLike</code></a>, needs <code>maintenance_stats()</code>, <code>durable_stats()</code> and <code>remove_old_formats()</code> too. <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> already has all three.</p>
 </section>
 <section id="testing-code-that-runs-in-several-processes" class="level1">
 <h1>Testing code that runs in several processes</h1>

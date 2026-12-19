@@ -4,7 +4,7 @@ As [Cache.delete](../reference/diskcache_oxide.Cache.delete.md), on the key's sh
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1727-L1728)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1758-L1759)
 
 ``` python
 FanoutCache.delete(

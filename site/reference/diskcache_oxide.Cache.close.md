@@ -4,7 +4,7 @@ Close this handle and return its connections.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1186-L1210)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1198-L1222)
 
 ``` python
 Cache.close(

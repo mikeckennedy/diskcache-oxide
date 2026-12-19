@@ -4,7 +4,7 @@ A write transaction on the shard `key` lives in, for `with cache.transact(key='t
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1571-L1611)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1602-L1642)
 
 ``` python
 FanoutCache.transact(

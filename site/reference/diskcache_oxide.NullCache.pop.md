@@ -4,7 +4,7 @@ Return `default`, shaped as `get()` returns it. With `invalidate=`, also delete 
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L647-L656)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L663-L672)
 
 ``` python
 NullCache.pop(

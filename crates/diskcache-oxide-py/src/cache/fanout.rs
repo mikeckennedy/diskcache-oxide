@@ -248,14 +248,22 @@ impl FanoutCache {
     fn check(&self, py: Python<'_>, fix: bool, retry: bool) -> PyResult<Py<pyo3::types::PyList>> {
         self.refuse_fan_out("check()")?;
         let mut found = Vec::new();
+        // The shard count came from a validated manifest, so it fits a `u32`.
+        let count = u32::try_from(self.shards.len()).unwrap_or(u32::MAX);
         for (i, handle) in self.shards.iter().enumerate() {
             if i > 0 {
                 py.check_signals()?;
             }
+            let owns = |key: Key<'_>| fanout::shard_of_key(key, count) == i;
+            // A list per shard, kept across its retries: findings are merged by what they say, and
+            // row 7 of one shard isn't row 7 of another.
+            let mut in_shard = Vec::new();
             loop {
                 let started = Instant::now();
                 let checked = crate::detach(py, || {
-                    handle.run(self.config.timeout, |timeout| handle.store.check(fix, timeout, &mut found))
+                    handle.run(self.config.timeout, |timeout| {
+                        handle.store.check_shard(fix, timeout, &mut in_shard, &owns)
+                    })
                 });
                 match checked {
                     Ok(()) => break,
@@ -263,6 +271,7 @@ impl FanoutCache {
                     Err(error) => return Err(to_py_err(error)),
                 }
             }
+            found.append(&mut in_shard);
         }
         super::findings_to_warnings(py, found)
     }

@@ -4,7 +4,7 @@ A [CacheLike](../reference/CacheLike.md#diskcache_oxide.CacheLike) with a sharde
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L369-L390)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L372-L393)
 
 ``` python
 ShardedCacheLike()
@@ -34,7 +34,7 @@ A context manager holding a write transaction on `key`'s shard for the block, yi
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L389-L390)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L392-L393)
 
 ``` python
 transact(

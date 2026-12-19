@@ -4,7 +4,7 @@ What application code can rely on from a [Cache](../reference/Cache.md#diskcache
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L22-L271)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L22-L274)
 
 ``` python
 CacheLike()
@@ -62,6 +62,7 @@ def load_user(cache: CacheLike, user_id: str) -> dict:
 | [cull()](diskcache_oxide.CacheLike.cull.md) | Remove expired entries, then evict until under `size_limit`. Returns how many. |
 | [decr()](diskcache_oxide.CacheLike.decr.md) | Subtract `delta` from the number under `key`, atomically, and return the result. |
 | [delete()](diskcache_oxide.CacheLike.delete.md) | Remove `key`. True if a live entry was removed. |
+| [durable_stats()](diskcache_oxide.CacheLike.durable_stats.md) | The failures `durable=True` has answered as a miss or False on this handle; all zero without it. |
 | [evict()](diskcache_oxide.CacheLike.evict.md) | Remove every entry tagged `tag` that existed when the call started. Returns how many. |
 | [expire()](diskcache_oxide.CacheLike.expire.md) | Remove every expired entry. Returns how many were removed. |
 | [get()](diskcache_oxide.CacheLike.get.md) | Return the value for `key`, or `default` if it's missing or expired. |

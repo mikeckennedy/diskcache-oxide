@@ -4,7 +4,7 @@ The item at `side` of a queue, without removing it, as diskcache's `peek`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1328-L1342)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1358-L1372)
 
 ``` python
 Cache.peek(

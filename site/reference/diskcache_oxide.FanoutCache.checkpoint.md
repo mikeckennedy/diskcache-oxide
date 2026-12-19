@@ -4,7 +4,7 @@ Checkpoint every shard's write-ahead log and truncate it to zero, as [Cache.chec
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1852-L1866)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1883-L1897)
 
 ``` python
 FanoutCache.checkpoint(

@@ -4,7 +4,7 @@ The number of live entries in every shard: expired ones don't count, as on [Cach
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2050-L2054)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2113-L2117)
 
 ``` python
 FanoutCache.__len__()

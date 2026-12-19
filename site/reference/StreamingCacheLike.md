@@ -4,7 +4,7 @@ A [CacheLike](../reference/CacheLike.md#diskcache_oxide.CacheLike) that stores a
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L393-L447)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L396-L450)
 
 ``` python
 StreamingCacheLike()
@@ -41,7 +41,7 @@ Store `value` only if `key` is missing or expired; with `read=True`, read it fro
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L433-L444)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L436-L447)
 
 ``` python
 add(
@@ -62,7 +62,7 @@ A reader over the `bytes` value of `key`; `KeyError` if it's missing or expired.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L446-L447)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L449-L450)
 
 ``` python
 read(
@@ -78,7 +78,7 @@ Store `value` under `key`; with `read=True`, read it from a source. `compress` i
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L419-L431)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L422-L434)
 
 ``` python
 set(

@@ -354,7 +354,12 @@ def test_a_durable_fanout_cache_answers_a_locked_shard_as_a_miss(
         assert cache.pop('k', 'dflt') == 'dflt'
         assert cache.touch('k', 100) is False
     assert cache.get('k') == 'before'
-    assert cache.durable_stats()['busy']
+    stats = cache.durable_stats()
+    busy = stats['busy']
+    assert (busy['set'], busy['add'], busy['incr'], busy['pop'], busy['touch'], busy['delete']) == (1, 1, 1, 1, 1, 1), (
+        busy
+    )
+    assert stats['lost_deletes'] == 1
 
 
 # -- transact: the shard-scoped transaction (oxide, D-040) and stock's every-shard one share these ----------

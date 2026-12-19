@@ -4,7 +4,7 @@ Do nothing, as `close()` does.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L847-L855)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L863-L871)
 
 ``` python
 NullCache.__exit__(

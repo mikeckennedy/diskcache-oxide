@@ -180,7 +180,7 @@ class CacheLike(Protocol):
         """How background maintenance has gone on this cache in this process; all zero on a `NullCache`."""
 
     def durable_stats(self) -> DurableStats:
-        """The failures `durable=True` has answered as a miss on this handle; all zero without it."""
+        """The failures `durable=True` has answered as a miss or False on this handle; all zero without it."""
 
     def stats(self, enable: bool = True, reset: bool = False) -> tuple[int, int]:
         """`(hits, misses)` of `get` in this process; `(0, 0)` on a `NullCache`."""

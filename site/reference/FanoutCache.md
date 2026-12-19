@@ -4,13 +4,13 @@ A disk cache split over several SQLite databases (shards), so reads and writes o
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1424-L2066)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1454-L2129)
 
 ``` python
 FanoutCache(
     directory,
-    timeout=None,
     *,
+    timeout=None,
     shards=None,
     size_limit=None,
     cull_limit=None,
@@ -45,7 +45,7 @@ Each key lives in exactly one shard, chosen by a hash that is part of the on-dis
 The root directory. It holds the manifest (`diskcache-oxide-fanout`) and one directory per shard, `000` to `NNN`. It must not be a plain [Cache](../reference/Cache.md#diskcache_oxide.Cache)'s directory. If its manifest or any shard is in another on-disk format, the whole cache opens in the root's `diskcache-oxide-format-N` subdirectory instead, as for [Cache](../reference/Cache.md#diskcache_oxide.Cache), never one shard alone.
 
 `timeout: Optional[float] = None`  
-As for [Cache](../reference/Cache.md#diskcache_oxide.Cache) (default 60). Opening, `len()`, `volume()`, `clear()`, `expire()`, `cull()`, `checkpoint()` and `close()` share one `timeout` across every shard, not one each.
+As for [Cache](../reference/Cache.md#diskcache_oxide.Cache) (default 60), but keyword-only: diskcache's second positional argument is the shard count, so `FanoutCache(path, 4)` raises `TypeError`. Opening, `len()`, `volume()`, `clear()`, `expire()`, `cull()`, `checkpoint()` and `close()` share one `timeout` across every shard, not one each.
 
 `shards: Optional[int] = None`  
 How many shards, 1 to 256. `None` (the default) uses the count the root records, or 8 for a new root. A count that differs from the recorded one opens with the recorded count and logs a `WARNING` on the `diskcache_oxide` logger, once per process; changing the count needs a new directory. Each shard takes about 4 file descriptors to open, and 2 more per connection it opens in use, so 256 shards need over 1,024: more than Linux's default `ulimit -n`. Too few raises `OSError` (`EMFILE`) with the numbers.
@@ -126,7 +126,7 @@ A shard stayed locked, or a fork stayed pending, for longer than `timeout`.
 ``` python
 from diskcache_oxide import FanoutCache
 
-cache = FanoutCache('/var/cache/my-app-counters', shards=8)   # shards is keyword-only
+cache = FanoutCache('/var/cache/my-app-counters', shards=8)   # only the directory is positional
 cache.incr('ip:203.0.113.7')          # as on Cache, on the key's shard
 cache.shard_of('ip:203.0.113.7')      # 0 to 7, the same in every process and release
 with cache.transact(key='totals') as tx:   # one shard's write lock, not all of them
@@ -170,6 +170,7 @@ with cache.transact(key='totals') as tx:   # one shard's write lock, not all of 
 | [cull()](diskcache_oxide.FanoutCache.cull.md) | Remove expired entries, then evict the least recently stored from each shard until it's under its share of `size_limit`. |
 | [decr()](diskcache_oxide.FanoutCache.decr.md) | As [Cache.decr](../reference/diskcache_oxide.Cache.decr.md), on the key's shard. |
 | [delete()](diskcache_oxide.FanoutCache.delete.md) | As [Cache.delete](../reference/diskcache_oxide.Cache.delete.md), on the key's shard. |
+| [durable_stats()](diskcache_oxide.FanoutCache.durable_stats.md) | Every failure `durable=True` has answered as a miss or False on this handle, all shards together. |
 | [evict()](diskcache_oxide.FanoutCache.evict.md) | Remove every entry tagged `tag` that existed when the call started, from every shard, as [Cache.evict](../reference/diskcache_oxide.Cache.evict.md). |
 | [expire()](diskcache_oxide.FanoutCache.expire.md) | Remove every expired entry from every shard, and its value file, as [Cache.expire](../reference/diskcache_oxide.Cache.expire.md) does. |
 | [get()](diskcache_oxide.FanoutCache.get.md) | As [Cache.get](../reference/diskcache_oxide.Cache.get.md), on the key's shard. |

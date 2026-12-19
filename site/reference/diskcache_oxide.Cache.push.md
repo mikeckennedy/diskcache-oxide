@@ -4,7 +4,7 @@ Push `value` onto a queue and return its key, as diskcache's `push`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1222-L1264)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1252-L1294)
 
 ``` python
 Cache.push(

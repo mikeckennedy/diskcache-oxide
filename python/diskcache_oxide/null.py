@@ -357,11 +357,14 @@ class NullCache:
         return {'interval': 0.0, 'turns': 0, 'removed': 0, 'failures': 0, 'last_error': None}
 
     def durable_stats(self) -> DurableStats:
-        """All zero: a `NullCache` has no outages to answer."""
+        """The `invalidate=` cache's counts, since removals are forwarded to it and can be lost there;
+        all zero without one: a `NullCache` has no outages of its own to answer."""
+        if self._invalidate is not None:
+            return self._invalidate.durable_stats()
         return {
             'busy': dict.fromkeys(DURABLE_OPERATIONS, 0),
             'broken': dict.fromkeys(DURABLE_OPERATIONS, 0),
-            'lost_deletes': dict.fromkeys(DURABLE_OPERATIONS, 0),
+            'lost_deletes': 0,
         }
 
     def stats(self, enable: bool = True, reset: bool = False) -> tuple[int, int]:

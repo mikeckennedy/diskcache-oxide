@@ -194,7 +194,7 @@ for warning in damaged.check():
 print('repaired:', len(damaged.check(fix=True)), '| after:', damaged.check(), '| entries:', len(damaged))
 ```
 
-    UserWarning file not found: .../24/2436e90de923feaa72370b5f1aef7107.val
+    UserWarning file not found: .../e7/e7c66726480052c605fa5de0a2029e0a.val
     repaired: 1 | after: [] | entries: 1
 
 It reports SQLite's `integrity_check` lines, value files that are missing or the wrong size, files nobody owns that are over an hour old, and stored totals that don't match the rows. `check(fix=True)` also repairs: it removes entries whose files are missing or cut short (they read as misses anyway), removes unowned files in the value folders, corrects the totals, then runs `VACUUM`, which shrinks the database file to what's in use, and checkpoints.
@@ -219,7 +219,7 @@ def nightly_cache_check() -> None:
 Where diskcache-oxide has been told not to raise, it logs on the `diskcache_oxide` logger instead, and that line is then the only sign anything happened. Make sure the logger reaches your log aggregator or Sentry:
 
 - A [Caches](../reference/Caches.md#diskcache_oxide.Caches) cache that can't open logs at `ERROR` with the traceback, once per retry, and hands out a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) meanwhile. An open that only timed out logs at `WARNING`.
-- `durable=True` logs swallowed failures at most once a minute per cache handle, with counts by operation: `WARNING` for a busy lock, `ERROR` for a full disk, an I/O error or a failed `delete`.
+- `durable=True` logs swallowed failures at most once a minute per cache handle, with counts by operation: `WARNING` for a busy lock, `ERROR` for a full disk, an I/O error or a failed `delete`. `cache.durable_stats()` has the running totals for that handle, so you can graph `['lost_deletes']` and `sum(['broken'].values())` instead of counting log lines. They only go up while the handle lives. A [Caches](../reference/Caches.md#diskcache_oxide.Caches) cache that had to be reopened starts again from zero, which a graph shows as a counter reset.
 - `on_decode_error='miss'` logs a warning for a stored value it couldn't read.
 - A cache whose directory holds another on-disk format logs a `WARNING` once per process: "holds a cache made by an older diskcache-oxide" (or "still holds", while the old files remain), or "made by a newer diskcache-oxide" when a process runs an older release than the one that wrote it. The record carries `directory`, `using`, `found` and `found_in`. See [Upgrading across a format change](upgrading.md).
 - A [FanoutCache](../reference/FanoutCache.md#diskcache_oxide.FanoutCache) whose folder has another shard count than `shards=` logs a `WARNING` once per process (the record carries `directory`, `stored_shards` and `requested_shards`), and a [Caches](../reference/Caches.md#diskcache_oxide.Caches) registry logs its own `WARNING` and one `ERROR` per process.

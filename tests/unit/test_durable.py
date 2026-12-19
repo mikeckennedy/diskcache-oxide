@@ -231,7 +231,7 @@ def _messages(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     return [r for r in caplog.records if r.name == LOGGER]
 
 
-def _total(stats: DurableStats, bucket: Literal['busy', 'broken', 'lost_deletes']) -> int:
+def _total(stats: DurableStats, bucket: Literal['busy', 'broken']) -> int:
     return sum(stats[bucket].values())
 
 
@@ -299,7 +299,7 @@ def test_the_default_still_raises(directory: Path) -> None:
                 pytest.fail(f'{name} returned')
     stats = cache.durable_stats()
     assert stats.keys() == {'busy', 'broken', 'lost_deletes'}
-    assert all(not any(group.values()) for group in (stats['busy'], stats['broken'], stats['lost_deletes']))
+    assert not any(stats['busy'].values()) and not any(stats['broken'].values()) and stats['lost_deletes'] == 0
     cache.close()
 
 
@@ -312,7 +312,7 @@ def test_durable_stats_has_one_shape_everywhere(directory: Path) -> None:
         FanoutCache(directory / 'plain-fanout', shards=2) as plain_fanout,
     ):
         expected = durable.durable_stats()
-        assert expected['lost_deletes']['delete'] == 0
+        assert expected['lost_deletes'] == 0
         for other in (plain, fanout, plain_fanout, NullCache()):
             stats = other.durable_stats()
             assert stats == expected
@@ -1087,9 +1087,9 @@ def test_each_kind_of_failure_has_its_own_limit(directory: Path, caplog: pytest.
     assert broken.levelno == logging.ERROR and 'failing' in broken.getMessage() and 'get: 1' in broken.getMessage()
     stats = cache.durable_stats()
     assert stats['busy']['set'] == 2
-    assert stats['lost_deletes']['delete'] == 2
+    assert stats['lost_deletes'] == 2
     assert stats['broken']['get'] == 2
-    assert stats['busy']['delete'] == 0 and stats['broken']['delete'] == 0
+    assert stats['busy']['delete'] + stats['broken']['delete'] == 2, 'each lost delete is under its cause too'
     cache.close()
 
 
@@ -1324,7 +1324,8 @@ def test_close_logs_what_the_limit_left_out(directory: Path, caplog: pytest.LogC
     lost, busy = sorted(_messages(caplog), key=lambda r: r.levelno, reverse=True)
     assert lost.levelno == logging.ERROR and 'delete: 3' in lost.getMessage(), lost.getMessage()
     assert busy.levelno == logging.WARNING and 'set: 3' in busy.getMessage(), busy.getMessage()
-    assert cache.durable_stats()['lost_deletes']['delete'] == 4, 'the stats keep every failure'
+    assert cache.durable_stats()['lost_deletes'] == 4, 'the stats keep every failure'
+    assert cache.durable_stats()['busy']['delete'] == 4, 'and each under its cause'
 
 
 def test_close_logs_nothing_when_nothing_was_left_out(directory: Path, caplog: pytest.LogCaptureFixture) -> None:

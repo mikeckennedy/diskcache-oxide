@@ -4,7 +4,7 @@ Return `default` (widened as [Cache.pull](../reference/diskcache_oxide.Cache.pul
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L712-L727)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L728-L743)
 
 ``` python
 NullCache.pull(

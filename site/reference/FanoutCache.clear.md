@@ -4,7 +4,7 @@ Remove every entry that existed when the call started, from every shard.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1803-L1819)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1834-L1850)
 
 ``` python
 FanoutCache.clear(

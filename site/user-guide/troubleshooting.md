@@ -48,4 +48,4 @@ con.close()
 
 ## Still stuck
 
-Run `cache.check()`: it reports damage to the database, value files that don't match their entries, and totals that don't add up. If it looks like a bug in diskcache-oxide, see [If it looks like a bug](errors.md#if-it-looks-like-a-bug-in-diskcache-oxide).
+Run `cache.check()`: it reports damage to the database, entries whose key can't be read, value files that don't match their entries, and totals that don't add up. If it looks like a bug in diskcache-oxide, see [If it looks like a bug](errors.md#if-it-looks-like-a-bug-in-diskcache-oxide).
