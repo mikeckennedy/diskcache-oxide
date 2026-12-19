@@ -12,3 +12,5 @@ scripts/** linguist-detectable=false
 soak/** linguist-detectable=false
 tests/** linguist-detectable=false
 upstream/** linguist-detectable=false
+# Saved caches: bytes, never text. A line-ending conversion would damage a database or a value file.
+tests/fixtures/format-3/*/** binary

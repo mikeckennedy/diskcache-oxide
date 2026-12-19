@@ -1,0 +1,103 @@
+{
+  "written_by": "0.6.11",
+  "sqlite": "3.55.0",
+  "python": "3.14.11",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "extension": {
+    "name": "_core.cpython-314-darwin.so",
+    "sha256": "7bd0a1d9abd0aa6364a918c8d3fbf5df2994fefc54dcf480012c4ec2b3327e2d"
+  },
+  "data": "39f280401bee4a3425f73088f7998373a5c826bde7e52f0855bbf5556015b1a5",
+  "stored": [
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      7,
+      0
+    ],
+    [
+      9,
+      1
+    ],
+    [
+      10,
+      1
+    ],
+    [
+      11,
+      1
+    ],
+    [
+      12,
+      1
+    ],
+    [
+      13,
+      1
+    ]
+  ],
+  "files": {
+    "fanout/000/67/67035e15b45f414aa314e3766ce5c7fe.val": "d6bd70a8e5a19ea125794790ccd143360ae4eebf3b351d1b67f1556845492e6a",
+    "fanout/000/diskcache-oxide.sqlite": "7d702ad8fcef0475022d747c7d42921ed9be42d90ed451ac85d1b08609a1bd62",
+    "fanout/000/ff/ffdb44658eb01b67d1c66fb957c65615.val": "7958a3027d3dc8edde269c40d7e2ecaa0e82d883ec6122dffe8af98e7e433076",
+    "fanout/001/3d/3df2f16becf2b42c42e171b6d2d19087.val": "81a184eb5b6b4c78e9a3780d604abca5d96250a4dba153a101c4e58e81c7fdc0",
+    "fanout/001/68/688963a1fa7c513b3bd07694260eedd8.val": "f1768144c195176df25fc1433595924e2269e190c27de604038be6555c9dbe23",
+    "fanout/001/6a/6a0ebb879613e899273fe178470977ca.val": "d2525e4d9ac78ae963d1d8f94cc1dd3f38c64bae1bf7c5e8bd35e427e4464379",
+    "fanout/001/86/8633f33376a6e74623501eba06bd9950.val": "bc6dd16b4d8f6581a279db2bb9b456688a2b6b21b6207a1ac9ca98ac4c307875",
+    "fanout/001/b5/b5a6211858d60b398cd6f2d820baa269.val": "ba6a0ff5d14274b6cdc65e7efae26c03f7cae8b68e36e5094e57518440e10404",
+    "fanout/001/cd/cde547ccafd61962a404bec49ff28d4d.val": "30b1866ae4c619f828e786e83317ac5dbf077e5f625a83aa1e372f42430cf8c2",
+    "fanout/001/diskcache-oxide.sqlite": "95dc9ec6eee16ac6f60d186ef7c8b9e1a1d0b073550beb3a24a02e4ba23ea3f1",
+    "fanout/diskcache-oxide-fanout": "b9978c9708c602960b0dbae2a80c920e458ae4ab2ba9d3ed588d95e11c02cc1b",
+    "plain/17/175a25b5b3f5d0ff2d3363d7baab481e.val": "30b1866ae4c619f828e786e83317ac5dbf077e5f625a83aa1e372f42430cf8c2",
+    "plain/19/19496c7ffc61daf0929d3ded3afd21c4.val": "d66ae6f8fae08a9cc37610c4591a7d73fd6207de9d3b48907f62eabaa634c55b",
+    "plain/34/34bc4f606cce6a8f9ea68d08d44288b8.val": "86022b0d8919c11875051123bcfbfe0c74c6301f5309b8b20e31a13a7375ea5b",
+    "plain/82/82531fdbd4b3c8da6b73f852bbaa58b1.val": "e8b3a80a0eae0148e95dd0758a50dcf26a59e81d8da11f625b1f5f704ab6ca66",
+    "plain/8e/8ef606db83854faed7ed8f6ee9654e1f.val": "d2525e4d9ac78ae963d1d8f94cc1dd3f38c64bae1bf7c5e8bd35e427e4464379",
+    "plain/94/94864890cec34fbbe8ed83ad35bb1fd9.val": "b4d0bdd05f20549bbd62b8033f6587c0ec10ef2bb34958f279e201717d5acbcd",
+    "plain/c1/c1aa95b962f0b52b55755fc50981ae72.val": "a440dd2221945360f527160446e715ac45582418ae5b56815404a47b0b0266d8",
+    "plain/d0/d07cbe6774a4a76e14235d840c900eb1.val": "3f60b09da05b74b6a9c06d2699a24ef930e8b51f9adf1eb070d9fb0c3728b4f6",
+    "plain/diskcache-oxide.sqlite": "0a540e2b5c13ce7a20de18088a69db4e9970475e19c1c6fa8f2c1c5d0d04f3c3"
+  }
+}
