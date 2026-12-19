@@ -2,7 +2,7 @@
 //! other key type) stored as a BLOB under `key_type = 2` (plan 24, release 1).
 //!
 //! A typed key's bytes are its identity and its `FanoutCache` shard, so the format below is frozen
-//! from 0.2.3 on. It is an order-preserving tuple encoding in the style of `FoundationDB`'s: each
+//! from 0.2.3 on, the reserved codes and the depth limit included (`crate::schema`, "Growing format 3"). It is an order-preserving tuple encoding in the style of `FoundationDB`'s: each
 //! element is a type code, then its value.
 //!
 //! | Code | Element | Value |
@@ -36,7 +36,8 @@ use rusqlite::types::{Assign, ValueRef};
 
 use crate::schema::{KEY_TYPE_STR, KEY_TYPE_TYPED};
 
-/// The deepest a typed key's tuples nest. Refused when encoding, so raising it later is compatible.
+/// The deepest a typed key's tuples nest. Part of the format: a build with a lower limit can't parse
+/// a deeper key, so raising it needs a new format (see `crate::schema`, "Growing format 3").
 pub const MAX_DEPTH: usize = 32;
 
 pub(crate) mod code {

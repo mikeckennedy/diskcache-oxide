@@ -6,7 +6,7 @@
 # Prints the tier (none, patch or full) and each file that set it. The tier is a floor, not
 # a ceiling: a patch-tier change that touches concurrency in a way this list can't see still gets
 # the full gate. A "format?" line means the change may alter what's on disk: if it does, the
-# release is a format change (a minor bump, the full gate and upgrade notes); if it doesn't, the
+# release is a format change (a major bump, the full gate and upgrade notes); if it doesn't, the
 # line is advice only.
 set -euo pipefail
 cd "$(dirname "$0")/.."

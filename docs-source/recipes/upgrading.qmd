@@ -1,13 +1,39 @@
 ---
 title: "Upgrading across a format change"
-description: "What happens when a release changes the on-disk format: the new release opens a cache of its own in a versioned subdirectory, old and new workers run side by side, and remove_old_formats() cleans up once the old workers are gone."
+description: "What 1.x promises about your caches and your code, and what happens when a release does change the on-disk format: the new release opens a cache of its own in a versioned subdirectory, old and new workers run side by side, and remove_old_formats() cleans up once the old workers are gone."
 ---
 
-You bump diskcache-oxide in `requirements.txt`, deploy, and restart. Most of the time that's all: a release that keeps the on-disk format opens your caches as they were, warm. When a release changes the format, it can't read a cache written the old way, and it won't write into one either. Instead of failing, it opens a new, empty cache in a subdirectory named for its format and logs a warning. Your app keeps running, and the old cache stays put until you remove it.
+You bump diskcache-oxide in `requirements.txt`, deploy, and restart. Most of the time that's all: a release that keeps the on-disk format opens your caches as they were, warm, and [every 1.x release keeps it](#what-1x-promises). When a release changes the format, it can't read a cache written the old way, and it won't write into one either. Instead of failing, it opens a new, empty cache in a subdirectory named for its format and logs a warning. Your app keeps running, and the old cache stays put until you remove it.
+
+## What 1.x promises {#what-1x-promises}
+
+1.0 is a promise about what won't change. From 1.0 on:
+
+- **Your cache stays warm.** Every 1.x release opens a cache made by 1.0 or by any later 1.x release, as it is. A new on-disk format waits for 2.0, which would open a cache of its own in a subdirectory, as the rest of this page describes.
+- **Old and new 1.x workers can share a cache during a deploy.** A later 1.x release may add a kind of value. An older worker that meets one raises `ForeignValueError` (a miss under `on_decode_error='miss'`, which is `durable=True`'s default) and leaves the entry in place. Nothing stores such a value until your code uses the feature that does: upgrading alone never does. [0.6.10](#a-release-that-adds-a-kind-of-value-0.6.10) was the first release of that kind, and the advice there holds for the next one.
+- **Code that runs on 1.0 runs on every 1.x.** No public name, argument, default or exception type is removed or changes its meaning. Public means everything `diskcache_oxide` exports whose name doesn't start with an underscore, plus `DjangoCache`, its `OPTIONS` and `diskcache_oxide.djangocache.close_all()`. A dictionary of counts, such as the one `durable_stats()` returns, may gain keys. An argument added later is keyword-only, and a call that raises today may work in a later release. That covers the behaviors that differ from diskcache without raising, listed under [Divergences](../user-guide/divergences.qmd), and the defaults: no pickle, msgpack, a 60-second `timeout`, 8 shards, a 1 GiB `size_limit` and maintenance every 5 minutes.
+- **The protocols don't grow.** `CacheLike`, `TransactionalCacheLike`, `ShardedCacheLike` and `StreamingCacheLike` get no new methods, and their methods get no new parameters. A class you wrote to match one, such as a fake for your tests, keeps matching. A new capability gets a protocol of its own.
+
+Three limits on sharing a cache between releases:
+
+- An older worker still overwrites, expires and evicts every entry as usual, the ones it can't read included. A miss there usually ends in a recompute and an overwrite, so the two sides can keep replacing each other's value until the deploy finishes.
+- A `pop` that loses a race for its entry eight times in a row removes the value before decoding it, so an older worker can remove a value it couldn't have read.
+- A value your own code decodes can be unreadable to the old code: a pickled value whose class only the new code has, or a [registered type](../user-guide/serialization.qmd#your-own-types) whose fields changed. That counts as a value nothing can read. Under `on_decode_error='miss'`, which is `durable=True`'s default, the old worker removes it when it reads it, and a `pop` or `pull` removes it under any setting.
+
+Not promised:
+
+- Speed and memory figures.
+- The wording of log lines and error messages.
+- Anything whose name starts with an underscore, such as `_wal_stats()`.
+- The bundled SQLite's version and compile options.
+- Which Python versions are supported. A new one may be added, and one past its end of life dropped, in any 1.x release.
+- Caches made before 1.0. One made by 0.2.3 or later opens warm all the same: 1.0 writes format 3, as every release since 0.2.3 has, and a cache saved by 0.6.11 is opened and read back in every test run.
+
+What the promise rules out until 2.0: new key types (integers past 64 bits, dates), key and tag tuples nested more than 32 deep, a different way of choosing a `FanoutCache` shard, and a changed database schema. Each would change the bytes a key is stored under, the shard it lives in, or what an older release finds when it opens the file.
 
 ## Which releases change the format
 
-Before 1.0, a release that changes the on-disk format bumps the minor version and says so first in its [changelog](https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md) entry. A minor bump doesn't always mean a format change, though: 0.3.5 keeps format 3 from 0.2.3, so moving from 0.2.3 to 0.3.5 keeps every cache warm. The format number belongs to the data, not to the library version: 0.1.2 wrote format 2, and 0.2.3 and later write format 3.
+From 1.0 on, only a new major version, and it says so first in its [changelog](https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md) entry. Before 1.0, a release that changed the format bumped the minor version. A minor bump didn't always mean a format change, though: 0.3.5 kept format 3 from 0.2.3, so moving from 0.2.3 to 0.3.5 kept every cache warm. The format number belongs to the data, not to the library version: 0.1.2 wrote format 2, and 0.2.3 and every release since, 1.0 included, write format 3.
 
 ## What happens at the upgrade
 
@@ -115,7 +141,7 @@ A cache entry can be rebuilt from somewhere else. Some of what apps keep in a ca
 
 Not every change to what's on disk is a new format. 0.6.10 adds compressed values (see [Large values](../user-guide/large-values.qmd)) inside format 3: it opens the caches 0.3.5 to 0.5.8 made, warm, with no subdirectory and no warning, and old and new workers share the one cache through a rolling deploy.
 
-What an older worker can't do is read a value 0.6.10 stored compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'` or `durable=True`), leaves the entry as it is, and still deletes, overwrites, expires and evicts it correctly, so nothing is damaged and nothing leaks. And 0.6.10 only compresses when you use something new: a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call. Code that worked on 0.5.8 writes nothing an older worker can't read.
+What an older worker can't do is read a value 0.6.10 stored compressed. It raises `ForeignValueError` for that key (a miss under `on_decode_error='miss'`, which is `durable=True`'s default), leaves the entry as it is, and still deletes, overwrites, expires and evicts it correctly, so nothing is damaged and nothing leaks. And 0.6.10 only compresses when you use something new: a value stored from a file or an iterable with `read=True`, `compress_all=True`, or `compress=` on a call. Code that worked on 0.5.8 writes nothing an older worker can't read.
 
 So upgrade every worker first, then start using the new calls. If new code has to go out while old workers are still running, have every new worker open the cache with `compress=False` until they're gone, and don't pass `compress=` on a call meanwhile. The setting is stored in the cache, so dropping the argument afterwards leaves it off: turn it back on by opening with `compress=3`, which each worker picks up as it restarts (a running worker keeps the setting it read when it first opened the cache).
 

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to diskcache-oxide are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are MAJOR.MINOR.BUILD, which isn't semantic versioning: MINOR goes up for new features and behavior changes, MAJOR for breaking ones, and BUILD counts releases and never resets. During 0.x, a release that changes the on-disk format bumps the minor version and says so first in its entry. Since 0.3.5, a cache in another format opens a new cache in a versioned subdirectory instead of failing, and `remove_old_formats()` cleans up the old one (see [Upgrading across a format change](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html)). The last number goes up with every release, a minor bump included, so 0.1.2 is followed by 0.2.3.
+All notable changes to diskcache-oxide are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are MAJOR.MINOR.BUILD, which isn't semantic versioning: MINOR goes up for new features and behavior changes, MAJOR for breaking ones, and BUILD counts releases and never resets. From 1.0, a release that changes the on-disk format is a new major version and says so first in its entry; before 1.0 it bumped the minor version. Since 0.3.5, a cache in another format opens a new cache in a versioned subdirectory instead of failing, and `remove_old_formats()` cleans up the old one (see [Upgrading across a format change](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html)). The last number goes up with every release, a minor bump included, so 0.1.2 is followed by 0.2.3.
 
 ## [Unreleased]
 
@@ -23,6 +23,8 @@ No format change: caches made by 0.3.5 and later open as they are, warm, and wor
 ### Documentation
 
 - The docs said `FanoutCache` has no `reversed()` and no `read()`. It has both.
+- [What 1.x promises](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html#what-1x-promises) is new on the upgrading page: which caches every 1.x release opens, what old and new workers sharing one can expect, what counts as the public API, and what isn't promised.
+- The roadmap no longer lists `AsyncCache` as next. It was left out, and the page says why; the cache server is described as a separate product, if it happens.
 
 ## [0.6.11] - 2026-12-18
 

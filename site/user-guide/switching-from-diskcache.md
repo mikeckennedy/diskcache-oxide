@@ -48,7 +48,7 @@ Keys and values go through diskcache-oxide's rules: a key that isn't a [key type
 
 ### Upgrading diskcache-oxide
 
-During 0.x, a release that changes the on-disk format bumps the minor version and says so first in its changelog entry. 0.2.3 was one: it added tags and the eviction policy, as format 3. Since 0.3.5, a release that meets a cache in another format doesn't fail: it opens a new, empty cache in the subdirectory `diskcache-oxide-format-N` and logs a warning, so old and new workers each keep a working cache during a rolling deploy. Once the old workers are gone, `remove_old_formats()` removes the old cache. A release that keeps the format keeps your caches warm. The details, including what to do about queues and sessions first, are in [Upgrading across a format change](../recipes/upgrading.md).
+Every 1.x release opens the caches 1.0 and later made, as they are, and runs code written for 1.0 ([What 1.x promises](../recipes/upgrading.md#what-1x-promises)). A new on-disk format means a new major version. Before 1.0 it meant a minor one, and 0.2.3 was the last: it added tags and the eviction policy, as format 3. Since 0.3.5, a release that meets a cache in another format doesn't fail: it opens a new, empty cache in the subdirectory `diskcache-oxide-format-N` and logs a warning, so old and new workers each keep a working cache during a rolling deploy. Once the old workers are gone, `remove_old_formats()` removes the old cache. A release that keeps the format keeps your caches warm. The details, including what to do about queues and sessions first, are in [Upgrading across a format change](../recipes/upgrading.md).
 
 ## What you might notice
 

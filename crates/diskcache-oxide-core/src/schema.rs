@@ -16,6 +16,37 @@
 //! would share its value folders, and `check(fix=True)` removes value files its own database doesn't
 //! name.
 //!
+//! # Growing format 3 (the 1.x promise, plan 40)
+//!
+//! Every 1.x release opens a cache written by 1.0 or a later 1.x, and old and new 1.x workers share
+//! one through a deploy. So a release may add to format 3 only what an older build leaves alone:
+//!
+//! - **A value mode, a msgpack tag or extension, a `settings` row, a table.** An older build refuses
+//!   the value (`ForeignValueError`), keeps the row and ignores the rest. One exception: a `pop`
+//!   that lost eight races removes before it decodes (D-026). It still refuses a mode it doesn't
+//!   know, but a new tag or extension inside a known mode is removed. A kind of value that must
+//!   survive that needs a mode of its own.
+//! - **A new mode keeps today's file rules**, or an older `check(fix=True)` removes its rows: a
+//!   file is named `aa/<32 hex>.val`, and `size` is its exact length. Every row's `size`, inline
+//!   ones too, is from 0 to 2^48. And a row has one file: any other file in a value folder, named
+//!   by no row's `filename`, is removed by that check once it is an hour old.
+//! - **Never a new shape for an existing tag's payload.** An older build calls that corrupt, not
+//!   foreign, and may remove the row. The pickle protocol stays 5.
+//! - **No new column on `cache`**, unless it is nullable or has a default (or an older build's
+//!   insert fails) and records the `store_seq` it belongs to: an older build's overwrite doesn't
+//!   touch it, so it would describe the previous value.
+//! - **No new `key_type` or `tag_type`, no new type code inside a typed key, and no tuple nested
+//!   past [`crate::key::MAX_DEPTH`].** An older build can't read such a key: a new type code or a
+//!   deeper tuple makes its listing raise `CorruptKeyError`, a new `key_type` is skipped by
+//!   listings and counted by `len()`, and its `check(fix=True)` removes either as damage
+//!   ([`crate::check`]). The codes reserved for wider ints (`0x2F`, `0x31`) wait for another
+//!   format too. Nor a new shard hash: a key's bytes are also its shard.
+//! - **No new `eviction_policy` code.** The table's `CHECK` refuses it.
+//!
+//! Anything else is a new format, which is a new major version. `tests/unit/test_saved_caches.py`
+//! opens caches saved by earlier releases on every run, and `tests/unit/test_later_releases.py`
+//! checks what this build does with the additions above.
+//!
 //! Version 3 also defends against an older worker that outlives the deletion and opens the new file
 //! by path (a pooled connection, or a closed handle used again): it would never check the format
 //! again. Formats 1 and 2 kept their counts and limits in a table named `totals`, which every write,

@@ -4,21 +4,21 @@
 
 A shared cache is one of the first pieces of infrastructure a Python web app grows into, and today the choice is awkward. An in-process dict is fast, but each worker has its own copy and it's gone on restart. Redis is shared and durable, but it's a separate server, a network hop on every read, and one more thing to run. [python-diskcache](https://github.com/grantjenks/python-diskcache) showed there's a lot of room between those two: a cache that is just a directory, shared by every thread and process on the machine, built on SQLite. diskcache itself has had no commits since 2023, and its issues and pull requests go unanswered, so the idea needed a new home.
 
-diskcache-oxide is a bet that this middle option can be much bigger than it has been. With a Rust engine underneath, a directory-backed cache can be fast enough to call on the event loop, safe enough for pre-forking servers and free-threaded Python, and complete enough to cover the jobs people now reach for Redis to do: caching, counters, rate limits, locks, job claims and queues. And when one machine isn't enough, the same engine can be served over the network.
+diskcache-oxide is a bet that this middle option can be much bigger than it has been. With a Rust engine underneath, a directory-backed cache can be fast enough to call on the event loop, safe enough for pre-forking servers and free-threaded Python, and complete enough to cover the jobs people now reach for Redis to do: caching, counters, rate limits, locks, job claims and queues. And when one machine isn't enough, the same engine could be served over the network.
 
-It's being built in three stages.
+It was planned in three stages. The first two are done, and 1.0 is the promise to keep them stable ([What 1.x promises](../recipes/upgrading.md#what-1x-promises)).
 
 ### Stage 1: a better diskcache (done)
 
 Keep diskcache's API, fix what's wrong underneath it, and make it fast. With 0.2.3, everything from diskcache's [Cache](../reference/Cache.md#diskcache_oxide.Cache) and [FanoutCache](../reference/FanoutCache.md#diskcache_oxide.FanoutCache) that real apps use is in. Behavior comes first: every phase keeps a conformance suite green against real diskcache 5.6.3 before chasing speed, and every deliberate difference is written down in [Divergences](divergences.md).
 
-### Stage 2: the complete local caching toolkit (in progress)
+### Stage 2: the complete local caching toolkit (done)
 
-The things a modern Python stack needs that diskcache never had. Sharding that doesn't lock every shard for a transaction and coordination recipes that hold across every process are already in. So are a [Django cache backend](django.md) and [large values](large-values.md) that stream in and out, compressed. What's left is to find out whether an async API earns its place.
+The things a modern Python stack needs that diskcache never had. Sharding that doesn't lock every shard for a transaction and coordination recipes that hold across every process are already in. So are a [Django cache backend](django.md) and [large values](large-values.md) that stream in and out, compressed. An async API was the last open question, and it was [left out](#decided-against-and-why).
 
-### Stage 3: a cache server
+### Stage 3: a cache server (a separate product, if it happens)
 
-The same Rust core, served over HTTP to many clients: a Redis-style central cache with SQLite underneath, for when your app outgrows one machine. A server that is the only owner of its files can run SQLite in exclusive locking mode, which keeps the WAL index in heap memory instead of a shared file. Measured on the development machine:
+Speculative, and nothing is planned. It would have its own name and docs: this library stays the one with no server to run. The idea is the same Rust core, served over HTTP to many clients: a Redis-style central cache with SQLite underneath, for when your app outgrows one machine. A server that is the only owner of its files can run SQLite in exclusive locking mode, which keeps the WAL index in heap memory instead of a shared file. Measured on the development machine:
 
 | Storage mode | Read | Write | Shared by several processes? |
 |----|----|----|----|
@@ -92,12 +92,12 @@ Threads were measured on 3.14t and 3.15t, on a Mac and on an x86-64 Linux host, 
 
 ### Next
 
-- **`AsyncCache`**: An async API for asyncio frameworks that can't slow down the sync one, including `transact_async()`. It starts as an experiment and ships only if it earns its place; if it doesn't, this page will say why.
-- **Network server**: Stage 3, above. Speculative, and a separate product if it happens.
+Nothing that changes what's here. 1.x releases add features without breaking code written for 1.0 or changing the on-disk format ([What 1.x promises](../recipes/upgrading.md#what-1x-promises)); the ideas under [Further out](#further-out) are the candidates.
 
 ### Decided against, and why
 
 - **Least-recently-used and least-frequently-used eviction.** diskcache implements them by writing to the database on every `get`. Reads that never write are what let many processes read at once without queueing, so these stay out unless a design keeps reads write-free. Least-recently-stored stays the default, and `eviction_policy='none'` turns eviction off.
+- **An async API (`AsyncCache`), for now.** A cached read takes a few microseconds at most, less than handing the call to another thread costs, so reads belong right on the event loop, and the [asyncio recipe](../recipes/asyncio.md) covers writes and the other calls that can block it. A second API would have to be kept in step with the first for little gain. It needs nothing new on disk, so it can still be added in a 1.x release if that changes.
 - **An in-memory layer in front of the cache.** Each process would keep its own copies of hot values and skip SQLite when reading them. Every other process would then have to notice, at once, that a copy had gone stale, and a mistake there serves old data with no error. Correctness comes before speed, and a small cached read already takes about a microsecond.
 - **`Deque` and `Index`, until someone asks.** If you need one, open an issue. An `Index` is only as general as the key types, and both default to a temporary directory, which diskcache-oxide doesn't do.
 - **`disk=` and `Disk` subclasses.** A Python class on every read and write would undo the Rust engine; `serializer=` and [register_type()](../reference/register_type.md#diskcache_oxide.register_type) cover what people used them for.
@@ -108,7 +108,7 @@ Threads were measured on 3.14t and 3.15t, on a Mac and on an x86-64 Linux host, 
 
 Ideas being considered, not yet committed to:
 
-- **Handing out a value file's path**, for code that needs a real file on disk (`sendfile`, a subprocess, `mmap`). [`read=True` and `read()`](large-values.md) stream a value in and out today; a path would have to stay valid while the cache evicts, so it waits until someone needs it.
+- **Handing out a value file's path**, for code that needs a real file on disk (`sendfile`, a subprocess, `mmap`). [`read=True` and `read()`](large-values.md) stream a value in and out today. A path has to stay valid while the cache evicts, overwrites or deletes the entry; a second name for the file (a hard link) that lasts as long as the caller needs it would do that, with no change on disk.
 - **Encryption at rest**, if a real need appears: SQLCipher for the database, authenticated encryption for spill files.
 
 ## Non-goals
