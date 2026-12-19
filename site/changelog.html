@@ -446,7 +446,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="./diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -497,7 +497,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <h2 id="toc-title">Releases</h2>
    
   <ul>
-  <li><a href="#v0.6.11-unreleased" id="toc-v0.6.11-unreleased" class="nav-link active" data-scroll-target="#v0.6.11-unreleased">v0.6.11 (unreleased)</a></li>
+  <li><a href="#v0.6.11" id="toc-v0.6.11" class="nav-link active" data-scroll-target="#v0.6.11">v0.6.11</a></li>
   <li><a href="#v0.6.10" id="toc-v0.6.10" class="nav-link" data-scroll-target="#v0.6.10">v0.6.10</a></li>
   <li><a href="#v0.5.8" id="toc-v0.5.8" class="nav-link" data-scroll-target="#v0.5.8">v0.5.8</a></li>
   <li><a href="#v0.4.7" id="toc-v0.4.7" class="nav-link" data-scroll-target="#v0.4.7">v0.4.7</a></li>
@@ -531,15 +531,21 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 
 
 <p>This changelog is the repository's <a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">CHANGELOG.md</a>, rendered at build time.</p>
-<section id="v0.6.11-unreleased" class="level1 changelog-version">
-<h1 class="changelog-version">v0.6.11 (unreleased)</h1>
-<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">GitHub</a></p>
+<section id="v0.6.11" class="level1 changelog-version">
+<h1 class="changelog-version">v0.6.11</h1>
+<p><em>2026-12-18</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.11">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.</p>
 <section id="changed" class="level3">
 <h3 class="anchored" data-anchor-id="changed">Changed</h3>
 <ul>
 <li>The bundled SQLite is 3.55.0 (from 3.54.1), through <code>rusqlite</code> 0.44.0. The write-ahead log’s format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.</li>
 <li>Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with <code>getrandom</code> at 0.4.4 and <code>base64</code> at 0.23.1; nothing they write to a cache changed.</li>
+</ul>
+</section>
+<section id="fixed" class="level3">
+<h3 class="anchored" data-anchor-id="fixed">Fixed</h3>
+<ul>
+<li>On Windows, <code>check()</code> and <code>check(fix=True)</code> no longer fail with <code>PermissionError</code> (“Access is denied”) when a large value is deleted or overwritten at the moment the check looks at its file. Windows can answer “denied”, not “not found”, for a file caught in the moment of its delete, and the check stopped with that error; it now sees that the entry has changed and moves on, as a <code>get</code> already did. No data was affected, and running the check again worked.</li>
 </ul>
 </section>
 <section id="documentation" class="level3">
@@ -573,8 +579,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>A memoized call with positional arguments only, on a function decorated without <code>typed</code> or <code>ignore</code>, builds its key directly: a cache hit spends about 100 ns in the wrapper instead of about 400 (1.19 µs a hit against 1.50 on 3.14, on an Apple M5 Max). The key is the same tuple as before, so entries memoized by earlier versions are still found. Calls with keyword arguments build their key as before.</li>
 </ul>
 </section>
-<section id="fixed" class="level3">
-<h3 class="anchored" data-anchor-id="fixed">Fixed</h3>
+<section id="fixed-1" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-1">Fixed</h3>
 <ul>
 <li>In a process forked without Python’s at-fork hooks (a C-level <code>fork()</code>: uWSGI’s workers by default, or an extension’s own), background maintenance never ran, since the child took its parent’s thread for its own, and an <code>os.fork()</code> or a <code>multiprocessing</code> start in that child then crashed it (<code>SIGTRAP</code> on macOS) trying to stop a thread that wasn’t there. The library’s threads now record the process they belong to, and such a child starts its own. In every release since 0.3.5, which brought background maintenance.</li>
 </ul>
@@ -599,8 +605,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>The error <code>this database can't be written in a process forked inside a transaction</code> is gone: that child now gets the error above for every call.</li>
 </ul>
 </section>
-<section id="fixed-1" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-1">Fixed</h3>
+<section id="fixed-2" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-2">Fixed</h3>
 <ul>
 <li>Another library’s before-fork hook that used a cache (one registered before <code>diskcache_oxide</code> was imported, so it runs after ours) left its connection open across the fork, and the child then lost its writes once the parent closed. A connection given back between the fork hooks is closed now, and that child works.</li>
 <li>A child forked while another thread was leaving the forking thread’s transaction (<code>__exit__</code> called from a second thread) kept a lock level nothing could release: <code>os.fork()</code> from another thread of that child hung, and leaving the block there waited out the timeout. It raises <code>RuntimeError</code> at once now, and later forks go ahead.</li>
@@ -622,8 +628,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.4.7</h1>
 <p><em>2026-11-19</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.4.7">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are. Fixes from a bug, race and security review of 0.4.6.</p>
-<section id="fixed-2" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-2">Fixed</h3>
+<section id="fixed-3" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-3">Fixed</h3>
 <ul>
 <li><code>DjangoCache.delete_many</code> under <code>durable=True</code> no longer stops at a missing key once the batch has run for half a lock wait, which left every key after it undeleted on a healthy cache (with the default 1.0 s lock wait, any missing key after the first half second of a long batch; with a lock wait of 0, the first missing key). <code>set_many</code> had the same flaw for a key that failed at once: it and every key after it were returned as not stored without being tried. Both now stop only at a call that itself waited half a lock wait, which is what a held lock looks like, and with a lock wait of 0 they try every key.</li>
 <li><code>pull()</code> on a <code>timeout=0</code> handle with <code>on_decode_error='miss'</code> raised <code>Timeout</code> after removing an unreadable item from the front of the queue, although nothing held the lock, and so did any handle whose timeout ran out just as the item was removed. It now goes on to the next item, as documented; only a puller that loses a race with no time left raises <code>Timeout</code>.</li>
@@ -646,8 +652,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>examples/django/</code>, a Django project on two aliases (pages durable, sessions and counters plain) under gunicorn, with its tests.</li>
 </ul>
 </section>
-<section id="fixed-3" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-3">Fixed</h3>
+<section id="fixed-4" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-4">Fixed</h3>
 <ul>
 <li>A value holding a lone surrogate inside it, such as <code>{'q': '\ud800'}</code> (one can arrive in a JSON body and end up in a session), is now pickled under <code>pickle=True</code>, as diskcache stores it, instead of raising <code>UnicodeEncodeError</code> at <code>set</code>. Without pickle it still raises, and a lone surrogate in a top-level <code>str</code> still raises either way, as it does in diskcache. Values the serializer could already store are written exactly as before.</li>
 </ul>
@@ -688,8 +694,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><p><code>len()</code>, <code>iterkeys()</code>, <code>iter()</code> and <code>reversed()</code> leave out an entry the moment it expires, as <code>get</code> and <code>in</code> already did, on <code>Cache</code> and <code>FanoutCache</code> (D-060). Before, an expired entry was counted and listed until a <code>set()</code>, <code>expire()</code> or <code>cull()</code> removed its row, so a cache that’s mostly read could report entries nobody could read. Nothing is written by the check; the rows and their space, in <code>volume()</code>, stay until something removes them: a <code>set()</code>, <code>expire()</code> or <code>cull()</code>, or background maintenance, which frees a mostly-read cache’s space within its interval (D-061). <code>len()</code> now also counts the expired rows not yet removed, through the expiry index, so it costs a little more while such rows are waiting.</p></li>
 </ul>
 </section>
-<section id="fixed-4" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-4">Fixed</h3>
+<section id="fixed-5" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-5">Fixed</h3>
 <ul>
 <li><code>import diskcache_oxide</code> no longer calls <code>os.register_at_fork</code> where it doesn’t exist.</li>
 <li>A value file that hits a full quota (<code>EDQUOT</code>) now raises <code>OSError</code> with <code>errno.ENOSPC</code>, as a full disk does, since a full disk is recognized by the error’s kind rather than one Unix error number.</li>

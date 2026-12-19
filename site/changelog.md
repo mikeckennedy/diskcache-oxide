@@ -2,9 +2,9 @@
 
 This changelog is generated automatically from [GitHub Releases](https://github.com/mikeckennedy/diskcache-oxide/releases).
 
-## v0.6.11 (unreleased)
+## v0.6.11
 
-[GitHub](https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md)
+*2026-12-18* · [GitHub](https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.11)
 
 No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.
 
@@ -12,6 +12,10 @@ No format change: caches made by 0.3.5 and later open as they are, warm, and wor
 
 - The bundled SQLite is 3.55.0 (from 3.54.1), through `rusqlite` 0.44.0. The write-ahead log's format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.
 - Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with `getrandom` at 0.4.4 and `base64` at 0.23.1; nothing they write to a cache changed.
+
+#### Fixed
+
+- On Windows, `check()` and `check(fix=True)` no longer fail with `PermissionError` ("Access is denied") when a large value is deleted or overwritten at the moment the check looks at its file. Windows can answer "denied", not "not found", for a file caught in the moment of its delete, and the check stopped with that error; it now sees that the entry has changed and moves on, as a `get` already did. No data was affected, and running the check again worked.
 
 #### Documentation
 

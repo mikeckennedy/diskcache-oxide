@@ -13,6 +13,7 @@ import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Optional
 
 import httpx
 import pytest
@@ -46,8 +47,20 @@ def stop(process: subprocess.Popen) -> None:
             pass
 
 
+def connect(sock: Path) -> httpx.Client:
+    return httpx.Client(transport=httpx.HTTPTransport(uds=str(sock)), base_url='http://app', timeout=30)
+
+
+def visit(sock: Path, query: Optional[str] = None) -> int:
+    # A client for each request, never one shared by the threads: httpcore's connection pool reads a
+    # connection's expiry twice in has_expired(), and on a free-threaded build another thread can clear
+    # it in between: a TypeError that failed this test once under 3.14t.
+    with connect(sock) as client:
+        return client.get('/', params={'q': query} if query else None).status_code
+
+
 @pytest.fixture
-def stack(tmp_path: Path) -> Iterator[tuple[httpx.Client, Path]]:
+def stack(tmp_path: Path) -> Iterator[tuple[Path, Path]]:
     root = tmp_path / 'my-app'
     # A Unix socket's path is limited to about 104 bytes, and tmp_path is deeper than that on macOS.
     sock_dir = Path(tempfile.mkdtemp(prefix='dco-', dir='/tmp'))
@@ -65,7 +78,7 @@ def stack(tmp_path: Path) -> Iterator[tuple[httpx.Client, Path]]:
     }
     web = start([sys.executable, '-m', 'gunicorn', '-c', 'gunicorn.conf.py'], env)
     processes = [web]
-    client = httpx.Client(transport=httpx.HTTPTransport(uds=str(sock)), base_url='http://app', timeout=30)
+    client = connect(sock)
     try:
         deadline = time.monotonic() + 60
         while True:  # ready when the socket answers
@@ -78,7 +91,7 @@ def stack(tmp_path: Path) -> Iterator[tuple[httpx.Client, Path]]:
                 raise RuntimeError('gunicorn did not come up')
             time.sleep(0.2)
         processes += [start([sys.executable, '-m', 'app.worker'], env) for _ in range(2)]
-        yield client, root
+        yield sock, root
     finally:
         client.close()
         for process in processes:
@@ -86,13 +99,13 @@ def stack(tmp_path: Path) -> Iterator[tuple[httpx.Client, Path]]:
         shutil.rmtree(sock_dir, ignore_errors=True)
 
 
-def test_workers_share_one_claim_one_rate_limit_and_one_queue(stack: tuple[httpx.Client, Path]) -> None:
-    client, root = stack
+def test_workers_share_one_claim_one_rate_limit_and_one_queue(stack: tuple[Path, Path]) -> None:
+    sock, root = stack
     with ThreadPoolExecutor(16) as pool:
         # Many concurrent visits, spread over four web workers: the hourly claim is won exactly once.
-        assert all(r.status_code == 200 for r in pool.map(lambda _: client.get('/'), range(40)))
-        # One client, many concurrent searches: exactly SEARCH_LIMIT get through, across every worker.
-        statuses = list(pool.map(lambda _: client.get('/', params={'q': 'rust'}).status_code, range(20)))
+        assert all(status == 200 for status in pool.map(lambda _: visit(sock), range(40)))
+        # One visitor, many concurrent searches: exactly SEARCH_LIMIT get through, across every worker.
+        statuses = list(pool.map(lambda _: visit(sock, 'rust'), range(20)))
     assert statuses.count(200) == SEARCH_LIMIT and statuses.count(429) == 20 - SEARCH_LIMIT
 
     caches = open_caches(root)
