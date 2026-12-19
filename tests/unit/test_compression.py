@@ -10,7 +10,6 @@ import dataclasses
 import io
 import json
 import os
-import resource
 import subprocess
 import sys
 import threading
@@ -20,6 +19,8 @@ from typing import Any, Optional
 
 import pytest
 from diskcache_oxide import Cache, CorruptValueError, FanoutCache, NullCache, _core
+
+from tests.platforms import peak_rss
 
 from .test_streaming import MEMORY_PROBE
 
@@ -851,7 +852,7 @@ def test_a_compressed_stream_needs_memory_that_doesnt_grow_with_the_value(tmp_pa
         )
         return int(result.stdout.strip())
 
-    assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss > 0
+    assert peak_rss() > 0
     wrote, read, got = growth('set'), growth('read'), growth('get')
     assert row(tmp_path / 'c')[:2] == (MODE_ZSTD_BYTES, size)
     # The window is 2 MiB a side and the pieces 1 MiB; the value is 96 MiB.
@@ -1023,7 +1024,7 @@ def test_a_row_that_lies_about_the_length_is_damaged_and_allocates_nothing_on_it
     with planted(tmp_path):
         pass
     sql(tmp_path, f'UPDATE cache SET value = {lie(len(TEXT))} WHERE mode = 10')
-    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    before = peak_rss()
     with Cache(tmp_path) as cache:
         with pytest.raises(CorruptValueError, match='compressed value is damaged'):
             cache.get('k')
@@ -1035,9 +1036,7 @@ def test_a_row_that_lies_about_the_length_is_damaged_and_allocates_nothing_on_it
             for _ in reader:
                 pass
         assert cache.get('a') == 'inline'
-    grown = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before
-    if sys.platform != 'darwin':
-        grown *= 1024
+    grown = peak_rss() - before
     assert grown < 256 * MIB, f'{name}: grew by {grown / MIB:.0f} MiB'
     with Cache(tmp_path, on_decode_error='miss') as cache:
         assert cache.get('k', 'miss') == 'miss'

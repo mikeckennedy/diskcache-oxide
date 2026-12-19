@@ -71,7 +71,7 @@ Reading 1 GiB back through a reader takes about 5 MiB of memory on that same mac
 - **Its own position, shared safely.** Several threads may read from one reader; each `read` takes the next piece for itself. Usually you want one reader per thread.
 - **Nothing across a fork.** In a forked child, a reader the parent opened raises `RuntimeError`. Open a new one in the child.
 
-On Windows, a deleted value's file name stays in the directory until the last reader on it closes, so a cache directory can't be removed while a reader is open.
+Close your readers before removing a cache directory on Windows. On a local NTFS disk with a current Windows the removal works with a reader open, as on macOS and Linux, but on other filesystems (FAT, exFAT, network shares) and older versions a deleted file's name stays until its last reader closes, so the removal fails.
 
 ## Compression
 

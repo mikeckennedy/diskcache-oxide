@@ -4,12 +4,18 @@ All notable changes to diskcache-oxide are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.6.11] - 2026-12-18
+
 No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.
 
 ### Changed
 
 - The bundled SQLite is 3.55.0 (from 3.54.1), through `rusqlite` 0.44.0. The write-ahead log's format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.
 - Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with `getrandom` at 0.4.4 and `base64` at 0.23.1; nothing they write to a cache changed.
+
+### Fixed
+
+- On Windows, `check()` and `check(fix=True)` no longer fail with `PermissionError` ("Access is denied") when a large value is deleted or overwritten at the moment the check looks at its file. Windows can answer "denied", not "not found", for a file caught in the moment of its delete, and the check stopped with that error; it now sees that the entry has changed and moves on, as a `get` already did. No data was affected, and running the check again worked.
 
 ### Documentation
 
@@ -205,7 +211,8 @@ The first release: diskcache's `Cache` API on a Rust engine and SQLite storage, 
 
 Development before this release, including the `0.1.0.dev` builds (`0.1.0.dev1` was yanked from PyPI), is in the git history. A `0.1.0` and a `0.1.1` were built and verified but never published: new tests found two bugs just before the first upload and a third (a size-limited cache evicting entries it had room for) just before the second, each fixed first, so `0.1.2` is the first release on PyPI. `0.1.1` ran in production at Talk Python in the meantime. The `0.0.1` on PyPI is a name placeholder with no code.
 
-[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.10...HEAD
+[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.11...HEAD
+[0.6.11]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.10...v0.6.11
 [0.6.10]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.5.8...v0.6.10
 [0.5.8]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.7...v0.5.8
 [0.4.7]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.6...v0.4.7

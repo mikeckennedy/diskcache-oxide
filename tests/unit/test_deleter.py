@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from diskcache_oxide import Cache, _core
 
+from tests.platforms import unix_only
 from tests.unit.test_maintenance import FORK_WARNING, a_joined_thread_leaves_this_interpreter_multithreaded
 
 BIG = b'x' * (1 << 18)
@@ -146,7 +147,14 @@ def test_a_wait_keeps_its_deadline_behind_a_deep_queue_on_a_stalled_volume(tmp_p
         assert value_files(tmp_path / 'c') == []
 
 
-@pytest.mark.parametrize('method', ['fork', 'forkserver', 'spawn'])
+@pytest.mark.parametrize(
+    'method',
+    [
+        pytest.param('fork', marks=unix_only('fork')),
+        pytest.param('forkserver', marks=unix_only('fork')),
+        'spawn',
+    ],
+)
 def test_a_multiprocessing_child_that_never_closes_its_cache_leaves_no_files(tmp_path: Path, method: str) -> None:
     # A multiprocessing child ends with os._exit, which runs no atexit hook; the package waits for
     # queued unlinks from threading's exit hooks, which the child's bootstrap runs first. Each unlink

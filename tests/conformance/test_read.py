@@ -8,7 +8,6 @@ and `tests/unit/test_compression.py`.
 
 import io
 import os
-import sys
 from pathlib import Path
 from typing import Any, Optional
 
@@ -16,6 +15,7 @@ import pytest
 
 from tests.conformance.backends import Backend
 from tests.conformance.conftest import FakeClock
+from tests.platforms import unix_only
 
 pytestmark = pytest.mark.requires('read')
 
@@ -232,7 +232,7 @@ def test_incr_on_a_file_value_raises_type_error(cache: Any) -> None:
         cache.incr('k')
 
 
-@pytest.mark.skipif(sys.platform == 'win32', reason='an open file survives its unlink on POSIX only')
+@unix_only('an open file survives its unlink')
 @pytest.mark.parametrize('change', ['overwrite', 'delete'])
 def test_an_open_file_keeps_reading_the_version_it_opened(cache: Any, change: str) -> None:
     old = os.urandom(300_000)

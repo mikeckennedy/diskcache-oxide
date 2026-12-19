@@ -61,6 +61,7 @@ venv/bin/ty check --python venv
 
 # Everything CI would run, on 3.14, 3.14t, 3.15 and 3.15t (add --slow for the slow tests)
 scripts/check.sh
+pwsh -NoProfile -File scripts\check_windows.ps1   # the same on Windows, one pytest per unit test file; -NoRust skips clippy and cargo test
 
 # Benchmarks (AC power, nothing else heavy running)
 venv/bin/python -m bench.gate            # latency and throughput gate vs diskcache, 3.14
