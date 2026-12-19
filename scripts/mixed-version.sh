@@ -59,7 +59,7 @@ DCO_PREVIOUS_PYTHON="$previous_dir/bin/python" venv/bin/pytest -q -p no:cachepro
 # The last release and this build at the same moment, as a rolling deploy runs them: two SQLites on one WAL and
 # -shm (tests/unit/test_mixed_sqlite.py). DCO_ROLLING takes a wheel or a requirement; set the default to the
 # last release. It says so when both sides bundle the same SQLite, since then only the engines differ.
-rolling="${DCO_ROLLING:-diskcache-oxide==0.6.10}"
+rolling="${DCO_ROLLING:-diskcache-oxide==0.6.11}"
 echo "rolling side from: $rolling"
 rolling_dir="$PWD/target/mixed-version-rolling"
 rm -rf "$rolling_dir"
