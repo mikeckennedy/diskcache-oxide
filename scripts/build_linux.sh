@@ -31,7 +31,8 @@ for arch in "${arches[@]}"; do
             export PATH="/root/.cargo/bin:$(printf "%s:" /opt/python/*/bin)$PATH"
             command -v rustup >/dev/null ||
                 curl -sSf https://sh.rustup.rs | sh -s -- -y --quiet --profile minimal --default-toolchain none --no-modify-path
-            rustup toolchain install >/dev/null   # the channel in rust-toolchain.toml
+            # The channel in rust-toolchain.toml; its output only when it fails.
+            rustup toolchain install >/tmp/rustup.log 2>&1 || { cat /tmp/rustup.log >&2; exit 1; }
             nice -n 20 scripts/build_pgo.sh "$@"
         ' -- "$@"
 done

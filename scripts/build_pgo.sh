@@ -7,6 +7,10 @@
 # profile. Each OS and architecture gets its own work dir under target/pgo/, so the Mac and the
 # Linux containers (scripts/build_linux.sh) can share a checkout.
 #
+# Each wheel is then installed in a fresh venv and smoke-tested (scripts/wheel_smoke.py), and the
+# Django backend checked from it. Tool output goes to logs under the work dir, printed whole when a
+# step fails, so a build nobody watched can still be read.
+#
 # This optimizes the Rust code only. The bundled SQLite is C, built by the system compiler, whose
 # LLVM and profile format don't match rustc's, so it builds as in a normal release.
 set -euo pipefail
@@ -15,14 +19,27 @@ cd "$(dirname "$0")/.."
 PYTHONS=("$@")
 (( ${#PYTHONS[@]} )) || PYTHONS=(3.14 3.14t 3.15 3.15t)
 
+work="$PWD/target/pgo/$(uname -s)-$(uname -m)"
+mkdir -p "$work" dist
+
+# Runs a command with its output in a log, and prints the whole log if it fails.
+logged() {
+    local log=$1; shift
+    "$@" >"$log" 2>&1 || {
+        local code=$?
+        printf '\nfailed (exit %s): %s\n--- %s ---\n' "$code" "$*" "$log" >&2
+        cat "$log" >&2
+        exit "$code"
+    }
+}
+
 toolchain=$(rustup show active-toolchain | cut -d' ' -f1)
-rustup component add llvm-tools --toolchain "$toolchain" >/dev/null 2>&1
+logged "$work/rustup.log" rustup component add llvm-tools --toolchain "$toolchain"
 profdata=$(find "$(rustc --print sysroot)/lib/rustlib" -name llvm-profdata | head -1)
 [[ -x "$profdata" ]] || { echo "llvm-profdata not found in $toolchain" >&2; exit 1; }
 
-work="$PWD/target/pgo/$(uname -s)-$(uname -m)"
 maturin() { uvx --from 'maturin>=1.15,<2' maturin "$@"; }
-mkdir -p "$work" dist
+smoke="$PWD/scripts/wheel_smoke.py"
 built=()  # the wheels this run put in dist/, for the Django check below
 step() { printf '\n==> %s\n' "$*"; }
 
@@ -33,7 +50,8 @@ for python in "${PYTHONS[@]}"; do
 
     step "$python: instrumented build"
     CARGO_TARGET_DIR="$work/target-generate" RUSTFLAGS="-Cprofile-generate=$root/profiles" \
-        maturin build --release --quiet --interpreter "$python" --out "$root/wheel" 2>&1 | grep -vE '^\s*$' | tail -2
+        logged "$root/instrumented.log" maturin build --release --locked --interpreter "$python" --out "$root/wheel"
+    tail -1 "$root/instrumented.log"
 
     step "$python: training"
     UV_PYTHON_PREFERENCE=only-managed uv venv --quiet --python "$python" "$root/venv"
@@ -50,10 +68,16 @@ for python in "${PYTHONS[@]}"; do
 
     step "$python: optimized build"
     CARGO_TARGET_DIR="$work/target-use" RUSTFLAGS="-Cprofile-use=$root/merged.profdata -Cllvm-args=-pgo-warn-missing-function=false" \
-        maturin build --release --quiet --interpreter "$python" --out "$root/dist" 2>&1 | grep -vE '^\s*$' | tail -2
+        logged "$root/optimized.log" maturin build --release --locked --interpreter "$python" --out "$root/dist"
+    tail -1 "$root/optimized.log"
     # Built beside the profiles and copied, so this run knows its own wheels by name. Taking whatever
     # in dist/ was newer than the run's start also took the Windows wheels copied in during a build.
     for wheel in "$root"/dist/*.whl; do
+        step "$python: smoke test of $(basename "$wheel") in a fresh venv"
+        UV_PYTHON_PREFERENCE=only-managed uv venv --quiet --python "$python" "$root/smoke"
+        uv pip install --quiet --python "$root/smoke/bin/python" "$wheel"
+        # From a temporary directory, so the repo's python/ package can't shadow the installed wheel.
+        (cd "${TMPDIR:-/tmp}" && "$root/smoke/bin/python" -I -W error "$smoke" "$(basename "$wheel")")
         cp "$wheel" dist/
         built+=("dist/$(basename "$wheel")")
         echo "dist/$(basename "$wheel")"

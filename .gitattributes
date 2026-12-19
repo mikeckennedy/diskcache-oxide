@@ -12,3 +12,8 @@ scripts/** linguist-detectable=false
 soak/** linguist-detectable=false
 tests/** linguist-detectable=false
 upstream/** linguist-detectable=false
+
+# Python sources check out with LF everywhere, so a wheel built on Windows carries the same files as one built
+# on macOS or Linux (0.6.10's Windows wheels had CRLF in theirs: harmless, but not the same source).
+*.py text eol=lf
+*.pyi text eol=lf
