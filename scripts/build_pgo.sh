@@ -23,8 +23,7 @@ profdata=$(find "$(rustc --print sysroot)/lib/rustlib" -name llvm-profdata | hea
 work="$PWD/target/pgo/$(uname -s)-$(uname -m)"
 maturin() { uvx --from 'maturin>=1.15,<2' maturin "$@"; }
 mkdir -p "$work" dist
-started="$work/started"  # marks this run, so the Django check below takes only the wheels it built
-touch "$started"
+built=()  # the wheels this run put in dist/, for the Django check below
 step() { printf '\n==> %s\n' "$*"; }
 
 for python in "${PYTHONS[@]}"; do
@@ -51,14 +50,19 @@ for python in "${PYTHONS[@]}"; do
 
     step "$python: optimized build"
     CARGO_TARGET_DIR="$work/target-use" RUSTFLAGS="-Cprofile-use=$root/merged.profdata -Cllvm-args=-pgo-warn-missing-function=false" \
-        maturin build --release --quiet --interpreter "$python" --out dist 2>&1 | grep -vE '^\s*$' | tail -2
+        maturin build --release --quiet --interpreter "$python" --out "$root/dist" 2>&1 | grep -vE '^\s*$' | tail -2
+    # Built beside the profiles and copied, so this run knows its own wheels by name. Taking whatever
+    # in dist/ was newer than the run's start also took the Windows wheels copied in during a build.
+    for wheel in "$root"/dist/*.whl; do
+        cp "$wheel" dist/
+        built+=("dist/$(basename "$wheel")")
+        echo "dist/$(basename "$wheel")"
+    done
 done
 
 # Each new wheel, installed in a clean venv: no Django loaded by `import diskcache_oxide`, and the
 # Django backend working through django.core.cache with the `django` extra (plan 31, step 9).
 step 'the Django backend from each new wheel'
-built=()
-while IFS= read -r wheel; do built+=("$wheel"); done < <(find dist -maxdepth 1 -name '*.whl' -newer "$started")
 (( ${#built[@]} )) || { echo 'no new wheels in dist/' >&2; exit 1; }
 scripts/wheel_django_check.sh "${built[@]}"
 
