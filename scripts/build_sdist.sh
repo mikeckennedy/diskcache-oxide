@@ -15,7 +15,8 @@ sdist="$out/diskcache_oxide-$version.tar.gz"
 mkdir -p "$out"
 rm -f "$sdist"
 # COPYFILE_DISABLE keeps macOS's ._* AppleDouble files out of the tarball.
-COPYFILE_DISABLE=1 uvx --from 'maturin>=1.15,<2' maturin sdist --out "$out" >/dev/null  # errors still show
+# uv builds it through pyproject.toml's build backend (maturin, as the wheels), in an isolated environment.
+COPYFILE_DISABLE=1 uv build --quiet --sdist --out-dir "$out"  # errors still show
 [[ -f "$sdist" ]] || { echo "maturin didn't write $sdist" >&2; exit 1; }
 
 # Listed into a variable first, so a failed tar stops the script under set -e.
@@ -44,5 +45,6 @@ if [[ "$packaged" != "$version" ]]; then
     exit 1
 fi
 
-uvx twine check --strict "$sdist"
+# The same twine as the release workflow's collect job: uv has no metadata check of its own.
+uvx twine==7.0.0 check --strict "$sdist"
 echo "sdist: $sdist ($(wc -l <<<"$listing" | tr -d ' ') files)"
