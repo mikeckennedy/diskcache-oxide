@@ -1,0 +1,222 @@
+# Builds a release's 17 files from a commit pushed to the `release` branch (plans/39-release-builds-on-github.md).
+# Publishing is release-publish.yml's job, which takes these exact files and never builds. This workflow can't get
+# a PyPI token: nothing here has id-token, and every job is read-only.
+#
+# The build jobs call the scripts a local release uses (scripts/build_sdist.sh, build_linux.sh, build_pgo.sh,
+# build_pgo.ps1), so a GitHub-built wheel and a local one differ only in the machine. No caches anywhere: a
+# release build starts clean.
+name: release-build
+
+on:
+  push:
+    branches: [release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  UV_VERSION: '0.14.0'
+
+jobs:
+  check:
+    name: check the commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # all of main's history, for the ancestry check
+          persist-credentials: false
+      - name: the commit is on main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::$GITHUB_SHA is not on main; a release is built from main's history"; exit 1; }
+      - id: version
+        name: the version, and its changelog entry
+        run: |
+          version=$(python3 scripts/release_files.py version)
+          python3 scripts/release_files.py changelog "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building diskcache-oxide $version from \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
+  sdist:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Rust (rust-toolchain.toml's channel; maturin needs cargo for the sdist)
+        run: rustup toolchain install && rustc --version
+      - run: scripts/build_sdist.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: build-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  linux:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # manylinux_2_28 in Docker, native on both runners; the container brings its own Pythons and uv.
+      - run: scripts/build_linux.sh --arch "$ARCH"
+        env:
+          ARCH: ${{ matrix.arch }}
+      - name: the image it ran in
+        if: success() || failure()
+        run: docker image inspect --format '{{index .RepoDigests 0}}' "quay.io/pypa/manylinux_2_28_$ARCH"
+        env:
+          ARCH: ${{ matrix.arch }}
+      # The container writes dist/ as root; the upload only reads it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: build-linux-${{ matrix.arch }}
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  macos:
+    needs: check
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      # build_pgo.sh hands maturin `--interpreter 3.14t` and the like, which it finds on PATH: uv's
+      # python3.14t and friends must come before the image's own Python.
+      - name: Pythons
+        run: |
+          uv python install 3.14 3.14t 3.15 3.15t
+          uv python dir --bin >> "$GITHUB_PATH"
+      # A step of its own, so $GITHUB_PATH has taken effect. The training, smoke test and Django check all use
+      # uv's Pythons whatever maturin found, so a wheel built against the image's Python would pass them all.
+      - name: maturin will find uv's Pythons
+        run: |
+          bin=$(uv python dir --bin)
+          for v in 3.14 3.14t 3.15 3.15t; do
+            p=$(command -v "python$v") && [[ $p == "$bin"/* ]] ||
+              { echo "::error::python$v is ${p:-missing}, not uv's (in $bin)"; exit 1; }
+            echo "python$v: $p"
+          done
+      - name: Rust (rust-toolchain.toml's channel)
+        run: rustup toolchain install && rustc --version
+      - run: scripts/build_pgo.sh 3.14 3.14t 3.15 3.15t
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: build-macos
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  windows:
+    needs: check
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      # build_pgo.ps1 finds them with `uv python find --managed-python`, which doesn't download.
+      - name: Pythons
+        run: uv python install 3.14 3.14t 3.15 3.15t
+      - name: Rust (rust-toolchain.toml's channel)
+        run: rustup toolchain install; if ($LASTEXITCODE) { exit $LASTEXITCODE }; rustc --version
+      - run: pwsh -NoProfile -File scripts\build_pgo.ps1 3.14 3.14t 3.15 3.15t
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: build-windows
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  collect:
+    needs: [check, sdist, linux, macos, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: build-*
+          path: release
+          merge-multiple: true
+      - name: exactly the 17 files, their metadata, and their sums
+        run: |
+          python3 scripts/release_files.py collect release SHA256SUMS "$VERSION"
+          uvx twine==7.0.0 check --strict release/*
+          {
+            echo "### diskcache-oxide $VERSION, from \`$GITHUB_SHA\`"
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat SHA256SUMS
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-files
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      # Beside the files, not among them: the publish step uploads everything in its directory.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-sums
+          path: SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true

@@ -46,7 +46,10 @@ Logged "$work\rustup.log" { rustup component add llvm-tools --toolchain $toolcha
 $profdata = Get-ChildItem (Join-Path (rustc --print sysroot) 'lib\rustlib') -Recurse -Filter 'llvm-profdata.exe' |
     Select-Object -First 1 -ExpandProperty FullName
 if (-not $profdata) { throw "llvm-profdata not found in $toolchain" }
-
+# The inputs that float (maturin's range, MSVC, which builds SQLite and zstd), so a release's log says what built it.
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$msvc = if (Test-Path $vswhere) { & $vswhere -latest -products * -property catalog_productDisplayVersion } else { 'unknown' }
+Step "inputs: $(Maturin --version), $(uv --version), $(rustc --version), Visual Studio $msvc"
 
 $built = @()
 foreach ($python in $Pythons) {

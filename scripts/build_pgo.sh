@@ -43,6 +43,13 @@ smoke="$PWD/scripts/wheel_smoke.py"
 built=()  # the wheels this run put in dist/, for the Django check below
 step() { printf '\n==> %s\n' "$*"; }
 
+# The inputs that float (maturin's range, the C compiler that builds SQLite and zstd), so a release's
+# log says what built it.
+step "inputs: $(maturin --version), $(uv --version), $(rustc --version), $("${CC:-cc}" --version | head -1)"
+# The macosx_11_0 tag every release has had. maturin and the cc crate default to it on arm64 already;
+# this makes it explicit, here rather than in the workflow, so a local build and a GitHub one agree.
+if [[ $(uname -s) == Darwin ]]; then export MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-11.0}; fi
+
 for python in "${PYTHONS[@]}"; do
     root="$work/$python"
     rm -rf "$root"
