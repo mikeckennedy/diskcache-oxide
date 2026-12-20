@@ -5,6 +5,8 @@
     python3 scripts/release_files.py expected VERSION           # the 17 file names, one per line
     python3 scripts/release_files.py collect DIR SUMS VERSION   # DIR holds exactly those files; write SUMS
     python3 scripts/release_files.py verify DIR SUMS VERSION    # DIR holds exactly those files, as SUMS says
+    python3 scripts/release_files.py tag TAG VERSION            # TAG is exactly v + VERSION
+    python3 scripts/release_files.py unpublished VERSION [--index URL]   # the index has no file of VERSION
 
 A release is the sdist and a wheel for each of four Pythons on four platforms. The names are those 0.6.11
 shipped with; a build that comes out with any other name (a new macOS deployment target, a manylinux tag
@@ -15,12 +17,17 @@ Standard library only, Python 3.11 or later (the runners' system Python).
 
 import argparse
 import hashlib
+import json
 import re
 import sys
 import tomllib
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PROJECT = 'diskcache-oxide'
+PYPI = 'https://pypi.org'
 PYTHONS = ('cp314-cp314', 'cp314-cp314t', 'cp315-cp315', 'cp315-cp315t')
 PLATFORMS = ('macosx_11_0_arm64', 'manylinux_2_28_aarch64', 'manylinux_2_28_x86_64', 'win_amd64')
 
@@ -67,6 +74,48 @@ def check_changelog(ver: str) -> list[str]:
     return [f'CHANGELOG.md has no "## [{ver}] - YYYY-MM-DD" entry']
 
 
+def check_tag(tag: str, ver: str) -> list[str]:
+    if tag == f'v{ver}':
+        return []
+    return [f'the tag {tag!r} is not v{ver}, the version in Cargo.toml at this commit']
+
+
+def index_files(index: str) -> list[str]:
+    """Every file name the index lists for the project, from its JSON simple API (PEP 691), as pip sees it.
+
+    PyPI's CDN purges this page on upload, usually within seconds but with no promise; the no-cache header is a
+    request the CDN may ignore. The real backstop against a stale answer is in the workflow: an upload after a fresh
+    fetch never skips existing files, so PyPI itself refuses the first one it already has."""
+    request = urllib.request.Request(
+        f'{index}/simple/{PROJECT}/',
+        headers={'Accept': 'application/vnd.pypi.simple.v1+json', 'Cache-Control': 'no-cache'},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return [f['filename'] for f in json.load(response)['files']]
+    except urllib.error.HTTPError as e:
+        # No project yet: possible on TestPyPI or another index, never on PyPI, where the project exists, so a
+        # 404 there is an anomaly and fails closed.
+        if e.code == 404 and index != PYPI:
+            return []
+        raise
+
+
+def check_unpublished(ver: str, index: str) -> list[str]:
+    """The index has no file of VERSION, of any name. Checked on every attempt of a tag's fetch job: once a file is
+    up, "Re-run all jobs" must stop here, since the build it would take could have been run again since and the
+    release would mix two builds. "Re-run failed jobs" skips fetch and finishes the set from the same files."""
+    mine = [
+        n for n in index_files(index) if n == f'diskcache_oxide-{ver}.tar.gz' or n.startswith(f'diskcache_oxide-{ver}-')
+    ]
+    if not mine:
+        return []
+    return [
+        f'{index} already has {len(mine)} file(s) of {ver}, e.g. {mine[0]}; '
+        'to finish a partial upload use "Re-run failed jobs", never "Re-run all jobs"'
+    ]
+
+
 def collect(directory: Path, sums: Path, ver: str) -> list[str]:
     if problems := same_names(directory, ver):
         return problems
@@ -98,6 +147,12 @@ def main(argv: list[str]) -> int:
         sub.add_argument('directory', type=Path)
         sub.add_argument('sums', type=Path)
         sub.add_argument('version')
+    tag = commands.add_parser('tag')
+    tag.add_argument('tag')
+    tag.add_argument('version')
+    unpublished = commands.add_parser('unpublished')
+    unpublished.add_argument('version')
+    unpublished.add_argument('--index', default=PYPI, help=f'default {PYPI}; https://test.pypi.org for TestPyPI')
     args = parser.parse_args(argv)
 
     if args.command == 'version':
@@ -108,6 +163,10 @@ def main(argv: list[str]) -> int:
         return 0
     if args.command == 'changelog':
         problems = check_changelog(args.version)
+    elif args.command == 'tag':
+        problems = check_tag(args.tag, args.version)
+    elif args.command == 'unpublished':
+        problems = check_unpublished(args.version, args.index.rstrip('/'))
     elif args.command == 'collect':
         problems = collect(args.directory, args.sums, args.version)
     else:
