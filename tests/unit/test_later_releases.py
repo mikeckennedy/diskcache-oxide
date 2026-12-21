@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from diskcache_oxide import Cache, ForeignValueError
+from diskcache_oxide import Cache, ForeignValueError, _core
 
 LATER = [
     "UPDATE cache SET mode = 99 WHERE key IN ('inline', 'file')",
@@ -74,6 +74,7 @@ def test_this_build_still_writes_beside_them_and_can_replace_them(tmp_path: Path
         assert cache.set('known', 2) is True and cache.get('known') == 2
         assert cache.set('new', [1]) is True, 'an insert works with a column this build never names'
         assert cache.set('file', 'replaced') is True and cache.get('file') == 'replaced'
+        assert _core._wait_for_deletes(10), "the replaced file is the deleter thread's (plan 37)"
         assert value_files(directory) == 0, 'an overwrite takes the old value file, whatever its mode'
         assert cache.delete('inline') is True
         assert cache.expire() == 0 and cache.check() == []

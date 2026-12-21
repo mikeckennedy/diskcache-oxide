@@ -23,7 +23,7 @@ from types import ModuleType
 
 import diskcache_oxide
 import pytest
-from diskcache_oxide import Cache, FanoutCache, ForeignValueError, UnsafeValueError
+from diskcache_oxide import Cache, FanoutCache, ForeignValueError, UnsafeValueError, _core
 
 SAVED = Path(__file__).resolve().parents[1] / 'fixtures' / 'format-3'
 RELEASES = sorted(path.parent.name for path in SAVED.glob('*/manifest.json'))
@@ -137,6 +137,7 @@ def use(
     assert cache.get(('t', True)) == 'a tuple holding True', 'its twin stays'
     assert cache.get(('t', 1.0)) == 'a tuple holding 1.0'
     assert cache.delete('file: bytes') is True
+    assert _core._wait_for_deletes(10), "the removed file is the deleter thread's (plan 37)"
     assert value_files(directory) == files - 1, 'the saved value file went with its entry'
     assert cache.evict('group') == 1
     assert cache.evict(('group', 2)) == 1
