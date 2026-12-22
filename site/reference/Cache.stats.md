@@ -4,7 +4,7 @@
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1002-L1015)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1014-L1027)
 
 ``` python
 Cache.stats(

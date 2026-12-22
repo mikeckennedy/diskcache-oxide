@@ -4,7 +4,7 @@ Iterate over every key once: shard 0's in insertion order, then shard 1's, and s
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2020-L2025)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2063-L2068)
 
 ``` python
 FanoutCache.__iter__()

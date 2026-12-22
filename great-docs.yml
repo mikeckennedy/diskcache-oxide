@@ -154,6 +154,7 @@ reference:
         - Caches
         - CacheStats
         - MaintenanceStats
+        - DurableStats
     - title: Errors
       desc: "Exceptions raised by cache operations."
       contents:

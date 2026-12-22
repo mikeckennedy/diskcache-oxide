@@ -482,8 +482,9 @@ fn page(
                     (0, newest)
                 }
             };
-            // Every key type this build knows; a later build's key types stay invisible, as typed keys
-            // are to 0.1.2. The `+` keeps the planner on the rowid: without statistics it otherwise
+            // Every key type this build knows. Another `key_type` is left out, as typed keys are to
+            // 0.1.2; format 3 gains no key type (plan 40), so such a row is damage, which `check()`
+            // reports and its `fix` removes. The `+` keeps the planner on the rowid: without statistics it otherwise
             // picks `cache_key` for `key_type` and sorts the whole table for every page.
             let sql = if reverse { INSERTED_REVERSE_SQL } else { INSERTED_SQL };
             let rows: Vec<(i64, OwnedKey)> = conn
@@ -872,7 +873,7 @@ mod tests {
         let raw = |sql: &'static str| {
             s.write(T, |_, c| c.execute(sql, []).map(drop).map_err(|e| Error::from_sqlite(e, T))).unwrap();
         };
-        // A later build's key type: invisible, as typed keys are to 0.1.2.
+        // A key type this format doesn't have: left out of a listing (and reported by `check()`).
         raw(
             "INSERT INTO cache (key_type, key, mode, value, size, store_time, store_seq, tag_type) VALUES (3, x'01', 1, 'v', 0, 0, 99, 0)",
         );

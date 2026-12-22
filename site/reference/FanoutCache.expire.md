@@ -4,7 +4,7 @@ Remove every expired entry from every shard, and its value file, as [Cache.expir
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1775-L1802)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1806-L1833)
 
 ``` python
 FanoutCache.expire(

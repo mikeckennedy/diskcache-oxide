@@ -106,7 +106,7 @@ What you'll notice afterwards:
 - **The cache starts cold.** Data lives in `diskcache-oxide.sqlite`, never in diskcache's `cache.db`, and the old database is never opened or converted. The two can share a directory without seeing each other's data.
 - **Values that can't round-trip exactly raise `TypeError` at `set()`**, unless the type is registered with `register_type()` or that cache was opened with `pickle=True`. This is the change most apps hit first.
 - **Keys and tags are never pickled.** They can be `str`, `bytes`, `int`, `float`, `bool`, `None` or tuples of those, compared by exact type, so `1`, `1.0` and `True` are three keys.
-- **Some arguments are keyword-only:** `retry=` and `tag=` everywhere, and `FanoutCache`'s `shards=`, so `FanoutCache(path, 4)` is a 4-second timeout here, not 4 shards. `directory` is required, and `size_limit` must be at least 1 MiB.
+- **Some arguments are keyword-only:** `retry=` and `tag=` everywhere, and everything but the directory on `FanoutCache`, so `FanoutCache(path, 4)` raises `TypeError`: write `shards=4`. `directory` is required, and `size_limit` must be at least 1 MiB.
 - **`Timeout` is a `TimeoutError`**, and `bool(cache)` is always True.
 - **Some of diskcache isn't here.** `Deque` and `Index` wait until someone asks for them, and a value file's path is never handed out (large values stream in and out through `read=True` and `read()`). Least-recently-used and least-frequently-used eviction aren't coming: diskcache implements them by writing to the database on every `get`, and reads that never write are what let many processes read at once. Custom `disk=` classes aren't coming either, because `serializer=` and `register_type()` cover what they were for.
 
@@ -122,7 +122,7 @@ uv pip install diskcache-oxide
 - **Platforms:** macOS, Linux and Windows. Windows has no `fork()`, so the fork guarantees are Unix-only; threads and processes are safe everywhere. On Windows a cache directory can't be deleted while any process has the cache open, and excluding cache directories from real-time antivirus scanning can make them faster.
 - **Wheels:** macOS on Apple Silicon, Linux (glibc) on x86_64 and aarch64, and Windows on x86_64, for each of those four Pythons. Anywhere else pip builds from source, which needs the latest stable Rust toolchain.
 - **Dependencies:** none at runtime. SQLite is bundled and compiled in, so your system's SQLite version doesn't matter.
-- **Upgrading:** before 1.0, a release that changes the on-disk format bumps the minor version and says so first in its changelog entry. A release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (`diskcache-oxide-format-3`) and logs a warning, so old and new workers run side by side; `remove_old_formats()` removes the old cache once the old workers are gone. A release that keeps the format keeps your caches warm.
+- **Upgrading:** every 1.x release opens the caches 1.0 and later made, as they are, and runs code written for 1.0: see [What 1.x promises](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html#what-1x-promises). A new on-disk format means a new major version. A release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (`diskcache-oxide-format-3`) and logs a warning, so old and new workers run side by side; `remove_old_formats()` removes the old cache once the old workers are gone. A release that keeps the format keeps your caches warm.
 
 [Getting started](https://mkennedy.codes/docs/diskcache-oxide/user-guide/getting-started.html) walks through the everyday operations and what changes once several processes share a cache.
 
@@ -130,11 +130,11 @@ uv pip install diskcache-oxide
 
 diskcache-oxide runs in production at [Talk Python](https://talkpython.fm), [Python Bytes](https://pythonbytes.fm) and [Talk Python Training](https://training.talkpython.fm). Before each release it passes the same conformance suite run against diskcache 5.6.3 itself (apart from the [documented divergences](https://mkennedy.codes/docs/diskcache-oxide/user-guide/divergences.html)), a sanitizer pass over the whole codebase (Miri, ThreadSanitizer including a free-threaded CPython, AddressSanitizer and LeakSanitizer), and a 24-hour soak that throws processes, threads, forks and `SIGKILL` at one directory.
 
-It's being built in three stages:
+It was planned in three stages:
 
 1. **A better diskcache:** done. diskcache's `Cache` and `FanoutCache`, safe across processes and forks, faster, and fixed where diskcache goes wrong.
-2. **The complete local caching toolkit:** mostly done. Keys of every native type, `memoize`, tags, `transact()`, work queues, `retry=`, `stats()`, `check()`, and the coordination recipes (`Lock`, `RLock`, `BoundedSemaphore`, `throttle`, `barrier`, `Averager` and `memoize_stampede`) are all in, and so is a [Django cache backend](https://mkennedy.codes/docs/diskcache-oxide/user-guide/django.html) (`'BACKEND': 'diskcache_oxide.DjangoCache'`) and [large values](https://mkennedy.codes/docs/diskcache-oxide/user-guide/large-values.html) that stream in and out, compressed. Still open is `AsyncCache`, an experiment that ships only if it earns its place.
-3. **A cache server:** the same Rust engine served over the network, a Redis-style central cache with SQLite underneath.
+2. **The complete local caching toolkit:** done. Keys of every native type, `memoize`, tags, `transact()`, work queues, `retry=`, `stats()`, `check()`, and the coordination recipes (`Lock`, `RLock`, `BoundedSemaphore`, `throttle`, `barrier`, `Averager` and `memoize_stampede`) are all in, and so is a [Django cache backend](https://mkennedy.codes/docs/diskcache-oxide/user-guide/django.html) (`'BACKEND': 'diskcache_oxide.DjangoCache'`) and [large values](https://mkennedy.codes/docs/diskcache-oxide/user-guide/large-values.html) that stream in and out, compressed. An async API was left out: a cached read is fast enough to make on the event loop, and the [asyncio recipe](https://mkennedy.codes/docs/diskcache-oxide/recipes/asyncio.html) covers the calls that aren't.
+3. **A cache server:** the same Rust engine served over the network, a Redis-style central cache with SQLite underneath. Speculative, and a separate product if it happens: this library stays the one with no server to run.
 
 [Vision and roadmap](https://mkennedy.codes/docs/diskcache-oxide/user-guide/roadmap.html) has the detail.
 

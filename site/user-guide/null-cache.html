@@ -483,7 +483,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -847,6 +847,11 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>there’s nothing to maintain</td>
 </tr>
 <tr class="even">
+<td><code>durable_stats()</code></td>
+<td>all zeros, or the <code>invalidate=</code> cache’s totals</td>
+<td>it has no outages of its own, but a forwarded <code>delete</code> can be lost there</td>
+</tr>
+<tr class="odd">
 <td><code>bool(cache)</code>, <code>cache.enabled</code></td>
 <td><code>False</code></td>
 <td>caching is off</td>
@@ -905,7 +910,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    user <span class="op">=</span> db.load_user(user_id)</span>
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    cache.<span class="bu">set</span>(<span class="ss">f'user:</span><span class="sc">{</span>user_id<span class="sc">}</span><span class="ss">'</span>, user, expire<span class="op">=</span><span class="dv">300</span>)</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> user</span></code></pre></div>
-<p>It covers everything the two share: the reads and writes with their <code>tag=</code> and <code>retry=</code> options, <code>memoize</code>, <code>evict</code>, the maintenance calls, <code>stats</code>, <code>maintenance_stats</code>, <code>check</code>, <code>reset</code> and <code>remove_old_formats</code>, iteration, and the <code>durable</code> and <code>eviction_policy</code> attributes. A test in diskcache-oxide’s own suite checks that <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> keep identical public signatures, so they can’t drift apart.</p>
+<p>It covers everything the two share: the reads and writes with their <code>tag=</code> and <code>retry=</code> options, <code>memoize</code>, <code>evict</code>, the maintenance calls, <code>stats</code>, <code>maintenance_stats</code>, <code>durable_stats</code>, <code>check</code>, <code>reset</code> and <code>remove_old_formats</code>, iteration, and the <code>durable</code> and <code>eviction_policy</code> attributes. A test in diskcache-oxide’s own suite checks that <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a>, <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> and <a href="../reference/CacheLike.html#diskcache_oxide.CacheLike" class="gdls-link gdls-code">CacheLike</a> keep identical public signatures, so they can’t drift apart.</p>
 </section>
 <section id="transact-and-transactionalcachelike" class="level1">
 <h1><code>transact()</code> and <code>TransactionalCacheLike</code></h1>

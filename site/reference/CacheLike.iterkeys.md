@@ -4,7 +4,7 @@ Iterate over keys in sorted order, optionally only those starting with `prefix`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L216-L217)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L219-L220)
 
 ``` python
 CacheLike.iterkeys(

@@ -10,6 +10,19 @@
 //!    says it is a compressed value (modes 9 to 13) but has no `filename` or no length in `value`, is reported,
 //!    and with `fix` removed, before anything below reads those columns as the types the schema
 //!    gives them. The later steps leave such rows out, so they neither raise nor loop on one.
+//!    Then **keys and tags** (plan 40): a row whose `key_type` or `tag_type` isn't one this format
+//!    has, or whose key or tag doesn't parse, is reported and with `fix` removed. Format 3 never
+//!    gains a key encoding, so such a row is damage and never a newer release's work. Until it goes,
+//!    a listing that reaches it raises `CorruptKey`. Read from the table, not from an index: a bad
+//!    page changes one copy, and the table's is the one a listing decodes. A shard of a fanout also
+//!    reports a key that hashes to another shard, where no lookup will ever find it.
+//!
+//!    Before either, with `fix`: if `integrity_check` said anything, `REINDEX`, in one write
+//!    transaction. A table and an index that disagree make the deletes below fail with
+//!    `SQLITE_CORRUPT_INDEX`; rebuilt from the table, they agree again. It can fail (damage that
+//!    left two rows with one key breaks the unique index), which is reported, and the rest of the
+//!    check then only reports: a delete through indexes known to be wrong can take a healthy row's
+//!    entry with it, and step 2 asks an index which files are named.
 //! 1. **Rows against files:** page through the spilled rows by `id`; stat each file with nothing
 //!    held. A missing file, a file of the wrong size (a crash cut it short: nothing is fsynced, and
 //!    the read path already treats it as missing), or a name that isn't one `spill` writes is
@@ -31,9 +44,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
 use rusqlite::OptionalExtension;
+use rusqlite::types::ValueRef;
 
+use crate::key::{Key, OwnedKey};
 use crate::ops::Version;
-use crate::schema::DB_FILENAME;
+use crate::schema::{DB_FILENAME, KEY_TYPE_STR, KEY_TYPE_TYPED, TAG_TYPE_NONE};
 use crate::spill;
 use crate::store::Store;
 use crate::{Error, Result};
@@ -73,6 +88,24 @@ pub enum Finding {
         found: String,
         fixed: bool,
     },
+    /// A row whose key or tag (`column`) can't be read: a type code this format doesn't have, or
+    /// bytes that don't parse. `reason` says which.
+    BadKey {
+        id: i64,
+        column: &'static str,
+        reason: String,
+        fixed: bool,
+    },
+    /// A row in a shard of a fanout whose key hashes to another shard: no lookup finds it.
+    WrongShard {
+        id: i64,
+        fixed: bool,
+    },
+    /// With `fix`, after `integrity_check` found something: the indexes were rebuilt from the
+    /// table, or `error` says why they couldn't be.
+    Reindex {
+        error: Option<String>,
+    },
     UnknownFile {
         path: PathBuf,
         fixed: bool,
@@ -111,6 +144,32 @@ impl Store {
     /// [`Error::InsideTransaction`] as above; otherwise the reads' and writes' errors (a `Timeout`
     /// among them).
     pub fn check(&self, fix: bool, timeout: Duration, found: &mut Vec<Finding>) -> Result<()> {
+        self.check_owning(fix, timeout, found, None)
+    }
+
+    /// [`Store::check`] for one shard of a fanout: `owns` says whether a key hashes to this shard,
+    /// and a row whose key doesn't is reported, and with `fix` removed.
+    ///
+    /// # Errors
+    ///
+    /// As [`Store::check`].
+    pub fn check_shard(
+        &self,
+        fix: bool,
+        timeout: Duration,
+        found: &mut Vec<Finding>,
+        owns: &(dyn Fn(Key<'_>) -> bool + Sync),
+    ) -> Result<()> {
+        self.check_owning(fix, timeout, found, Some(owns))
+    }
+
+    fn check_owning(
+        &self,
+        fix: bool,
+        timeout: Duration,
+        found: &mut Vec<Finding>,
+        owns: Option<&(dyn Fn(Key<'_>) -> bool + Sync)>,
+    ) -> Result<()> {
         if self.held_by_this_thread() {
             return Err(Error::InsideTransaction("check() can't run inside this thread's transaction on the cache"));
         }
@@ -120,6 +179,7 @@ impl Store {
                  transaction's to commit, and VACUUM can't run in one",
             ));
         }
+        let mut sound = true;
         for line in self.read(timeout, |conn| {
             let mut stmt = conn.prepare("PRAGMA integrity_check").map_err(|e| Error::from_sqlite(e, timeout))?;
             stmt.query_map([], |r| r.get::<_, String>(0))
@@ -127,10 +187,14 @@ impl Store {
                 .map_err(|e| Error::from_sqlite(e, timeout))
         })? {
             if line != "ok" {
+                sound = false;
                 merge(found, Finding::Integrity(line));
             }
         }
+        // From here `fix` is off if the indexes couldn't be made to agree with the table.
+        let fix = fix && (sound || self.reindex(timeout, found)?);
         self.check_column_types(fix, timeout, found)?;
+        self.check_keys(fix, timeout, found, owns)?;
         self.check_rows(fix, timeout, found)?;
         self.check_files(fix, timeout, found)?;
         if fix {
@@ -206,6 +270,92 @@ impl Store {
                     }
                 }
             }
+        }
+    }
+
+    /// Rebuilds every index from the table, in one write transaction that holds the write lock for
+    /// as long as it takes, and says whether they now agree with it. SQLite's refusal of the data
+    /// (two rows now share a key, or the table itself can't be read) is a finding and `false`;
+    /// anything else (a `Timeout`, a failing disk, no memory) ends the check.
+    fn reindex(&self, timeout: Duration, found: &mut Vec<Finding>) -> Result<bool> {
+        use rusqlite::ErrorCode::{ConstraintViolation, DatabaseCorrupt, NotADatabase};
+        let rebuilt =
+            self.write(timeout, |_, conn| conn.execute_batch("REINDEX").map_err(|e| Error::from_sqlite(e, timeout)));
+        match rebuilt {
+            Ok(()) => {
+                merge(found, Finding::Reindex { error: None });
+                Ok(true)
+            }
+            Err(Error::Sqlite(refused))
+                if matches!(
+                    refused.sqlite_error_code(),
+                    Some(ConstraintViolation | DatabaseCorrupt | NotADatabase)
+                ) =>
+            {
+                merge(found, Finding::Reindex { error: Some(refused.to_string()) });
+                Ok(false)
+            }
+            Err(other) => Err(other),
+        }
+    }
+
+    /// Keys and tags: a scan of the table a page at a time by `id`, every column read as whatever
+    /// SQLite holds there, so nothing here can fail on what it finds. With `fix` the row goes by its
+    /// version, so one overwritten since the page was read stays.
+    fn check_keys(
+        &self,
+        fix: bool,
+        timeout: Duration,
+        found: &mut Vec<Finding>,
+        owns: Option<&(dyn Fn(Key<'_>) -> bool + Sync)>,
+    ) -> Result<()> {
+        let sqlite = |e| Error::from_sqlite(e, timeout);
+        let mut after = i64::MIN;
+        loop {
+            let (reached, bad): (i64, Vec<(Version, Finding)>) = self.read(timeout, |conn| {
+                let mut stmt = conn.prepare_cached(CHECK_KEYS_SQL).map_err(sqlite)?;
+                let mut rows = stmt.query((after, PAGE)).map_err(sqlite)?;
+                let (mut reached, mut bad) = (after, Vec::new());
+                while let Some(row) = rows.next().map_err(sqlite)? {
+                    let id: i64 = row.get(0).map_err(sqlite)?;
+                    // The highest, not the last: SQLite seeks to the cursor and doesn't recheck it
+                    // on each row, so a page with a damaged rowid can end on a lower one.
+                    reached = reached.max(id);
+                    // A `store_seq` of another type is step 0's row.
+                    let ValueRef::Integer(store_seq) = row.get_ref(1).map_err(sqlite)? else { continue };
+                    let key = stored_key("key", row.get_ref(2).map_err(sqlite)?, row.get_ref(3).map_err(sqlite)?);
+                    let problem = match key {
+                        Err(reason) => Some(Finding::BadKey { id, column: "key", reason, fixed: false }),
+                        Ok(key) if owns.is_some_and(|owns| !owns(key.as_key())) => {
+                            Some(Finding::WrongShard { id, fixed: false })
+                        }
+                        Ok(_) => stored_tag(row.get_ref(4).map_err(sqlite)?, row.get_ref(5).map_err(sqlite)?)
+                            .err()
+                            .map(|reason| Finding::BadKey { id, column: "tag", reason, fixed: false }),
+                    };
+                    if let Some(problem) = problem {
+                        bad.push((Version::new(id, store_seq), problem));
+                    }
+                }
+                Ok((reached, bad))
+            })?;
+            for (version, mut problem) in bad {
+                if fix {
+                    if !self.delete_version(timeout, version)? {
+                        // Deleted or overwritten since the page was read.
+                        continue;
+                    }
+                    set_fixed(&mut problem, true);
+                } else if !self.is_current(version, timeout)? {
+                    continue;
+                }
+                merge(found, problem);
+            }
+            // An empty page, or one that got no further (damaged rowids): the end either way.
+            if reached == after {
+                return Ok(());
+            }
+            after = reached;
         }
     }
 
@@ -496,6 +646,32 @@ const CHECK_ROWS_SQL: &str = "SELECT id, store_seq, filename, size FROM cache
        AND typeof(size) = 'integer' AND size BETWEEN 0 AND 281474976710656 AND typeof(store_seq) = 'integer'
      ORDER BY filename, id LIMIT ?3";
 
+/// A page of [`Store::check_keys`]: every row after the cursor, in `id` order. `NOT INDEXED`, so the
+/// key and the tag come from the table's copy whatever the planner would rather read.
+const CHECK_KEYS_SQL: &str = "SELECT id, store_seq, key_type, key, tag_type, tag FROM cache NOT INDEXED
+     WHERE id > ?1 ORDER BY id LIMIT ?2";
+
+/// A stored key (or a tag, which is stored the same way) from its type column and its value, or
+/// why it can't be read. `what` is `key` or `tag`.
+fn stored_key(what: &str, kind: ValueRef<'_>, value: ValueRef<'_>) -> std::result::Result<OwnedKey, String> {
+    let ValueRef::Integer(kind) = kind else {
+        return Err(format!("its {what}_type is stored as {}", kind.data_type()));
+    };
+    if kind != KEY_TYPE_STR && kind != KEY_TYPE_TYPED {
+        return Err(format!("unknown {what}_type {kind}"));
+    }
+    OwnedKey::from_row(kind, value).map_err(|e| e.to_string())
+}
+
+/// A row's tag columns: nothing for an untagged row, else as [`stored_key`].
+fn stored_tag(kind: ValueRef<'_>, tag: ValueRef<'_>) -> std::result::Result<(), String> {
+    match (kind, tag) {
+        (ValueRef::Integer(TAG_TYPE_NONE), ValueRef::Null) => Ok(()),
+        (ValueRef::Integer(TAG_TYPE_NONE), _) => Err("a row marked untagged has a tag".to_owned()),
+        (kind, tag) => stored_key("tag", kind, tag).map(drop),
+    }
+}
+
 /// A cursor over `filename`, bound as the TEXT bytes it was read as (see `check_rows`).
 struct TextBytes<'a>(&'a [u8]);
 
@@ -539,10 +715,13 @@ fn is_fixed(finding: &Finding) -> bool {
         | Finding::WrongSize { fixed, .. }
         | Finding::BadFilename { fixed, .. }
         | Finding::BadColumn { fixed, .. }
+        | Finding::BadKey { fixed, .. }
+        | Finding::WrongShard { fixed, .. }
         | Finding::UnknownFile { fixed, .. }
         | Finding::Count { fixed, .. }
         | Finding::Size { fixed, .. }
         | Finding::BadState { fixed, .. } => *fixed,
+        Finding::Reindex { error } => error.is_none(),
         Finding::Integrity(_) => false,
     }
 }
@@ -553,11 +732,13 @@ fn set_fixed(finding: &mut Finding, value: bool) {
         | Finding::WrongSize { fixed, .. }
         | Finding::BadFilename { fixed, .. }
         | Finding::BadColumn { fixed, .. }
+        | Finding::BadKey { fixed, .. }
+        | Finding::WrongShard { fixed, .. }
         | Finding::UnknownFile { fixed, .. }
         | Finding::Count { fixed, .. }
         | Finding::Size { fixed, .. }
         | Finding::BadState { fixed, .. } => *fixed = value,
-        Finding::Integrity(_) => {}
+        Finding::Integrity(_) | Finding::Reindex { .. } => {}
     }
 }
 
@@ -585,6 +766,7 @@ mod tests {
     use std::time::{Duration, SystemTime};
 
     use super::*;
+    use crate::key::OwnedKey;
     use crate::open::Requested;
     use crate::ops::Value;
     use crate::schema::MODE_BYTES;
@@ -1020,6 +1202,275 @@ mod tests {
             assert_eq!(file.exists(), column == "filename", "{column} = {value}");
             assert_eq!(run(&s, false), Vec::new(), "{column} = {value}: clean afterwards");
         }
+    }
+
+    /// A spilled value under `k` and an inline one under `a`, then `set` (an SQL `SET` list) applied
+    /// to `k`'s row, constraints off: what a damaged page can leave, a `CHECK` doesn't stop.
+    fn bad_key(name: &str, set: &str) -> (TempDir, Arc<Store>, PathBuf, i64) {
+        let tmp = TempDir::new(name);
+        let s = store(tmp.path());
+        let file = put_big(&s, "k");
+        s.set(T, "a", Value::Bytes { mode: MODE_BYTES, data: b"inline" }, None, NOW).unwrap();
+        let id = s
+            .read(T, |c| {
+                c.query_row("SELECT id FROM cache WHERE key = 'k'", [], |r| r.get(0))
+                    .map_err(|e| Error::from_sqlite(e, T))
+            })
+            .unwrap();
+        raw(&s, &format!("UPDATE cache SET {set} WHERE id = {id}"));
+        (tmp, s, file, id)
+    }
+
+    fn keys(s: &Store) -> Result<Vec<OwnedKey>> {
+        use crate::maintenance::{Cursor, Order};
+        s.keys_page(T, Order::Inserted, None, &Cursor::Start, NOW).map(|(keys, _)| keys)
+    }
+
+    #[test]
+    fn an_unreadable_key_or_tag_is_reported_and_fix_removes_the_row() {
+        let cases = [
+            ("key_type = 7", "key", "unknown key_type 7"),
+            ("key_type = 'two'", "key", "its key_type is stored as Text"),
+            ("key_type = 2, key = x'ff'", "key", "malformed"),
+            ("key_type = 2, key = x'70'", "key", "not closed"),
+            ("key = x'6b'", "key", "storage class"),
+            ("key = CAST(x'6bff' AS TEXT)", "key", "UTF-8"),
+            ("tag_type = 9, tag = 'x'", "tag", "unknown tag_type 9"),
+            ("tag_type = 2, tag = x'ff'", "tag", "malformed"),
+            ("tag_type = 1, tag = x'74'", "tag", "storage class"),
+            ("tag_type = x'01', tag = 't'", "tag", "its tag_type is stored as Blob"),
+        ];
+        for (set, column, why) in cases {
+            let (_tmp, s, file, id) = bad_key("check-bad-key", set);
+            let found = run(&s, false);
+            let [Finding::BadKey { id: at, column: named, reason, fixed: false }] = &found[..] else {
+                panic!("{set}: {found:?}");
+            };
+            assert_eq!((*at, *named), (id, column), "{set}");
+            assert!(reason.contains(why), "{set}: {reason}");
+            assert_eq!(len(&s), 2, "{set}: a check without fix removes nothing");
+            assert!(file.exists());
+
+            let fixed = run(&s, true);
+            assert!(matches!(&fixed[..], [Finding::BadKey { fixed: true, .. }]), "{set}: {fixed:?}");
+            assert_eq!(len(&s), 1, "{set}: the damaged row is gone, the other stays");
+            assert!(read_of(&s, "a").unwrap());
+            assert!(!file.exists(), "{set}: its value file went with it");
+            assert_eq!(keys(&s).unwrap(), [OwnedKey::Str("a".into())], "{set}: the listing works again");
+            assert_eq!(run(&s, false), Vec::new(), "{set}: clean afterwards");
+        }
+    }
+
+    #[test]
+    fn a_listing_raises_on_an_unreadable_key_until_fix_removes_it() {
+        let (_tmp, s, _file, _id) = bad_key("check-bad-key-listing", "key_type = 2, key = x'ff'");
+        assert!(matches!(keys(&s), Err(Error::CorruptKey(_))));
+        run(&s, false);
+        assert!(matches!(keys(&s), Err(Error::CorruptKey(_))), "a check without fix leaves it");
+        run(&s, true);
+        assert_eq!(keys(&s).unwrap(), [OwnedKey::Str("a".into())]);
+    }
+
+    #[test]
+    fn a_tag_on_a_row_marked_untagged_is_reported_and_fixed() {
+        // The table's CHECK refuses this, so only damage makes it; `integrity_check` sees it too.
+        let (_tmp, s, _file, id) = bad_key("check-bad-key-untagged", "mode = mode");
+        raw(
+            &s,
+            &format!(
+                "PRAGMA ignore_check_constraints = ON;
+                 UPDATE cache SET tag = 't' WHERE id = {id};
+                 PRAGMA ignore_check_constraints = OFF;"
+            ),
+        );
+        let found = run(&s, false);
+        let problem =
+            |fixed| Finding::BadKey { id, column: "tag", reason: "a row marked untagged has a tag".into(), fixed };
+        assert!(found.contains(&problem(false)), "{found:?}");
+        assert!(found.iter().any(|f| matches!(f, Finding::Integrity(_))), "{found:?}");
+        let fixed = run(&s, true);
+        assert!(fixed.contains(&problem(true)), "{fixed:?}");
+        assert!(fixed.contains(&Finding::Reindex { error: None }), "{fixed:?}");
+        assert_eq!(len(&s), 1);
+        assert_eq!(run(&s, false), Vec::new());
+    }
+
+    #[test]
+    fn a_shard_reports_a_key_that_hashes_elsewhere_and_fix_removes_it() {
+        let tmp = TempDir::new("check-wrong-shard");
+        let s = store(tmp.path());
+        for key in ["mine", "theirs"] {
+            s.set(T, key, Value::Bytes { mode: MODE_BYTES, data: b"v" }, None, NOW).unwrap();
+        }
+        let owns = |key: Key<'_>| key.bytes() != b"theirs";
+        let mut found = Vec::new();
+        s.check_shard(false, T, &mut found, &owns).unwrap();
+        assert!(matches!(&found[..], [Finding::WrongShard { fixed: false, .. }]), "{found:?}");
+        assert_eq!(run(&s, false), Vec::new(), "a plain cache owns every key");
+        assert_eq!(len(&s), 2);
+
+        let mut found = Vec::new();
+        s.check_shard(true, T, &mut found, &owns).unwrap();
+        assert!(matches!(&found[..], [Finding::WrongShard { fixed: true, .. }]), "{found:?}");
+        assert_eq!(keys(&s).unwrap(), [OwnedKey::Str("mine".into())]);
+    }
+
+    const MARKER: &str = "marker-key-0123456789";
+    /// `MARKER` with its last byte changed.
+    const TWIN: &str = "marker-key-012345678A";
+    /// SQLite's page kinds: a table's leaf and an index's.
+    const TABLE_LEAF: u8 = 0x0D;
+    const INDEX_LEAF: u8 = 0x0A;
+
+    fn inline(s: &Store, key: &str) {
+        s.set(T, key, Value::Bytes { mode: MODE_BYTES, data: b"inline" }, None, NOW).unwrap();
+    }
+
+    /// A cache that `fill` wrote, closed, with the last byte of the text `fill` returned made `byte`
+    /// in the one page of kind `page` that holds it, and opened again: one bad page, which changes
+    /// the table's copy of a column or an index's, never both. 0xFF is never valid in UTF-8.
+    fn flipped(name: &str, page: u8, byte: u8, fill: impl FnOnce(&Store) -> String) -> (TempDir, Arc<Store>) {
+        let tmp = TempDir::new(name);
+        let s = store(tmp.path());
+        let marker = fill(&s);
+        assert!(s.checkpoint(T).unwrap(), "every page is in the main file");
+        drop(s);
+        let path = tmp.path().join(DB_FILENAME);
+        let mut bytes = std::fs::read(&path).unwrap();
+        let size = match u16::from_be_bytes([bytes[16], bytes[17]]) {
+            1 => 65536,
+            n => usize::from(n),
+        };
+        let hits: Vec<usize> = bytes
+            .windows(marker.len())
+            .enumerate()
+            .filter(|(at, window)| {
+                let start = at / size * size;
+                // The first page begins with the 100-byte file header.
+                *window == marker.as_bytes() && bytes[if start == 0 { 100 } else { start }] == page
+            })
+            .map(|(at, _)| at)
+            .collect();
+        assert_eq!(hits.len(), 1, "one copy of {marker} in a page of kind {page:#04x}");
+        bytes[hits[0] + marker.len() - 1] = byte;
+        std::fs::write(&path, bytes).unwrap();
+        let s = store(tmp.path());
+        (tmp, s)
+    }
+
+    /// `MARKER` and `a` as keys of two inline rows.
+    fn two_keys(s: &Store) -> String {
+        inline(s, MARKER);
+        inline(s, "a");
+        MARKER.to_owned()
+    }
+
+    /// `t` tagged `MARKER`, and `a` untagged.
+    fn a_tagged_row(s: &Store) -> String {
+        let tag = Some(crate::rows::Tag(Key::from(MARKER)));
+        s.set_tagged(T, "t", Value::Bytes { mode: MODE_BYTES, data: b"inline" }, None, tag, NOW).unwrap();
+        inline(s, "a");
+        MARKER.to_owned()
+    }
+
+    fn has(found: &[Finding], what: impl Fn(&Finding) -> bool) -> bool {
+        found.iter().any(what)
+    }
+
+    #[test]
+    fn a_key_damaged_in_the_table_is_reported_and_fix_reindexes_then_removes_it() {
+        let (_tmp, s) = flipped("check-flip-table", TABLE_LEAF, 0xFF, two_keys);
+        let found = run(&s, false);
+        assert!(has(&found, |f| matches!(f, Finding::Integrity(_))), "{found:?}");
+        assert!(
+            has(&found, |f| matches!(f, Finding::BadKey { column: "key", fixed: false, .. })),
+            "the table's copy is the one read: {found:?}"
+        );
+        assert!(!has(&found, |f| matches!(f, Finding::Reindex { .. })), "nothing is rebuilt without fix");
+        assert_eq!(len(&s), 2);
+
+        let fixed = run(&s, true);
+        assert!(fixed.contains(&Finding::Reindex { error: None }), "{fixed:?}");
+        assert!(has(&fixed, |f| matches!(f, Finding::BadKey { column: "key", fixed: true, .. })), "{fixed:?}");
+        assert_eq!(keys(&s).unwrap(), [OwnedKey::Str("a".into())]);
+        assert_eq!(len(&s), 1);
+        assert_eq!(run(&s, false), Vec::new(), "clean afterwards");
+    }
+
+    #[test]
+    fn a_key_damaged_in_the_index_is_healed_by_fix_and_its_row_stays() {
+        let (_tmp, s) = flipped("check-flip-index", INDEX_LEAF, 0xFF, two_keys);
+        let found = run(&s, false);
+        assert!(!found.is_empty() && found.iter().all(|f| matches!(f, Finding::Integrity(_))), "{found:?}");
+
+        let fixed = run(&s, true);
+        assert!(fixed.contains(&Finding::Reindex { error: None }), "{fixed:?}");
+        assert!(!has(&fixed, |f| matches!(f, Finding::BadKey { .. })), "the table was never wrong: {fixed:?}");
+        assert_eq!(len(&s), 2);
+        assert!(read_of(&s, MARKER).unwrap(), "found through the rebuilt index");
+        assert_eq!(run(&s, false), Vec::new(), "clean afterwards");
+    }
+
+    #[test]
+    fn a_tag_damaged_in_the_table_is_removed_and_one_damaged_in_its_index_is_healed() {
+        let (_tmp, s) = flipped("check-flip-tag-table", TABLE_LEAF, 0xFF, a_tagged_row);
+        let found = run(&s, false);
+        assert!(has(&found, |f| matches!(f, Finding::BadKey { column: "tag", fixed: false, .. })), "{found:?}");
+        let fixed = run(&s, true);
+        assert!(fixed.contains(&Finding::Reindex { error: None }), "{fixed:?}");
+        assert!(has(&fixed, |f| matches!(f, Finding::BadKey { column: "tag", fixed: true, .. })), "{fixed:?}");
+        assert_eq!(keys(&s).unwrap(), [OwnedKey::Str("a".into())]);
+        assert_eq!(run(&s, false), Vec::new());
+
+        let (_tmp, s) = flipped("check-flip-tag-index", INDEX_LEAF, 0xFF, a_tagged_row);
+        let found = run(&s, false);
+        assert!(!found.is_empty() && found.iter().all(|f| matches!(f, Finding::Integrity(_))), "{found:?}");
+        let fixed = run(&s, true);
+        assert!(fixed.contains(&Finding::Reindex { error: None }), "{fixed:?}");
+        assert!(!has(&fixed, |f| matches!(f, Finding::BadKey { .. })), "{fixed:?}");
+        assert_eq!(len(&s), 2, "both rows stay");
+        assert_eq!(run(&s, false), Vec::new());
+    }
+
+    #[test]
+    fn a_file_name_damaged_in_the_table_no_longer_stops_fix() {
+        // Step 1's row, whose delete the name's index used to refuse (`SQLITE_CORRUPT_INDEX`).
+        let (_tmp, s) = flipped("check-flip-filename", TABLE_LEAF, 0xFF, |s| {
+            let file = put_big(s, "k");
+            inline(s, "a");
+            let folder = file.parent().unwrap().file_name().unwrap().to_str().unwrap().to_owned();
+            format!("{folder}/{}", file.file_name().unwrap().to_str().unwrap())
+        });
+        let fixed = run(&s, true);
+        assert!(fixed.contains(&Finding::Reindex { error: None }), "{fixed:?}");
+        assert!(has(&fixed, |f| matches!(f, Finding::BadFilename { fixed: true, .. })), "{fixed:?}");
+        assert_eq!(keys(&s).unwrap(), [OwnedKey::Str("a".into())]);
+        // The file the damaged name pointed at is nobody's now, and too young to report.
+        assert_eq!(run(&s, false), Vec::new());
+    }
+
+    #[test]
+    fn two_rows_left_with_one_key_stop_the_reindex_and_then_nothing_is_repaired() {
+        // The table's copy of one key damaged into another row's: the unique index can't be rebuilt,
+        // and nothing here can say which row is the real one. A delete through indexes that are
+        // known to be wrong can take a healthy row's entry, so the rest of the check only reports.
+        let (_tmp, s) = flipped("check-reindex-refused", TABLE_LEAF, b'A', |s| {
+            inline(s, MARKER);
+            inline(s, TWIN);
+            let tag = Some(crate::rows::Tag(Key::from("t")));
+            s.set_tagged(T, "c", Value::Bytes { mode: MODE_BYTES, data: b"inline" }, None, tag, NOW).unwrap();
+            // A second damaged row, which a `fix` that carried on would remove.
+            raw(s, "UPDATE cache SET tag_type = 9 WHERE key = 'c'");
+            MARKER.to_owned()
+        });
+        let found = run(&s, true);
+        assert!(
+            has(&found, |f| matches!(f, Finding::Reindex { error: Some(why) } if why.contains("UNIQUE"))),
+            "{found:?}"
+        );
+        assert!(has(&found, |f| matches!(f, Finding::BadKey { column: "tag", fixed: false, .. })), "{found:?}");
+        assert!(!has(&found, is_fixed), "nothing was repaired: {found:?}");
+        assert_eq!(len(&s), 3, "no row was removed");
     }
 
     #[test]

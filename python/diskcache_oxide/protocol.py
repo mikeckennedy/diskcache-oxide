@@ -16,7 +16,7 @@ from types import TracebackType
 from typing import Any, Literal, Optional, Protocol, Self, overload, runtime_checkable
 
 from diskcache_oxide._core import ValueReader
-from diskcache_oxide._types import Key, MaintenanceStats, Memoizer
+from diskcache_oxide._types import DurableStats, Key, MaintenanceStats, Memoizer
 
 
 @runtime_checkable
@@ -178,6 +178,9 @@ class CacheLike(Protocol):
 
     def maintenance_stats(self) -> MaintenanceStats:
         """How background maintenance has gone on this cache in this process; all zero on a `NullCache`."""
+
+    def durable_stats(self) -> DurableStats:
+        """The failures `durable=True` has answered as a miss or False on this handle; all zero without it."""
 
     def stats(self, enable: bool = True, reset: bool = False) -> tuple[int, int]:
         """`(hits, misses)` of `get` in this process; `(0, 0)` on a `NullCache`."""

@@ -448,7 +448,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -801,7 +801,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><strong>Nothing in the library’s own Python layer holds threads back.</strong> A <code>get</code> through a shared <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> was compared with pure-Python controls, and what’s left is CPython’s cost of sharing any object between threads.</li>
 </ul>
 <p>Across processes the same lock is the limit: on a Mac a plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> falls past two processes even when they only read, and on Linux it keeps climbing and bends past 4 (<code>bench/results/read-sentinel-2026-11-24.md</code>). <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> is the answer there. Keeping a connection inside a read transaction would let reads skip the lock. A prototype worked, but it was too complicated for what it gains, so it isn’t planned.</p>
-<p>Past that, the <a href="../user-guide/roadmap.html">network server</a> can go further still: as the only owner of its files, it can use SQLite’s exclusive locking mode, which keeps that lock in ordinary memory. In a 2026-10-28 measurement with Python’s own <code>sqlite3</code> module, reads dropped from 1.18 µs to 0.69 µs (a different harness from the gate above, so compare the two figures with each other, not with the gate’s 0.84 µs).</p>
+<p>Past that, a <a href="../user-guide/roadmap.html">network server</a> could go further still: as the only owner of its files, it could use SQLite’s exclusive locking mode, which keeps that lock in ordinary memory. In a 2026-10-28 measurement with Python’s own <code>sqlite3</code> module, reads dropped from 1.18 µs to 0.69 µs (a different harness from the gate above, so compare the two figures with each other, not with the gate’s 0.84 µs).</p>
 
 
 </section>

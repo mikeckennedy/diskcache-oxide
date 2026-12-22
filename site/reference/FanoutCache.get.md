@@ -4,7 +4,7 @@ As [Cache.get](../reference/diskcache_oxide.Cache.get.md), on the key's shard.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1612-L1623)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1643-L1654)
 
 ``` python
 FanoutCache.get(

@@ -4,7 +4,7 @@ As [Cache.memoize](../reference/diskcache_oxide.Cache.memoize.md), but every cal
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L779-L791)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L795-L807)
 
 ``` python
 NullCache.memoize(

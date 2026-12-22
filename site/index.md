@@ -82,11 +82,11 @@ The [example app](https://github.com/mikeckennedy/diskcache-oxide/tree/main/exam
 
 ## Where this is going
 
-diskcache-oxide is being built in three stages. The first is done and the second is mostly done.
+diskcache-oxide was planned in three stages. The first two are done, and 1.0 is the promise to keep them stable.
 
 1.  **A better diskcache.** The [Cache](./reference/Cache.md#diskcache_oxide.Cache) and [`FanoutCache`](user-guide/fanoutcache.md) you already know, rebuilt in Rust: about half the read latency, many times the threaded throughput, safe across `fork()`, safe on free-threaded Python, and no pickle by default.
-2.  **The complete local caching toolkit.** Keys of every native type, `memoize`, [tags](recipes/invalidating-groups.md), [work queues](recipes/work-queues.md), [`transact()`](user-guide/transactions.md) and the [coordination recipes](user-guide/coordination.md) (locks, semaphores, throttles, stampede protection) are all here. So are a [Django cache backend](user-guide/django.md) and [large values](user-guide/large-values.md) that stream in and out, compressed. Still open in this stage is `AsyncCache` for FastAPI, Litestar and friends: an experiment that ships only if it earns its place.
-3.  **A cache server.** The same Rust engine served over the network: a Redis-style central cache for a fleet of machines, with SQLite underneath instead of RAM. As the only owner of its files, the server can use SQLite's exclusive locking mode, which already measures about 40% faster reads than the shared-directory library.
+2.  **The complete local caching toolkit.** Keys of every native type, `memoize`, [tags](recipes/invalidating-groups.md), [work queues](recipes/work-queues.md), [`transact()`](user-guide/transactions.md) and the [coordination recipes](user-guide/coordination.md) (locks, semaphores, throttles, stampede protection) are all here. So are a [Django cache backend](user-guide/django.md) and [large values](user-guide/large-values.md) that stream in and out, compressed. An async API was left out: a cached read is fast enough to make on the event loop, and the [asyncio recipe](recipes/asyncio.md) covers the calls that aren't.
+3.  **A cache server.** The same Rust engine served over the network: a Redis-style central cache for a fleet of machines, with SQLite underneath instead of RAM. As the only owner of its files, the server can use SQLite's exclusive locking mode, which already measures about 40% faster reads than the shared-directory library. It's speculative, and a separate product if it happens.
 
 See [Vision and roadmap](user-guide/roadmap.md) for how each stage breaks down.
 
@@ -121,7 +121,7 @@ uv pip install diskcache-oxide
 
 It supports CPython 3.14 and 3.15, including the free-threaded builds (3.14t and 3.15t), on macOS, Linux and Windows. Wheels cover macOS on Apple Silicon, Linux (glibc) on x86_64 and aarch64, and Windows on x86_64 for all four Pythons, with the compiled engine and a bundled SQLite inside, so there's nothing else to install. Anywhere else pip builds from source, which needs the latest stable Rust toolchain; [Building from source](user-guide/building-from-source.md) walks through it. Windows has no `fork()`, so the fork guarantees are Unix-only there; [Getting started](user-guide/getting-started.md#windows) lists what else differs.
 
-Before 1.0, a release that changes the on-disk format bumps the minor version and says so first in its changelog entry. Upgrading to one doesn't break anything: a release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (`diskcache-oxide-format-3`) and logs a warning, and `remove_old_formats()` cleans up the old one once the old workers are gone. A release that keeps the format keeps your caches warm. See [Upgrading across a format change](recipes/upgrading.md).
+Every 1.x release opens the caches 1.0 and later made, as they are, and runs code written for 1.0: [What 1.x promises](recipes/upgrading.md#what-1x-promises) has the details. A new on-disk format means a new major version, and upgrading to one doesn't break anything: a release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (`diskcache-oxide-format-3`) and logs a warning, and `remove_old_formats()` cleans up the old one once the old workers are gone. A release that keeps the format keeps your caches warm. See [Upgrading across a format change](recipes/upgrading.md).
 
 ## Coming from diskcache?
 

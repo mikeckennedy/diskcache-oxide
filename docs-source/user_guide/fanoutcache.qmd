@@ -184,6 +184,6 @@ def bump(cache: ShardedCacheLike, key: str) -> None:
 
 ## What `FanoutCache` doesn't have
 
-`memoize`, `stats()`, `check()`, `reset()`, `reversed()`, pickling, `retry=`, tags and `evict(tag)` (which removes the tag from every shard) and `eviction_policy=` (every shard's) work as on `Cache`. The queue calls `push`, `pull`, `peek` and `peekitem` are on `Cache` only, because a queue spread over shards would have no order; keep a [work queue](../recipes/work-queues.qmd) in a plain `Cache`. diskcache's `cache()`, `deque()` and `index()` sub-collections and `read()`/`read=` aren't here either (see the [roadmap](roadmap.qmd)). `directory` is required and there's no `disk=`, as for `Cache`.
+`memoize`, `stats()`, `check()`, `reset()`, `reversed()`, pickling, `retry=`, `read()` and `read=`, tags and `evict(tag)` (which removes the tag from every shard) and `eviction_policy=` (every shard's) work as on `Cache`. The queue calls `push`, `pull`, `peek` and `peekitem` are on `Cache` only, because a queue spread over shards would have no order; keep a [work queue](../recipes/work-queues.qmd) in a plain `Cache`. diskcache's `cache()`, `deque()` and `index()` sub-collections aren't here either (see the [roadmap](roadmap.qmd)). `directory` is required and there's no `disk=`, as for `Cache`.
 
-The constructor takes `shards` as a keyword: stock's `FanoutCache(path, 4)` means four shards, but here the second argument is `timeout`, so write `shards=4`.
+Only the directory is positional. Stock's `FanoutCache(path, 4)` means four shards; here it raises `TypeError`, so write `shards=4`.

@@ -4,7 +4,7 @@ How background maintenance has gone on this cache in this process (see `maintena
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L993-L1001)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1005-L1013)
 
 ``` python
 Cache.maintenance_stats()

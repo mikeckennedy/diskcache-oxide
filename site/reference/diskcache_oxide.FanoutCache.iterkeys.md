@@ -4,7 +4,7 @@ Iterate over keys in sorted order, optionally only those starting with `prefix`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1998-L2017)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2041-L2060)
 
 ``` python
 FanoutCache.iterkeys(

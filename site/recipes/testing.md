@@ -91,7 +91,7 @@ Background maintenance runs on the wall clock, so it never runs for a cache with
 
 A cache's first turn comes at least one interval after it opens, so a test shorter than 5 minutes never sees maintenance at the default. A long run, or a suite that sets a short `maintenance_interval`, can see it remove expired entries between two lines of a test, which changes what an `expire()` or `cull()` returns and what `volume()` says. Pass `maintenance_interval=0` to every handle the test opens on those directories: one that asks for an interval keeps maintenance on for all of them.
 
-A hand-written fake that stands in for a cache, typed as [`CacheLike`](../user-guide/null-cache.md#cachelike), needs `maintenance_stats()` and `remove_old_formats()` too. [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) already has both.
+A hand-written fake that stands in for a cache, typed as [`CacheLike`](../user-guide/null-cache.md#cachelike), needs `maintenance_stats()`, `durable_stats()` and `remove_old_formats()` too. [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) already has all three.
 
 ## Testing code that runs in several processes
 

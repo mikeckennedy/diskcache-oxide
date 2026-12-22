@@ -4,7 +4,7 @@ Iterate over every key once. A [Cache](../reference/Cache.md#diskcache_oxide.Cac
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L258-L259)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L261-L262)
 
 ``` python
 CacheLike.__iter__()

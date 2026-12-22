@@ -4,7 +4,7 @@ Return a decorator that caches the function's results in this cache, as diskcach
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1867-L1906)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1898-L1937)
 
 ``` python
 FanoutCache.memoize(

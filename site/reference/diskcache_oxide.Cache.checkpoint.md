@@ -4,7 +4,7 @@ Copy the write-ahead log into the database and truncate it to zero.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1166-L1185)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1178-L1197)
 
 ``` python
 Cache.checkpoint(

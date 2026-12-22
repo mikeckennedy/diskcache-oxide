@@ -4,7 +4,7 @@ All zero: a [NullCache](../reference/NullCache.md#diskcache_oxide.NullCache) has
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L350-L352)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L355-L357)
 
 ``` python
 NullCache.maintenance_stats()

@@ -17,3 +17,7 @@ upstream/** linguist-detectable=false
 # on macOS or Linux (0.6.10's Windows wheels had CRLF in theirs: harmless, but not the same source).
 *.py text eol=lf
 *.pyi text eol=lf
+
+# Saved caches: bytes, never text. A line-ending conversion would damage a database or a value file.
+# Last, so it wins over the lines above for anything under the fixtures.
+tests/fixtures/format-3/*/** binary

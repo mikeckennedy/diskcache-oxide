@@ -4,7 +4,7 @@ Return `default`, as every entry has already expired. With `expire_time=True` or
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L461-L476)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L477-L492)
 
 ``` python
 NullCache.get(

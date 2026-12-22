@@ -4,7 +4,7 @@ A [CacheLike](../reference/CacheLike.md#diskcache_oxide.CacheLike) with `transac
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L274-L366)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L277-L369)
 
 ``` python
 TransactionalCacheLike()
@@ -39,7 +39,7 @@ def count(cache: TransactionalCacheLike, path: str) -> None:
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L353-L363)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L356-L366)
 
 ``` python
 peek(
@@ -59,7 +59,7 @@ The newest (or oldest) `(key, value)` of any key, without removing it.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L365-L366)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L368-L369)
 
 ``` python
 peekitem(
@@ -77,7 +77,7 @@ Remove and return `(key, value)` from a queue, or `default`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L341-L351)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L344-L354)
 
 ``` python
 pull(
@@ -97,7 +97,7 @@ Push `value` onto a queue and return its key (None on a durable outage).
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L329-L339)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L332-L342)
 
 ``` python
 push(
@@ -135,7 +135,7 @@ A context manager holding a write transaction for the block, yielding the cache.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L293-L294)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L296-L297)
 
 ``` python
 transact(retry=False)

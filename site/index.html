@@ -482,7 +482,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="./diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -662,11 +662,11 @@ section.level2:first-of-type > h2:first-child,
 </section>
 <section id="where-this-is-going" class="level2">
 <h2 class="anchored" data-anchor-id="where-this-is-going">Where this is going</h2>
-<p>diskcache-oxide is being built in three stages. The first is done and the second is mostly done.</p>
+<p>diskcache-oxide was planned in three stages. The first two are done, and 1.0 is the promise to keep them stable.</p>
 <ol type="1">
 <li><strong>A better diskcache.</strong> The <a href="./reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and <a href="./user-guide/fanoutcache.html"><code>FanoutCache</code></a> you already know, rebuilt in Rust: about half the read latency, many times the threaded throughput, safe across <code>fork()</code>, safe on free-threaded Python, and no pickle by default.</li>
-<li><strong>The complete local caching toolkit.</strong> Keys of every native type, <code>memoize</code>, <a href="./recipes/invalidating-groups.html">tags</a>, <a href="./recipes/work-queues.html">work queues</a>, <a href="./user-guide/transactions.html"><code>transact()</code></a> and the <a href="./user-guide/coordination.html">coordination recipes</a> (locks, semaphores, throttles, stampede protection) are all here. So are a <a href="./user-guide/django.html">Django cache backend</a> and <a href="./user-guide/large-values.html">large values</a> that stream in and out, compressed. Still open in this stage is <code>AsyncCache</code> for FastAPI, Litestar and friends: an experiment that ships only if it earns its place.</li>
-<li><strong>A cache server.</strong> The same Rust engine served over the network: a Redis-style central cache for a fleet of machines, with SQLite underneath instead of RAM. As the only owner of its files, the server can use SQLite’s exclusive locking mode, which already measures about 40% faster reads than the shared-directory library.</li>
+<li><strong>The complete local caching toolkit.</strong> Keys of every native type, <code>memoize</code>, <a href="./recipes/invalidating-groups.html">tags</a>, <a href="./recipes/work-queues.html">work queues</a>, <a href="./user-guide/transactions.html"><code>transact()</code></a> and the <a href="./user-guide/coordination.html">coordination recipes</a> (locks, semaphores, throttles, stampede protection) are all here. So are a <a href="./user-guide/django.html">Django cache backend</a> and <a href="./user-guide/large-values.html">large values</a> that stream in and out, compressed. An async API was left out: a cached read is fast enough to make on the event loop, and the <a href="./recipes/asyncio.html">asyncio recipe</a> covers the calls that aren’t.</li>
+<li><strong>A cache server.</strong> The same Rust engine served over the network: a Redis-style central cache for a fleet of machines, with SQLite underneath instead of RAM. As the only owner of its files, the server can use SQLite’s exclusive locking mode, which already measures about 40% faster reads than the shared-directory library. It’s speculative, and a separate product if it happens.</li>
 </ol>
 <p>See <a href="./user-guide/roadmap.html">Vision and roadmap</a> for how each stage breaks down.</p>
 </section>
@@ -708,7 +708,7 @@ Note
 <h2 class="anchored" data-anchor-id="install">Install</h2>
 <div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> pip install diskcache-oxide</span></code></pre></div>
 <p>It supports CPython 3.14 and 3.15, including the free-threaded builds (3.14t and 3.15t), on macOS, Linux and Windows. Wheels cover macOS on Apple Silicon, Linux (glibc) on x86_64 and aarch64, and Windows on x86_64 for all four Pythons, with the compiled engine and a bundled SQLite inside, so there’s nothing else to install. Anywhere else pip builds from source, which needs the latest stable Rust toolchain; <a href="./user-guide/building-from-source.html">Building from source</a> walks through it. Windows has no <code>fork()</code>, so the fork guarantees are Unix-only there; <a href="./user-guide/getting-started.html#windows">Getting started</a> lists what else differs.</p>
-<p>Before 1.0, a release that changes the on-disk format bumps the minor version and says so first in its changelog entry. Upgrading to one doesn’t break anything: a release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (<code>diskcache-oxide-format-3</code>) and logs a warning, and <code>remove_old_formats()</code> cleans up the old one once the old workers are gone. A release that keeps the format keeps your caches warm. See <a href="./recipes/upgrading.html">Upgrading across a format change</a>.</p>
+<p>Every 1.x release opens the caches 1.0 and later made, as they are, and runs code written for 1.0: <a href="./recipes/upgrading.html#what-1x-promises">What 1.x promises</a> has the details. A new on-disk format means a new major version, and upgrading to one doesn’t break anything: a release that meets a cache in another format opens a new, empty one in a subdirectory named for its format (<code>diskcache-oxide-format-3</code>) and logs a warning, and <code>remove_old_formats()</code> cleans up the old one once the old workers are gone. A release that keeps the format keeps your caches warm. See <a href="./recipes/upgrading.html">Upgrading across a format change</a>.</p>
 </section>
 <section id="coming-from-diskcache" class="level2">
 <h2 class="anchored" data-anchor-id="coming-from-diskcache">Coming from diskcache?</h2>

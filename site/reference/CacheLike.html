@@ -482,7 +482,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -593,7 +593,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L22-L271" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L22-L274" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">CacheLike</span>()</span></code></pre></div>
@@ -739,58 +739,62 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>Remove <code>key</code>. True if a live entry was removed.</td>
 </tr>
 <tr class="odd">
+<td><a href="../reference/diskcache_oxide.CacheLike.durable_stats.html" class="doc-function doc-label doc-label-method">durable_stats()</a></td>
+<td>The failures <code>durable=True</code> has answered as a miss or False on this handle; all zero without it.</td>
+</tr>
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.CacheLike.evict.html" class="doc-function doc-label doc-label-method">evict()</a></td>
 <td>Remove every entry tagged <code>tag</code> that existed when the call started. Returns how many.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.CacheLike.expire.html" class="doc-function doc-label doc-label-method">expire()</a></td>
 <td>Remove every expired entry. Returns how many were removed.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.CacheLike.get.html" class="doc-function doc-label doc-label-method">get()</a></td>
 <td>Return the value for <code>key</code>, or <code>default</code> if it’s missing or expired.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.CacheLike.incr.html" class="doc-function doc-label doc-label-method">incr()</a></td>
 <td>Add <code>delta</code> to the number under <code>key</code>, atomically, and return the result.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.CacheLike.iterkeys.html" class="doc-function doc-label doc-label-method">iterkeys()</a></td>
 <td>Iterate over keys in sorted order, optionally only those starting with <code>prefix</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.CacheLike.maintenance_stats.html" class="doc-function doc-label doc-label-method">maintenance_stats()</a></td>
 <td>How background maintenance has gone on this cache in this process; all zero on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.CacheLike.memoize.html" class="doc-function doc-label doc-label-method">memoize()</a></td>
 <td>A decorator caching a function’s results in this cache (diskcache’s <code>memoize</code>).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.CacheLike.pop.html" class="doc-function doc-label doc-label-method">pop()</a></td>
 <td>Remove <code>key</code> and return its value, or <code>default</code>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.CacheLike.remove_old_formats.html" class="doc-function doc-label doc-label-method">remove_old_formats()</a></td>
 <td>Remove caches an older format left in this cache’s directory; <code>[]</code> on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.CacheLike.reset.html" class="doc-function doc-label doc-label-method">reset()</a></td>
 <td>Read or set <code>size_limit</code>, <code>cull_limit</code> or <code>eviction_policy</code>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.CacheLike.set.html" class="doc-function doc-label doc-label-method">set()</a></td>
 <td>Store <code>value</code> under <code>key</code>, with an optional expiry in seconds.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.CacheLike.stats.html" class="doc-function doc-label doc-label-method">stats()</a></td>
 <td><code>(hits, misses)</code> of <code>get</code> in this process; <code>(0, 0)</code> on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.CacheLike.touch.html" class="doc-function doc-label doc-label-method">touch()</a></td>
 <td>Change an existing entry’s expiry. True if the entry existed.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.CacheLike.volume.html" class="doc-function doc-label doc-label-method">volume()</a></td>
 <td>The size on disk in bytes.</td>
 </tr>

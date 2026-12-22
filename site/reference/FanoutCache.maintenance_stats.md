@@ -4,7 +4,7 @@ How background maintenance has gone on this cache in this process (see `maintena
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1939-L1947)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1982-L1990)
 
 ``` python
 FanoutCache.maintenance_stats()

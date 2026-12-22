@@ -44,11 +44,16 @@ from typing import Any, Literal, Optional, Self, overload
 
 from diskcache_oxide._constants import ENOVAL
 from diskcache_oxide._core import TypeRegistry, ValueReader
-from diskcache_oxide._types import Key, MaintenanceStats, Memoizer
+from diskcache_oxide._types import DurableStats, Key, MaintenanceStats, Memoizer
 from diskcache_oxide.protocol import CacheLike
 
 DEFAULT_SIZE_LIMIT = 2**30
 DEFAULT_CULL_LIMIT = 10
+#: The operations `durable_stats()` counts, in the engine's order (`OP_NAMES` in `durable.rs`; a test compares them).
+DURABLE_OPERATIONS = (
+    *('get', 'in', 'pop', 'set', 'add', 'touch', 'incr', 'decr', 'delete'),
+    *('push', 'pull', 'peek', 'peekitem'),
+)
 
 
 _KEY_TYPES = 'str, bytes, int, float, bool, None, or a tuple of those'
@@ -350,6 +355,17 @@ class NullCache:
     def maintenance_stats(self) -> MaintenanceStats:
         """All zero: a `NullCache` has nothing to maintain."""
         return {'interval': 0.0, 'turns': 0, 'removed': 0, 'failures': 0, 'last_error': None}
+
+    def durable_stats(self) -> DurableStats:
+        """The `invalidate=` cache's counts, since removals are forwarded to it and can be lost there;
+        all zero without one: a `NullCache` has no outages of its own to answer."""
+        if self._invalidate is not None:
+            return self._invalidate.durable_stats()
+        return {
+            'busy': dict.fromkeys(DURABLE_OPERATIONS, 0),
+            'broken': dict.fromkeys(DURABLE_OPERATIONS, 0),
+            'lost_deletes': 0,
+        }
 
     def stats(self, enable: bool = True, reset: bool = False) -> tuple[int, int]:
         """Always `(0, 0)`: nothing is looked up."""

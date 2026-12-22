@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from diskcache_oxide import Cache, _core
+from diskcache_oxide import Cache, CorruptKeyError, FanoutCache, _core
 
 BIG = b'x' * 200_000  # Past the spill threshold: stored in a value file, so the row has a filename.
 
@@ -209,6 +209,184 @@ def test_check_reports_a_damaged_total_or_next_number_and_fix_repairs_it(
         assert cache.set('new', 1) is True and cache.incr('n') == 2
         assert len(cache) == 3 and cache.volume() > len(BIG)
         assert cache.clear() == 3
+
+
+# A key or a tag that can't be read (plan 40): a type code this format doesn't have, or bytes that
+# don't parse. Format 3 never gains a key encoding, so it is damage, never a newer release's entry.
+UNREADABLE = [
+    ("key_type = 2, key = x'ff'", 'key', True),
+    ('key_type = 7', 'key', False),  # A listing leaves out a type it doesn't know; `len()` counts it.
+    ("tag_type = 9, tag = 'x'", 'tag', False),
+    ("tag_type = 2, tag = x'70'", 'tag', False),
+]
+
+
+@pytest.mark.parametrize(('change', 'column', 'listing_raises'), UNREADABLE, ids=[c for c, _, _ in UNREADABLE])
+def test_check_reports_a_key_or_tag_that_cant_be_read_and_fix_removes_the_entry(
+    tmp_path: Path, change: str, column: str, listing_raises: bool
+) -> None:
+    directory = tmp_path / 'c'
+    with Cache(directory) as cache:
+        cache.set('k', BIG)
+        cache.set('a', 'inline')
+    sql(directory, f'UPDATE cache SET {change} WHERE filename IS NOT NULL')
+    with Cache(directory) as cache:
+        if listing_raises:
+            with pytest.raises(CorruptKeyError):
+                list(cache)
+        text = [str(w.message) for w in cache.check()]
+        assert len(text) == 1 and text[0].startswith('damaged row ') and f"its {column} can't be read (" in text[0], (
+            text
+        )
+        assert len(cache) == 2, 'a check without fix removes nothing'
+        cache.check(fix=True)
+        assert cache.check() == []
+        assert list(cache) == ['a'] and len(cache) == 1
+        assert cache.volume() < len(BIG), 'its value file went with it'
+
+
+def test_a_fanout_check_reports_an_entry_in_the_wrong_shard_and_fix_removes_it(tmp_path: Path) -> None:
+    # What a damaged key that still parses looks like: a good key, in a shard no lookup for it reads.
+    directory = tmp_path / 'f'
+    with FanoutCache(directory, shards=2) as cache:
+        here = next(f'k{n}' for n in range(100) if cache.shard_of(f'k{n}') == 0)
+        there = next(f'k{n}' for n in range(100) if cache.shard_of(f'k{n}') == 1)
+        cache.set(here, 1)
+        cache.set('other', 2)
+    shard = next(path.parent for path in sorted(directory.rglob('diskcache-oxide.sqlite')) if path.parent != directory)
+    sql(shard, f"UPDATE cache SET key = '{there}' WHERE key = '{here}'")
+    with FanoutCache(directory, shards=2) as cache:
+        assert there in list(cache) and cache.get(there) is None, 'listed, and never found'
+        text = [str(w.message) for w in cache.check()]
+        assert len(text) == 1 and text[0].startswith('misplaced row '), text
+        cache.check(fix=True)
+        assert cache.check() == []
+        assert list(cache) == ['other']
+
+
+MARKER = 'marker-key-0123456789'
+TABLE_LEAF, INDEX_LEAF = 0x0D, 0x0A  # SQLite's page kinds.
+
+
+def flip(directory: Path, page_kind: int, byte: int) -> None:
+    """Sets the last byte of `MARKER` to `byte` in the one page of `page_kind` that holds it: what one bad page
+    does, changing the table's copy of a key or the index's, never both. The cache must be closed."""
+    database = directory / 'diskcache-oxide.sqlite'
+    data = bytearray(database.read_bytes())
+    size = int.from_bytes(data[16:18], 'big')
+    size = 65536 if size == 1 else size
+    marker = MARKER.encode()
+    hits = []
+    at = data.find(marker)
+    while at != -1:
+        start = at // size * size
+        if data[100 if start == 0 else start] == page_kind:
+            hits.append(at)
+        at = data.find(marker, at + 1)
+    assert len(hits) == 1, hits
+    data[hits[0] + len(marker) - 1] = byte
+    database.write_bytes(data)
+
+
+def flipped(directory: Path, page_kind: int, byte: int = 0xFF, other: str = 'a') -> Cache:
+    with Cache(directory) as cache:
+        cache.set(MARKER, 1)
+        cache.set(other, 2)
+        assert cache.checkpoint() is True, 'every page is in the main file'
+    flip(directory, page_kind, byte)
+    return Cache(directory)
+
+
+def test_fix_rebuilds_the_indexes_before_it_removes_a_key_damaged_in_the_table(tmp_path: Path) -> None:
+    with flipped(tmp_path / 'c', TABLE_LEAF) as cache:
+        with pytest.raises(CorruptKeyError):
+            list(cache)
+        text = [str(w.message) for w in cache.check()]
+        assert any("its key can't be read" in line for line in text), text
+        assert 'indexes rebuilt from the table' not in text, 'nothing is rebuilt without fix'
+        text = [str(w.message) for w in cache.check(fix=True)]
+        assert 'indexes rebuilt from the table' in text, text
+        assert cache.check() == []
+        assert list(cache) == ['a'] and cache.get('a') == 2
+
+
+def test_fix_heals_a_key_damaged_in_the_index_and_keeps_its_entry(tmp_path: Path) -> None:
+    with flipped(tmp_path / 'c', INDEX_LEAF) as cache:
+        assert cache.check() != []
+        text = [str(w.message) for w in cache.check(fix=True)]
+        assert 'indexes rebuilt from the table' in text and not any('damaged row' in line for line in text), text
+        assert cache.check() == []
+        assert cache.get(MARKER) == 1 and set(cache) == {'a', MARKER}
+
+
+def test_fix_repairs_nothing_when_the_indexes_cant_be_rebuilt(tmp_path: Path) -> None:
+    # The table's copy of one key damaged into another entry's key: no unique index fits both.
+    with flipped(tmp_path / 'c', TABLE_LEAF, byte=ord('A'), other=MARKER[:-1] + 'A') as cache:
+        text = [str(w.message) for w in cache.check(fix=True)]
+        refused = [
+            line for line in text if line.startswith("the indexes couldn't be rebuilt, so nothing was repaired: ")
+        ]
+        assert len(refused) == 1 and 'UNIQUE' in refused[0], text
+        assert len(cache) == 2
+
+
+def test_check_with_fix_runs_beside_writers_on_a_damaged_cache(tmp_path: Path) -> None:
+    # The soak never calls check(), so this is where a repair meets live traffic: nothing but a
+    # Timeout may be raised, and every entry the writers own ends as they last left it.
+    import threading
+
+    cache = flipped(tmp_path / 'c', TABLE_LEAF)
+    stop = threading.Event()
+    failures: list[BaseException] = []
+    final: dict[str, object] = {}
+
+    def write(worker: int) -> None:
+        last: dict[str, object] = {}
+        n = 0
+        try:
+            while not stop.is_set():
+                key = f'w{worker}:{n % 20}'
+                n += 1
+                if n % 5 == 0:
+                    cache.delete(key, retry=True)
+                    last[key] = None
+                else:
+                    cache.set(key, n, retry=True)
+                    last[key] = n
+                assert cache.get(key, retry=True) == last[key]
+        except BaseException as error:
+            failures.append(error)
+        final.update(last)
+
+    threads = [threading.Thread(target=write, args=(worker,)) for worker in range(4)]
+    for thread in threads:
+        thread.start()
+    try:
+        text = [str(w.message) for w in cache.check(fix=True, retry=True)]
+    finally:
+        stop.set()
+        for thread in threads:
+            thread.join()
+    assert failures == []
+    assert 'indexes rebuilt from the table' in text, text
+    assert final and all(cache.get(key) == value for key, value in final.items())
+    assert cache.check() == []
+    assert MARKER not in list(cache)
+    cache.close()
+
+
+def test_a_healthy_fanout_of_every_key_and_tag_type_has_nothing_to_fix(tmp_path: Path) -> None:
+    # The shard test must never fire on a key routing put there: fix would delete the entry.
+    keys = ['s', b'b', 0, -7, 2**62, 1.5, True, None, ('t', 1, (b'x', None)), ()]
+    with FanoutCache(tmp_path / 'f', shards=8) as cache:
+        for n, key in enumerate(keys * 20):
+            unique = key if n < len(keys) else (key, n)
+            cache.set(unique, n, tag=keys[n % len(keys)])
+        count = len(cache)
+        assert count == len(keys) * 20
+        assert cache.check() == []
+        assert cache.check(fix=True) == []
+        assert len(cache) == count
 
 
 def test_clear_still_empties_a_cache_whose_next_number_is_damaged(tmp_path: Path) -> None:

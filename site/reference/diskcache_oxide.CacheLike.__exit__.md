@@ -4,7 +4,7 @@ Close the cache.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L264-L271)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/protocol.py#L267-L274)
 
 ``` python
 CacheLike.__exit__(

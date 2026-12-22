@@ -4,7 +4,7 @@ Remove expired entries, then evict the least recently stored from each shard unt
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1837-L1851)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1868-L1882)
 
 ``` python
 FanoutCache.cull(

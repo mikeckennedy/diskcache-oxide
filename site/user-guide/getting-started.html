@@ -483,7 +483,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -918,7 +918,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h2 class="anchored" data-anchor-id="what-a-dropped-call-costs">What a dropped call costs</h2>
 <p>A failure reaches you as “wasn’t there”, so know what each one means before you turn this on.</p>
 <ul>
-<li><strong>A dropped <code>set</code>, <code>delete</code>, <code>pop</code> or version-bump <code>incr</code> serves stale data.</strong> The old entry stays. It’s served until it expires, and with no expiry that means forever, or until a later write replaces it. <code>delete</code> returns <code>False</code>, the same as for a key that wasn’t there, so your code can’t tell. The log line is the only signal. If stale data would be a real problem, give those entries an expiry.</li>
+<li><strong>A dropped <code>set</code>, <code>delete</code>, <code>pop</code> or version-bump <code>incr</code> serves stale data.</strong> The old entry stays. It’s served until it expires, and with no expiry that means forever, or until a later write replaces it. <code>delete</code> returns <code>False</code>, the same as for a key that wasn’t there, so your code can’t tell. The log line and <a href="#reporting"><code>durable_stats()</code></a> are the only signals. If stale data would be a real problem, give those entries an expiry.</li>
 <li><strong>A <code>pop</code> whose delete fails returns the default, not the value</strong>, since the row is still there and a later <code>pop</code> could deliver the value a second time.</li>
 <li><strong>A fake <code>incr</code> isn’t a count.</strong> It’s what a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> returns, so a rate limiter fails open. Don’t use one as an id: two callers can get the same number.</li>
 <li><strong><code>add</code> fails closed.</strong> It returns <code>False</code> under <code>durable=True</code>, but <code>True</code> on a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>, so <a href="../reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> can give you either answer for one key. Use a separate handle without <code>durable</code> for claims and locks, and treat its exceptions as “not claimed”.</li>
@@ -938,6 +938,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <th>Group</th>
 <th>Level</th>
 <th>What’s in it</th>
+<th>In <code>durable_stats()</code></th>
 </tr>
 </thead>
 <tbody>
@@ -945,20 +946,23 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <td>Busy</td>
 <td><code>WARNING</code></td>
 <td><a href="../reference/Timeout.html#diskcache_oxide.Timeout" class="gdls-link gdls-code">Timeout</a>: a lock or a fork outlasted <code>timeout</code></td>
+<td><code>'busy'</code></td>
 </tr>
 <tr class="even">
 <td>Failing</td>
 <td><code>ERROR</code></td>
 <td>Everything else: a full disk, an I/O error, a damaged database</td>
+<td><code>'broken'</code></td>
 </tr>
 <tr class="odd">
 <td>Lost invalidations</td>
 <td><code>ERROR</code></td>
 <td>Any failed <code>delete</code></td>
+<td><code>'lost_deletes'</code></td>
 </tr>
 </tbody>
 </table>
-<p>Each group logs its first failure at once, then at most once a minute per cache handle, with counts by operation since its last line: <code>get: 1204, set: 37</code>. An outage can be thousands of failures a second, and that’s one line a minute. Failures after a group’s last line stay counted until its next one, or until you call <code>close()</code>, which logs what’s left. Dropping a handle without <code>close()</code> doesn’t. An outage that ends within the minute can therefore show only its first failure until then, which is why each line says more may follow. A hook outage on a read is reported once per stored version, as in the table in <a href="../user-guide/errors.html#reading-damaged-values">Reading damaged values</a>, and counted here as busy for a timeout and failing otherwise, with no line of its own: the group’s next line includes it. Time comes from the failing call’s clock, so <code>clock=</code> drives it in tests. <code>cache._durable_stats()</code> has the running totals by group and operation, the place to look for “how many invalidations did we lose?”. It’s a private hook for now, like <code>_wal_stats()</code>.</p>
+<p>Each group logs its first failure at once, then at most once a minute per cache handle, with counts by operation since its last line: <code>get: 1204, set: 37</code>. An outage can be thousands of failures a second, and that’s one line a minute. Failures after a group’s last line stay counted until its next one, or until you call <code>close()</code>, which logs what’s left. Dropping a handle without <code>close()</code> doesn’t. An outage that ends within the minute can therefore show only its first failure until then, which is why each line says more may follow. A hook outage on a read is reported once per stored version, as in the table in <a href="../user-guide/errors.html#reading-damaged-values">Reading damaged values</a>, and counted here as busy for a timeout and failing otherwise, with no line of its own: the group’s next line includes it. Time comes from the failing call’s clock, so <code>clock=</code> drives it in tests. <code>cache.durable_stats()</code> has the running totals for the handle. <code>'busy'</code> and <code>'broken'</code> count by operation, and <code>'lost_deletes'</code> is one number, so <code>cache.durable_stats()['lost_deletes']</code> answers “how many invalidations did we lose?”. A failed <code>delete</code> has its own log line, and in the totals it’s counted under <code>'busy'</code> or <code>'broken'</code> as well, by its cause, so <code>sum(stats['broken'].values())</code> sees a damaged database whichever call met it. The totals only go up; subtract two readings for a rate. Without <code>durable=True</code> they’re all zero, and a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> gives the totals of the cache it forwards removals to, or zeros if it has none.</p>
 <p>The limit is per handle, so a <code>with Cache(...)</code> per request logs on every request during an outage. A handle from <a href="../reference/Caches.html#diskcache_oxide.Caches" class="gdls-link gdls-code">Caches</a> is opened once, so it isn’t affected.</p>
 </section>
 </section>

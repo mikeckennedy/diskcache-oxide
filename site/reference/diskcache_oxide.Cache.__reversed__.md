@@ -4,7 +4,7 @@ Keys in insertion order backwards, newest first (a [FanoutCache](../reference/Fa
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1050-L1051)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1062-L1063)
 
 ``` python
 Cache.__reversed__()

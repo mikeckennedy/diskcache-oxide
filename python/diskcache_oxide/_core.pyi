@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Iterator
 from types import TracebackType
 from typing import Any, Literal, Optional, Self, final, overload
 
-from diskcache_oxide._types import Key, MaintenanceStats, Memoizer
+from diskcache_oxide._types import DurableStats, Key, MaintenanceStats, Memoizer
 
 # PyO3 generates __all__ from everything the module adds, in the order it adds them.
 __all__ = [  # noqa: RUF022 (PyO3's order, checked by test_stubs.py)
@@ -140,8 +140,8 @@ def _maintenance_totals() -> tuple[int, int]:
 
 def _open_fanout_keeping_stored(
     directory: str | os.PathLike[str],
-    timeout: Optional[float] = None,
     *,
+    timeout: Optional[float] = None,
     shards: int,
     size_limit: Optional[int] = None,
     cull_limit: Optional[int] = None,
@@ -970,14 +970,26 @@ class Cache:
         directory, that no entry names and that is over an hour old (`unknown file: ...`, an
         `UnknownFileWarning`; a younger one may be a writer's in flight); an entry with a column of
         the wrong SQLite type, as a damaged page leaves it (`damaged row N: its COLUMN is stored as
-        TYPE`); a stored total or next sequence number that is damaged the same way (`damaged cache
-        state: its COLUMN is stored as TYPE`); and stored totals that don't match the rows. Empty
+        TYPE`); an entry whose key or tag can't be read (`damaged row N: its key can't be read
+        (WHY)`, or `its tag`), which for a key whose bytes don't parse makes iteration raise
+        `CorruptKeyError` until it's removed; in a
+        `FanoutCache`, an entry in a shard its key doesn't hash to, which no lookup finds
+        (`misplaced row N: ...`); a stored total or next sequence number that is damaged the same
+        way (`damaged cache state: its COLUMN is stored as TYPE`); and stored totals that don't
+        match the rows. A damaged key that still reads as some other key can't be told from a
+        real one. Empty
         value folders aren't reported: they're normal on an open cache. Runs in short steps, so
-        writers and forks aren't held up, apart from `integrity_check` and `VACUUM`.
+        writers and forks aren't held up, apart from `integrity_check`, `VACUUM` and the index
+        rebuild.
 
         Args:
-            fix: Also repair: remove an entry whose file is missing or the wrong size, or with a
-                damaged column (it reads as a miss, or raises), remove unknown files in value folders
+            fix: Also repair: if `integrity_check` found anything, rebuild the indexes from the
+                table first (`REINDEX`, under the write lock; reported as `indexes rebuilt from the
+                table`; when damage left two entries with one key it can't be done, which is reported
+                as `the indexes couldn't be rebuilt, so nothing was repaired: WHY`, and the rest of
+                the call then only reports); remove an entry whose file is missing or the wrong
+                size, with a damaged column (it reads as a miss, or raises), with a key or tag that
+                can't be read, or in the wrong shard; remove unknown files in value folders
                 (never elsewhere; each under the write lock, so it waits for an open transaction, whose
                 uncommitted entry may be the one naming the file), sweep empty value folders, correct
                 the totals, then `VACUUM` and checkpoint. `VACUUM` writes the
@@ -1211,9 +1223,27 @@ class Cache:
     def _wal_stats(self) -> dict[str, int]:
         """Test hook: forced WAL checkpoint counters (checks, attempts, successes, busy, errors, no_slot, fork_pending,
         max_pause_us, max_passive_us, max_truncate_us, slow, last_wal_bytes)."""
-    def _durable_stats(self) -> dict[str, dict[str, int]]:
-        """Test hook: every failure `durable=True` has swallowed on this handle, by bucket (busy, broken, lost_deletes)
-        and then by operation. Empty on a handle that isn't durable."""
+    def durable_stats(self) -> DurableStats:
+        """Every failure `durable=True` has answered as a miss or False on this handle.
+
+        `busy` counts by operation the calls a lock or a fork kept waiting past `timeout`; `broken`
+        counts everything else the same way: a full disk, an I/O error, a damaged database.
+        `lost_deletes` is how many `delete` calls failed in all, each counted under its cause too;
+        the entry stays and can be served stale.
+
+        Counted in memory for the life of this object: the counts only go up, are never reset, and
+        are kept across `close()` and reuse, so subtract two readings for a rate. Other handles and
+        other processes aren't included, except that a forked child starts with its parent's counts
+        at the fork. An unpickled cache starts at zero. All zero on a handle without
+        `durable=True`, which raises instead.
+
+        Examples:
+            ```python
+            stats = cache.durable_stats()
+            lost = stats['lost_deletes']                   # how many invalidations did we lose?
+            damaged = sum(stats['broken'].values())        # anything but a busy lock
+            ```
+        """
     def _handle_count(self) -> int:
         """Test hook: how many open handles this cache's store counts, deferred releases included."""
     def _left_value_files(self) -> int:
@@ -1444,9 +1474,10 @@ class FanoutCache:
             directory per shard, `000` to `NNN`. It must not be a plain `Cache`'s directory. If its
             manifest or any shard is in another on-disk format, the whole cache opens in the root's
             `diskcache-oxide-format-N` subdirectory instead, as for `Cache`, never one shard alone.
-        timeout: As for `Cache` (default 60). Opening, `len()`, `volume()`, `clear()`, `expire()`,
-            `cull()`, `checkpoint()` and `close()` share one `timeout` across every shard, not one
-            each.
+        timeout: As for `Cache` (default 60), but keyword-only: diskcache's second positional argument
+            is the shard count, so `FanoutCache(path, 4)` raises `TypeError`. Opening, `len()`,
+            `volume()`, `clear()`, `expire()`, `cull()`, `checkpoint()` and `close()` share one
+            `timeout` across every shard, not one each.
         shards: How many shards, 1 to 256. `None` (the default) uses the count the root records, or
             8 for a new root. A count that differs from the recorded one opens with the recorded
             count and logs a `WARNING` on the `diskcache_oxide` logger, once per process; changing the
@@ -1497,7 +1528,7 @@ class FanoutCache:
         ```python
         from diskcache_oxide import FanoutCache
 
-        cache = FanoutCache('/var/cache/my-app-counters', shards=8)   # shards is keyword-only
+        cache = FanoutCache('/var/cache/my-app-counters', shards=8)   # only the directory is positional
         cache.incr('ip:203.0.113.7')          # as on Cache, on the key's shard
         cache.shard_of('ip:203.0.113.7')      # 0 to 7, the same in every process and release
         with cache.transact(key='totals') as tx:   # one shard's write lock, not all of them
@@ -1508,8 +1539,8 @@ class FanoutCache:
     def __new__(
         cls,
         directory: str | os.PathLike[str],
-        timeout: Optional[float] = None,
         *,
+        timeout: Optional[float] = None,
         shards: Optional[int] = None,
         size_limit: Optional[int] = None,
         cull_limit: Optional[int] = None,
@@ -1916,14 +1947,26 @@ class FanoutCache:
         directory, that no entry names and that is over an hour old (`unknown file: ...`, an
         `UnknownFileWarning`; a younger one may be a writer's in flight); an entry with a column of
         the wrong SQLite type, as a damaged page leaves it (`damaged row N: its COLUMN is stored as
-        TYPE`); a stored total or next sequence number that is damaged the same way (`damaged cache
-        state: its COLUMN is stored as TYPE`); and stored totals that don't match the rows. Empty
+        TYPE`); an entry whose key or tag can't be read (`damaged row N: its key can't be read
+        (WHY)`, or `its tag`), which for a key whose bytes don't parse makes iteration raise
+        `CorruptKeyError` until it's removed; in a
+        `FanoutCache`, an entry in a shard its key doesn't hash to, which no lookup finds
+        (`misplaced row N: ...`); a stored total or next sequence number that is damaged the same
+        way (`damaged cache state: its COLUMN is stored as TYPE`); and stored totals that don't
+        match the rows. A damaged key that still reads as some other key can't be told from a
+        real one. Empty
         value folders aren't reported: they're normal on an open cache. Runs in short steps, so
-        writers and forks aren't held up, apart from `integrity_check` and `VACUUM`.
+        writers and forks aren't held up, apart from `integrity_check`, `VACUUM` and the index
+        rebuild.
 
         Args:
-            fix: Also repair: remove an entry whose file is missing or the wrong size, or with a
-                damaged column (it reads as a miss, or raises), remove unknown files in value folders
+            fix: Also repair: if `integrity_check` found anything, rebuild the indexes from the
+                table first (`REINDEX`, under the write lock; reported as `indexes rebuilt from the
+                table`; when damage left two entries with one key it can't be done, which is reported
+                as `the indexes couldn't be rebuilt, so nothing was repaired: WHY`, and the rest of
+                the call then only reports); remove an entry whose file is missing or the wrong
+                size, with a damaged column (it reads as a miss, or raises), with a key or tag that
+                can't be read, or in the wrong shard; remove unknown files in value folders
                 (never elsewhere; each under the write lock, so it waits for an open transaction, whose
                 uncommitted entry may be the one naming the file), sweep empty value folders, correct
                 the totals, then `VACUUM` and checkpoint. `VACUUM` writes the
@@ -2033,8 +2076,28 @@ class FanoutCache:
         Args:
             checkpoint: Checkpoint each shard's write-ahead log first, as `Cache.close` does.
         """
-    def _durable_stats(self) -> dict[str, dict[str, int]]:
-        """Test hook: every failure `durable=True` has swallowed on this handle, as `Cache._durable_stats`."""
+    def durable_stats(self) -> DurableStats:
+        """Every failure `durable=True` has answered as a miss or False on this handle, all shards
+        together.
+
+        `busy` counts by operation the calls a lock or a fork kept waiting past `timeout`; `broken`
+        counts everything else the same way: a full disk, an I/O error, a damaged database.
+        `lost_deletes` is how many `delete` calls failed in all, each counted under its cause too;
+        the entry stays and can be served stale.
+
+        Counted in memory for the life of this object: the counts only go up, are never reset, and
+        are kept across `close()` and reuse, so subtract two readings for a rate. Other handles and
+        other processes aren't included, except that a forked child starts with its parent's counts
+        at the fork. An unpickled cache starts at zero. All zero on a handle without
+        `durable=True`, which raises instead.
+
+        Examples:
+            ```python
+            stats = cache.durable_stats()
+            lost = stats['lost_deletes']                   # how many invalidations did we lose?
+            damaged = sum(stats['broken'].values())        # anything but a busy lock
+            ```
+        """
     def _handle_counts(self) -> list[int]:
         """Test hook: how many open handles each shard's store counts, in shard order."""
     def _left_value_files(self) -> list[int]:

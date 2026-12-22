@@ -4,7 +4,7 @@ Read `size_limit`, `cull_limit`, `eviction_policy`, `compress` or `compress_all`
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L373-L413)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L389-L429)
 
 ``` python
 NullCache.reset(

@@ -4,7 +4,7 @@ The newest entry (or with `last=False`, the oldest) of any key, without removing
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1344-L1353)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1374-L1383)
 
 ``` python
 Cache.peekitem(

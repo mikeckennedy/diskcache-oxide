@@ -4,7 +4,7 @@ As [Cache.incr](../reference/diskcache_oxide.Cache.incr.md), on the key's shard:
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1766-L1767)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1797-L1798)
 
 ``` python
 FanoutCache.incr(

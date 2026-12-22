@@ -4,7 +4,7 @@ Close this handle on every shard, as [Cache.close()](../reference/diskcache_oxid
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2026-L2035)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2069-L2078)
 
 ``` python
 FanoutCache.close(

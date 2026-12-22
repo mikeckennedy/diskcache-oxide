@@ -4,7 +4,7 @@ Record a durable alias's failed open and log it. Used by [open_handle](../refere
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L605-L621)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L609-L625)
 
 ``` python
 DjangoCache.serve_null(

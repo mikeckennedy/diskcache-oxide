@@ -4,7 +4,7 @@ Remove and return the item at `side` of a queue, as diskcache's `pull`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1287-L1326)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1317-L1356)
 
 ``` python
 Cache.pull(

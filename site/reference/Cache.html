@@ -482,7 +482,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -595,7 +595,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L275-L1422" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L275-L1452" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Cache</span>(</span>
@@ -877,82 +877,86 @@ Another process held the database locked, or a fork stayed pending, for longer t
 <td>Remove <code>key</code>.</td>
 </tr>
 <tr class="odd">
+<td><a href="../reference/diskcache_oxide.Cache.durable_stats.html" class="doc-function doc-label doc-label-method">durable_stats()</a></td>
+<td>Every failure <code>durable=True</code> has answered as a miss or False on this handle.</td>
+</tr>
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.evict.html" class="doc-function doc-label doc-label-method">evict()</a></td>
 <td>Remove every entry tagged <code>tag</code> that existed when the call started.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.expire.html" class="doc-function doc-label doc-label-method">expire()</a></td>
 <td>Remove every expired entry, and its value file.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.get.html" class="doc-function doc-label doc-label-method">get()</a></td>
 <td>Return the value stored for <code>key</code>, or <code>default</code> if it’s missing or expired.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.incr.html" class="doc-function doc-label doc-label-method">incr()</a></td>
 <td>Add <code>delta</code> to the number stored under <code>key</code>, atomically, and return the result.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.iterkeys.html" class="doc-function doc-label doc-label-method">iterkeys()</a></td>
 <td>Iterate over keys in sorted order, optionally only those starting with <code>prefix</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.maintenance_stats.html" class="doc-function doc-label doc-label-method">maintenance_stats()</a></td>
 <td>How background maintenance has gone on this cache in this process (see <code>maintenance_interval</code>): its interval in seconds (0 when off here, or closed), the turns that ran, the entries they removed, failures, and the last failure’s message. A failure is also logged once per streak, as a WARNING on the <code>diskcache_oxide</code> logger, by the next single-key call on the cache (<code>get</code>, <code>set</code>, <code>incr</code> and the like); a cache nobody calls shows it here only. A thread that couldn’t be started counts as failures too. On a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a>, every shard’s counts summed, the largest interval, and the last error of the first shard, in shard order, that has one.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.memoize.html" class="doc-function doc-label doc-label-method">memoize()</a></td>
 <td>Return a decorator that caches the function’s results in this cache, as diskcache’s <code>memoize</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.peek.html" class="doc-function doc-label doc-label-method">peek()</a></td>
 <td>The item at <code>side</code> of a queue, without removing it, as diskcache’s <code>peek</code>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.peekitem.html" class="doc-function doc-label doc-label-method">peekitem()</a></td>
 <td>The newest entry (or with <code>last=False</code>, the oldest) of any key, without removing it, as diskcache’s <code>peekitem</code>. Writes only what <code>get</code> would; expired entries are passed over.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.pop.html" class="doc-function doc-label doc-label-method">pop()</a></td>
 <td>Remove <code>key</code> and return its value, delivering it to exactly one caller.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.pull.html" class="doc-function doc-label doc-label-method">pull()</a></td>
 <td>Remove and return the item at <code>side</code> of a queue, as diskcache’s <code>pull</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.push.html" class="doc-function doc-label doc-label-method">push()</a></td>
 <td>Push <code>value</code> onto a queue and return its key, as diskcache’s <code>push</code>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.read.html" class="doc-function doc-label doc-label-method">read()</a></td>
 <td>Open the <code>bytes</code> value stored for <code>key</code> as a binary stream.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.remove_old_formats.html" class="doc-function doc-label doc-label-method">remove_old_formats()</a></td>
 <td>Remove the caches an older diskcache-oxide format left in this cache’s directory: the directory’s own cache, when it’s in an older format than this release’s, and any <code>diskcache-oxide-format-M</code> subdirectory holding one. Returns the database files, manifests and directories removed (value files inside a removed value folder aren’t listed one by one); <code>[]</code> when there’s nothing old.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.reset.html" class="doc-function doc-label doc-label-method">reset()</a></td>
 <td>Read <code>size_limit</code>, <code>cull_limit</code>, <code>eviction_policy</code>, <code>compress</code> or <code>compress_all</code> as stored now, or persist a new value and return it.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.set.html" class="doc-function doc-label doc-label-method">set()</a></td>
 <td>Store <code>value</code> under <code>key</code>, replacing any existing value.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.stats.html" class="doc-function doc-label doc-label-method">stats()</a></td>
 <td><code>(hits, misses)</code> of <code>get</code> and <code>cache[key]</code> in this process, as diskcache’s <code>stats()</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.touch.html" class="doc-function doc-label doc-label-method">touch()</a></td>
 <td>Change the expiry of an existing entry without rewriting its value.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.Cache.transact.html" class="doc-function doc-label doc-label-method">transact()</a></td>
 <td>A write transaction, for <code>with cache.transact() as tx:</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.Cache.volume.html" class="doc-function doc-label doc-label-method">volume()</a></td>
 <td>The cache’s size on disk in bytes: the database plus value files.</td>
 </tr>

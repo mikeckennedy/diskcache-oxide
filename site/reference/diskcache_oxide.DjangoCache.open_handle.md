@@ -4,7 +4,7 @@ Open this directory's handle and share it (or a durable alias's NullCache).
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L570-L603)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L574-L607)
 
 ``` python
 DjangoCache.open_handle()

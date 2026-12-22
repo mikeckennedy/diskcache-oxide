@@ -4,7 +4,7 @@ Remove expired entries, then evict the least recently stored until under `size_l
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1151-L1163)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1163-L1175)
 
 ``` python
 Cache.cull(

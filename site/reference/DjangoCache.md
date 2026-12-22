@@ -4,7 +4,7 @@ A Django cache backend on a diskcache-oxide [Cache](../reference/Cache.md#diskca
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L247-L621)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/djangocache.py#L247-L625)
 
 ``` python
 DjangoCache(
@@ -59,6 +59,7 @@ No `LOCATION`, an unknown or refused option, another alias on the same directory
 | [decr()](diskcache_oxide.DjangoCache.decr.md) | Subtract `delta` atomically, as `incr` adds it. |
 | [delete()](diskcache_oxide.DjangoCache.delete.md) | Delete the key. Returns whether it was there. |
 | [delete_many()](diskcache_oxide.DjangoCache.delete_many.md) | Delete the keys, up to `DELETE_CHUNK` at a time in one transaction (one per shard on a [FanoutCache](../reference/FanoutCache.md#diskcache_oxide.FanoutCache); a one-key chunk is a plain delete). Every key is made and validated first, so a `CacheKeyWarning` raised as an error deletes nothing. A [Timeout](../reference/Timeout.md#diskcache_oxide.Timeout) part-way leaves the chunks before it deleted, as a loop of deletes would. Inside the caller's own transaction on one shard of a [FanoutCache](../reference/FanoutCache.md#diskcache_oxide.FanoutCache), keys on another shard raise the engine's `ValueError`. |
+| [durable_stats()](diskcache_oxide.DjangoCache.durable_stats.md) | What `OPTIONS['durable']` has answered as a miss or False; see [Cache.durable_stats](../reference/diskcache_oxide.Cache.durable_stats.md). |
 | [evict()](diskcache_oxide.DjangoCache.evict.md) | Remove every entry tagged `tag` (with `set(..., tag=)` or `add(..., tag=)`). Returns how many. |
 | [expire()](diskcache_oxide.DjangoCache.expire.md) | Remove expired entries now, rather than waiting for background maintenance. Returns how many. |
 | [get()](diskcache_oxide.DjangoCache.get.md) | The value, or `default` on a miss (a stored None is returned as None). |

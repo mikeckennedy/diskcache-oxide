@@ -274,14 +274,10 @@ impl Cache {
         Ok(d)
     }
 
-    /// Test hook: every failure `durable=True` has swallowed on this handle, by bucket (`busy`,
-    /// `broken`, `lost_deletes`) and then by operation. Empty on a handle that isn't durable.
-    #[pyo3(name = "_durable_stats")]
+    /// Every failure `durable=True` has swallowed on this handle: `busy` and `broken` by operation,
+    /// and `lost_deletes`, the failed deletes in all. All zero on a handle that isn't durable.
     fn durable_stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
-        match &self.config.failures {
-            Some(failures) => failures.stats(py),
-            None => Ok(pyo3::types::PyDict::new(py)),
-        }
+        crate::durable::durable_stats(self.config.failures.as_deref(), py)
     }
 
     /// Test hook: how many open handles this cache's store counts, deferred releases included.
@@ -2214,6 +2210,16 @@ pub(crate) fn findings_to_warnings(
             Finding::BadFilename { name, .. } => (format!("damaged file name in a row: {name:?}"), &user),
             Finding::BadColumn { id, column, found, .. } => {
                 (format!("damaged row {id}: its {column} is stored as {found}"), &user)
+            }
+            Finding::BadKey { id, column, reason, .. } => {
+                (format!("damaged row {id}: its {column} can't be read ({reason})"), &user)
+            }
+            Finding::WrongShard { id, .. } => {
+                (format!("misplaced row {id}: its key belongs to another shard, so no lookup finds it"), &user)
+            }
+            Finding::Reindex { error: None } => ("indexes rebuilt from the table".to_owned(), &user),
+            Finding::Reindex { error: Some(error) } => {
+                (format!("the indexes couldn't be rebuilt, so nothing was repaired: {error}"), &user)
             }
             Finding::UnknownFile { path, .. } => (format!("unknown file: {}", path.display()), &unknown),
             Finding::Count { stored, actual, .. } => {

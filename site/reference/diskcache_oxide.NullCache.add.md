@@ -4,7 +4,7 @@ Return True without storing anything: the key is always absent, so the add succe
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L549-L572)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L565-L588)
 
 ``` python
 NullCache.add(

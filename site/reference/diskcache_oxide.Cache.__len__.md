@@ -4,7 +4,7 @@ The number of live entries. An entry stops counting the moment it expires, wheth
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1400-L1402)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1430-L1432)
 
 ``` python
 Cache.__len__()

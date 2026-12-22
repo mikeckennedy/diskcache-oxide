@@ -1,8 +1,36 @@
 # Changelog
 
-All notable changes to diskcache-oxide are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are MAJOR.MINOR.BUILD, which isn't semantic versioning: MINOR goes up for new features and behavior changes, MAJOR for breaking ones, and BUILD counts releases and never resets. During 0.x, a release that changes the on-disk format bumps the minor version and says so first in its entry. Since 0.3.5, a cache in another format opens a new cache in a versioned subdirectory instead of failing, and `remove_old_formats()` cleans up the old one (see [Upgrading across a format change](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html)). The last number goes up with every release, a minor bump included, so 0.1.2 is followed by 0.2.3.
+All notable changes to diskcache-oxide are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are MAJOR.MINOR.BUILD, which isn't semantic versioning: MINOR goes up for new features and behavior changes, MAJOR for breaking ones, and BUILD counts releases and never resets. From 1.0, a release that changes the on-disk format is a new major version and says so first in its entry; before 1.0 it bumped the minor version. Since 0.3.5, a cache in another format opens a new cache in a versioned subdirectory instead of failing, and `remove_old_formats()` cleans up the old one (see [Upgrading across a format change](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html)). The last number goes up with every release, a minor bump included, so 0.1.2 is followed by 0.2.3.
 
 ## [Unreleased]
+
+## [1.0.12] - 2026-12-21
+
+No format change: caches made by 0.2.3 and later open as they are, warm, and workers on 0.6.11 and on this release share one cache through a rolling deploy. **Two changes can break working code:** `FanoutCache(path, 4)` now raises `TypeError`, and a hand-written cache typed or checked as `CacheLike` needs a `durable_stats()` method. Both are under Changed.
+
+### Added
+
+- `durable_stats()` on `Cache`, `FanoutCache`, `NullCache` and `DjangoCache`, returning a `DurableStats` dict: the failures `durable=True` has answered as a miss or False on that handle. `'busy'` and `'broken'` count by operation, and `'lost_deletes'` is how many `delete` calls failed in all, so `cache.durable_stats()['lost_deletes']` is how many invalidations were lost. The counts only go up. Without `durable=True` they're all zero, and a `NullCache` gives the counts of its `invalidate=` cache.
+
+### Fixed
+
+- `check()` said nothing about an entry whose key or tag can't be read. A key whose bytes don't parse makes iteration raise `CorruptKeyError`, and the errors page sent you to a check that came back clean. It now reports the entry (`damaged row N: its key can't be read (WHY)`, or `its tag`), and `check(fix=True)` removes it with its value file, after which iteration works again. On a `FanoutCache` it also reports and removes an entry in a shard its key doesn't hash to, which iteration lists and no lookup finds.
+- `check(fix=True)` could fail on a database with one damaged page, where the table and an index disagree and SQLite refuses the delete. It now rebuilds the indexes from the table first when SQLite's integrity check finds anything, under the write lock, and reports it (`indexes rebuilt from the table`). If they can't be rebuilt, because damage left two entries with one key, it says so and repairs nothing.
+
+### Changed
+
+- **Breaking:** `FanoutCache` takes only its directory by position. `FanoutCache(path, 4)` now raises `TypeError`; in diskcache it means 4 shards, and here it used to open 8 shards with a 4-second timeout. Write `shards=4` or `timeout=4`.
+- **Breaking for a hand-written cache:** the `CacheLike` protocol has `durable_stats()`, so a fake typed or checked as `CacheLike` needs it too. `NullCache` has it.
+
+### Build
+
+- The wheels and the source distribution are built and published by GitHub Actions, from a `release` branch and a `v*` tag, with PyPI's trusted publishing: no upload token, and each file carries a PyPI attestation naming this repository and its workflow.
+
+### Documentation
+
+- The docs said `FanoutCache` has no `reversed()` and no `read()`. It has both.
+- [What 1.x promises](https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html#what-1x-promises) is new on the upgrading page: which caches every 1.x release opens, what old and new workers sharing one can expect, what counts as the public API, and what isn't promised.
+- The roadmap no longer lists `AsyncCache` as next. It was left out, and the page says why; the cache server is described as a separate product, if it happens.
 
 ## [0.6.11] - 2026-12-18
 
@@ -211,7 +239,8 @@ The first release: diskcache's `Cache` API on a Rust engine and SQLite storage, 
 
 Development before this release, including the `0.1.0.dev` builds (`0.1.0.dev1` was yanked from PyPI), is in the git history. A `0.1.0` and a `0.1.1` were built and verified but never published: new tests found two bugs just before the first upload and a third (a size-limited cache evicting entries it had room for) just before the second, each fixed first, so `0.1.2` is the first release on PyPI. `0.1.1` ran in production at Talk Python in the meantime. The `0.0.1` on PyPI is a name placeholder with no code.
 
-[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.11...HEAD
+[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v1.0.12...HEAD
+[1.0.12]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.11...v1.0.12
 [0.6.11]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.10...v0.6.11
 [0.6.10]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.5.8...v0.6.10
 [0.5.8]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.7...v0.5.8

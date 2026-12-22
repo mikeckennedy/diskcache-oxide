@@ -114,7 +114,8 @@ pub(crate) struct Failures {
     busy: Bucket,
     /// Everything else: a full disk, an I/O error, a damaged database. Logged as an error.
     broken: Bucket,
-    /// Any failed `delete`, whose entry stays and can be served stale. Logged as an error.
+    /// Any failed `delete`, whose entry stays and can be served stale. Logged as an error. The
+    /// stats count it under `busy` or `broken` too, by its cause (`deletes_by_cause`).
     lost_deletes: Bucket,
     /// The handle's `timeout` in seconds: how old a failing call's clock reading can be.
     timeout: f64,
@@ -136,14 +137,18 @@ impl Failures {
     /// unraisable, as for a decode report, except what the caller must always see: `MemoryError` and
     /// anything that isn't an `Exception`.
     pub(crate) fn record(&self, py: Python<'_>, op: Op, now: f64, error: &Error, directory: &str) -> PyResult<()> {
+        let busy = matches!(error, Error::Timeout { .. });
         let (bucket, level, message) = if matches!(op, Op::Delete) {
+            // For the stats only: its line is the lost invalidation's, so the cause's bucket logs
+            // nothing for it and its `since` is left alone.
+            if busy { &self.busy } else { &self.broken }.total[op as usize].fetch_add(1, Ordering::Relaxed);
             (
                 &self.lost_deletes,
                 "error",
                 "cache at %s lost invalidations (%s): each entry stays and can be served stale until it expires, \
                  or forever if it has no expiry: %s. More may follow, counted once a minute",
             )
-        } else if matches!(error, Error::Timeout { .. }) {
+        } else if busy {
             (
                 &self.busy,
                 "warning",
@@ -197,13 +202,18 @@ impl Failures {
             }
         }
     }
+}
 
-    /// Every failure swallowed so far, by bucket and then by operation.
-    pub(crate) fn stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        let stats = PyDict::new(py);
-        stats.set_item("busy", self.busy.totals(py)?)?;
-        stats.set_item("broken", self.broken.totals(py)?)?;
-        stats.set_item("lost_deletes", self.lost_deletes.totals(py)?)?;
-        Ok(stats)
-    }
+/// `durable_stats()`: every failure swallowed so far, as `busy` and `broken` by operation (a failed
+/// `delete` under its cause, like any other), and `lost_deletes`, how many deletes failed in all. A
+/// handle that isn't durable (`None`) swallows nothing, and answers the same keys, all zero.
+pub(crate) fn durable_stats<'py>(failures: Option<&Failures>, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    let none = Bucket::new();
+    let [busy, broken, lost_deletes] = failures.map_or([&none; 3], |f| [&f.busy, &f.broken, &f.lost_deletes]);
+    let lost: u64 = lost_deletes.total.iter().map(|n| n.load(Ordering::Relaxed)).sum();
+    let stats = PyDict::new(py);
+    stats.set_item("busy", busy.totals(py)?)?;
+    stats.set_item("broken", broken.totals(py)?)?;
+    stats.set_item("lost_deletes", lost)?;
+    Ok(stats)
 }

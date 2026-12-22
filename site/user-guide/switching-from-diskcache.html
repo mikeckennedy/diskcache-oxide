@@ -483,7 +483,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -773,7 +773,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </section>
 <section id="upgrading-diskcache-oxide" class="level2">
 <h2 class="anchored" data-anchor-id="upgrading-diskcache-oxide">Upgrading diskcache-oxide</h2>
-<p>During 0.x, a release that changes the on-disk format bumps the minor version and says so first in its changelog entry. 0.2.3 was one: it added tags and the eviction policy, as format 3. Since 0.3.5, a release that meets a cache in another format doesn’t fail: it opens a new, empty cache in the subdirectory <code>diskcache-oxide-format-N</code> and logs a warning, so old and new workers each keep a working cache during a rolling deploy. Once the old workers are gone, <code>remove_old_formats()</code> removes the old cache. A release that keeps the format keeps your caches warm. The details, including what to do about queues and sessions first, are in <a href="../recipes/upgrading.html">Upgrading across a format change</a>.</p>
+<p>Every 1.x release opens the caches 1.0 and later made, as they are, and runs code written for 1.0 (<a href="../recipes/upgrading.html#what-1x-promises">What 1.x promises</a>). A new on-disk format means a new major version. Before 1.0 it meant a minor one, and 0.2.3 was the last: it added tags and the eviction policy, as format 3. Since 0.3.5, a release that meets a cache in another format doesn’t fail: it opens a new, empty cache in the subdirectory <code>diskcache-oxide-format-N</code> and logs a warning, so old and new workers each keep a working cache during a rolling deploy. Once the old workers are gone, <code>remove_old_formats()</code> removes the old cache. A release that keeps the format keeps your caches warm. The details, including what to do about queues and sessions first, are in <a href="../recipes/upgrading.html">Upgrading across a format change</a>.</p>
 </section>
 </section>
 <section id="what-you-might-notice" class="level1">
@@ -963,7 +963,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1><code>FanoutCache</code></h1>
 <p><a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> is covered in full in <a href="../user-guide/fanoutcache.html">FanoutCache: sharded caches</a>. The differences from diskcache’s, each with an entry in <a href="../user-guide/divergences.html">Divergences</a>:</p>
 <ul>
-<li><strong><a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a> is keyword-only</strong> (<code>FanoutCache(path, shards=4)</code>). <code>FanoutCache(path, 4)</code> is a four-second <code>timeout</code> here. The constructor is <code>FanoutCache(directory, timeout=None, *, shards=None, ...)</code>, and <code>directory</code> is required (D-039).</li>
+<li><strong><a href="../reference/diskcache_oxide.FanoutCache.shards.html" class="gdls-link gdls-code">shards</a> and <code>timeout</code> are keyword-only</strong> (<code>FanoutCache(path, shards=4)</code>). <code>FanoutCache(path, 4)</code> raises <code>TypeError</code>. The constructor is <code>FanoutCache(directory, *, timeout=None, shards=None, ...)</code>, and <code>directory</code> is required (D-039).</li>
 <li><strong>The shard count is recorded</strong>, and a different <code>shards=</code> never silently sends keys to other shards: the cache opens with the stored count and logs a warning, or raises <a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="gdls-link gdls-code">LayoutMismatchError</a> if you pass <code>raise_on_mismatch=True</code>. <code>shards=None</code> uses the stored count, or creates 8 (D-032).</li>
 <li><strong>A plain <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> and a <a href="../reference/FanoutCache.html#diskcache_oxide.FanoutCache" class="gdls-link gdls-code">FanoutCache</a> refuse each other’s directories</strong> with <a href="../reference/LayoutMismatchError.html#diskcache_oxide.LayoutMismatchError" class="gdls-link gdls-code">LayoutMismatchError</a>, and nothing is created by the refused open (D-038).</li>
 <li><strong>Shards are chosen by XXH3, not adler32</strong>, so which shard a key lands in differs from diskcache’s, and <code>shard_of(key)</code> tells you. Iteration goes shard by shard, and <code>iterkeys(prefix=, reverse=)</code> gives the merged sorted order (D-033).</li>

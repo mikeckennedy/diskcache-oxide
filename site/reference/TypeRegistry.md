@@ -4,7 +4,7 @@ Types the codecs can store without pickle: per-type `encode` and `decode` functi
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2122-L2185)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2185-L2248)
 
 ``` python
 TypeRegistry()
@@ -41,7 +41,7 @@ Register `cls` under `name`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2148-L2179)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2211-L2242)
 
 ``` python
 register(
@@ -85,7 +85,7 @@ The registrations, as `{name: cls}`.
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2183-L2184)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2246-L2247)
 
 ``` python
 registered()
@@ -97,7 +97,7 @@ Remove `cls`'s registration. Returns whether there was one. Rows already written
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2180-L2182)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L2243-L2245)
 
 ``` python
 unregister(cls)

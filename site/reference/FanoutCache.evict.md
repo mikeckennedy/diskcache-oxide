@@ -4,7 +4,7 @@ Remove every entry tagged `tag` that existed when the call started, from every s
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1820-L1836)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/_core.pyi#L1851-L1867)
 
 ``` python
 FanoutCache.evict(

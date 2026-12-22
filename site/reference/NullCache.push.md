@@ -4,7 +4,7 @@ Store nothing and return the key an empty queue's first item gets: the item expi
 
 Usage
 
-[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L693-L710)
+[Source](https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L709-L726)
 
 ``` python
 NullCache.push(

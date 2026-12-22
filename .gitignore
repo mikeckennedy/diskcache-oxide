@@ -251,6 +251,8 @@ __marimo__/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+# The saved caches the tests open (tests/unit/test_saved_caches.py) are databases, and they are committed.
+!tests/fixtures/**/*.sqlite
 bench/results/*.tmp
 
 # Soak runs (soak/)

@@ -482,7 +482,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="../diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -594,7 +594,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L202-L855" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/python/diskcache_oxide/null.py#L207-L871" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">NullCache</span>(</span>
@@ -787,82 +787,86 @@ A real cache to forward removals to (<code>delete</code>, <code>pop</code>, <cod
 <td>False, or with <code>invalidate=</code>, delete the key from that cache and return its result.</td>
 </tr>
 <tr class="even">
+<td><a href="../reference/diskcache_oxide.NullCache.durable_stats.html" class="doc-function doc-label doc-label-method">durable_stats()</a></td>
+<td>The <code>invalidate=</code> cache’s counts, since removals are forwarded to it and can be lost there; all zero without one: a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> has no outages of its own to answer.</td>
+</tr>
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.evict.html" class="doc-function doc-label doc-label-method">evict()</a></td>
 <td>0, or with <code>invalidate=</code>, evict <code>tag</code> from that cache (passing <code>timeout</code> on) and return its count.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.expire.html" class="doc-function doc-label doc-label-method">expire()</a></td>
 <td>Always 0.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.get.html" class="doc-function doc-label doc-label-method">get()</a></td>
 <td>Return <code>default</code>, as every entry has already expired. With <code>expire_time=True</code> or <code>tag=True</code>, <code>(default, None)</code>; with both, <code>(default, None, None)</code>. <code>read=True</code> changes nothing: there is never a value to open a reader on.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.incr.html" class="doc-function doc-label doc-label-method">incr()</a></td>
 <td>Return <code>default + delta</code>, since every count starts again from <code>default</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.iterkeys.html" class="doc-function doc-label doc-label-method">iterkeys()</a></td>
 <td>Yield nothing, or with <code>invalidate=</code>, that cache’s keys, so list-then-delete still works.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.maintenance_stats.html" class="doc-function doc-label doc-label-method">maintenance_stats()</a></td>
 <td>All zero: a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> has nothing to maintain.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.memoize.html" class="doc-function doc-label doc-label-method">memoize()</a></td>
 <td>As <a href="../reference/diskcache_oxide.Cache.memoize.html" class="gdls-link gdls-code">Cache.memoize</a>, but every call runs the function, as every entry has already expired. The arguments are still checked as keys, so a call that would fail on a real cache fails here.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.peek.html" class="doc-function doc-label doc-label-method">peek()</a></td>
 <td>Return <code>default</code>, as <code>pull</code> does.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.peekitem.html" class="doc-function doc-label doc-label-method">peekitem()</a></td>
 <td>Raise <code>KeyError</code>: the cache is always empty.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.pop.html" class="doc-function doc-label doc-label-method">pop()</a></td>
 <td>Return <code>default</code>, shaped as <code>get()</code> returns it. With <code>invalidate=</code>, also delete the key from that cache.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.pull.html" class="doc-function doc-label doc-label-method">pull()</a></td>
 <td>Return <code>default</code> (widened as <a href="../reference/diskcache_oxide.Cache.pull.html" class="gdls-link gdls-code">Cache.pull</a> widens it): the queue is always empty. Never forwarded to <code>invalidate=</code>, which a switched-off cache must not consume.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.push.html" class="doc-function doc-label doc-label-method">push()</a></td>
 <td>Store nothing and return the key an empty queue’s first item gets: the item expires the instant it’s written. Never forwarded to <code>invalidate=</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.read.html" class="doc-function doc-label doc-label-method">read()</a></td>
 <td>Always raises <code>KeyError</code>, as every entry has already expired.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.remove_old_formats.html" class="doc-function doc-label doc-label-method">remove_old_formats()</a></td>
 <td>Always <code>[]</code>: a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> has no directory to clean up.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.reset.html" class="doc-function doc-label doc-label-method">reset()</a></td>
 <td>Read <code>size_limit</code>, <code>cull_limit</code>, <code>eviction_policy</code>, <code>compress</code> or <code>compress_all</code>, or set it (checked as <a href="../reference/Cache.html#diskcache_oxide.Cache" class="gdls-link gdls-code">Cache</a> checks it) and return it.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.set.html" class="doc-function doc-label doc-label-method">set()</a></td>
 <td>Return True without storing anything: the write succeeds, then expires instantly.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.stats.html" class="doc-function doc-label doc-label-method">stats()</a></td>
 <td>Always <code>(0, 0)</code>: nothing is looked up.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.touch.html" class="doc-function doc-label doc-label-method">touch()</a></td>
 <td>Always False: the key never exists.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../reference/diskcache_oxide.NullCache.transact.html" class="doc-function doc-label doc-label-method">transact()</a></td>
 <td>A no-op context manager that yields this <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../reference/diskcache_oxide.NullCache.volume.html" class="doc-function doc-label doc-label-method">volume()</a></td>
 <td>Always 0: a <a href="../reference/NullCache.html#diskcache_oxide.NullCache" class="gdls-link gdls-code">NullCache</a> uses no disk.</td>
 </tr>

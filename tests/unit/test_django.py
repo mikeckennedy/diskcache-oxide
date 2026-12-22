@@ -1105,6 +1105,7 @@ def test_each_extra_calls_its_cache_method(tmp_path: Path, monkeypatch: pytest.M
     assert backend.cull() == 'cull'
     assert backend.stats(False, True) == 'stats'
     assert backend.maintenance_stats() == 'maintenance_stats'
+    assert backend.durable_stats() == 'durable_stats'
     assert backend.check(True) == 'check'
     assert recorder.calls == [
         ('pop', (':3:k', 'dflt')),
@@ -1113,6 +1114,7 @@ def test_each_extra_calls_its_cache_method(tmp_path: Path, monkeypatch: pytest.M
         ('cull', ()),
         ('stats', (False, True)),
         ('maintenance_stats', ()),
+        ('durable_stats', ()),
         ('check', (True,)),
     ]
 
