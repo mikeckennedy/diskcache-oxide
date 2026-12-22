@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Linux PGO release wheels into dist/, from a Mac. Usage: scripts/build_linux.sh [--arch aarch64,x86_64] [python ...]
+# Linux PGO release wheels into dist/, from a Mac or a Linux host (the release-build workflow runs it on GitHub's
+# x86_64 and arm64 runners, one --arch each). Usage: scripts/build_linux.sh [--arch aarch64,x86_64] [python ...]
 #
 # Runs scripts/build_pgo.sh unchanged inside the manylinux_2_28 image for each architecture (default:
 # both), so the wheels get the manylinux_2_28 tag and link against glibc 2.28. aarch64 runs natively;
@@ -31,7 +32,8 @@ for arch in "${arches[@]}"; do
             export PATH="/root/.cargo/bin:$(printf "%s:" /opt/python/*/bin)$PATH"
             command -v rustup >/dev/null ||
                 curl -sSf https://sh.rustup.rs | sh -s -- -y --quiet --profile minimal --default-toolchain none --no-modify-path
-            rustup toolchain install >/dev/null   # the channel in rust-toolchain.toml
+            # The channel in rust-toolchain.toml; its output only when it fails.
+            rustup toolchain install >/tmp/rustup.log 2>&1 || { cat /tmp/rustup.log >&2; exit 1; }
             nice -n 20 scripts/build_pgo.sh "$@"
         ' -- "$@"
 done
