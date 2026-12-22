@@ -50,6 +50,7 @@ def test_the_saved_caches_are_in_the_checkout() -> None:
     # `.gitignore` has `*.sqlite`, with an exception for these. Without it a clone has the value files and no
     # databases, and opening would quietly make empty ones.
     assert '0.6.11' in RELEASES, RELEASES
+    assert '1.0.12' in RELEASES, '1.x promises to open the caches 1.0 made: this one must stay'
     for release in RELEASES:
         for database in WROTE.databases(SAVED / release):
             assert database.is_file() and database.stat().st_size > 0, database
