@@ -72,7 +72,12 @@ venv/bin/python -m bench.gate            # latency and throughput gate vs diskca
 make docs
 make docs-serve
 
-# Release artifacts and gates
+# Releases: GitHub Actions builds and publishes (plan 39). A push to `release` builds, a `v*` tag publishes; Michael asks for both
+git push origin <full sha>:release              # release-build.yml builds the 17 files; the commit must already be on origin/main
+git tag -a vX.Y.Z <sha> && git push origin vX.Y.Z   # release-publish.yml sends that build to PyPI; <sha> is the tip of `release`. Push the tag by name, never --tags
+gh run download <publish run> -n publish-files  # the files PyPI got, for the GitHub release (gh release create vX.Y.Z <files>, notes from the changelog)
+
+# Local release builds: test wheels, and the fallback if GitHub can't build
 scripts/build_pgo.sh [3.14 3.14t 3.15 3.15t]   # PGO wheels into dist/
 scripts/build_linux.sh [--arch aarch64,x86_64] [python ...]   # the same in manylinux_2_28 Docker (x86_64 via Rosetta)
 make wheels                                     # the sdist, then all four Pythons: macOS arm64, then Linux aarch64 and x86_64
@@ -104,10 +109,10 @@ Every heavy job on the Mac runs under `nice -n 20` so the machine stays usable, 
 
 - Each phase or spike gets its own plan in `plans/` before work starts. The `the-rust-architect` agent (in `.claude/agents/`) reviews every plan and every finished phase; fold its feedback in. Work in small steps, one at a time, and interview Michael when a decision is genuinely his.
 - A step is done when `cargo clippy`/`cargo test` pass and the suite is green on both 3.14 (`venv/`) and 3.14t (`.venv-ft/`), against oxide. `scripts/check.sh` before a phase ends.
-- Commit and push to `main` at the end of each phase (standing approval). Mid-phase commits, other branches, force-pushes, filing upstream issues and publishing to PyPI need Michael to ask. Commit messages are one descriptive paragraph on a single line saying what changed and why (see `git log`); no `Co-Authored-By` lines.
+- Commit and push to `main` at the end of each phase (standing approval). Mid-phase commits, other branches, force-pushes, filing upstream issues, pushes to `release`, `v*` tags, GitHub releases and publishing to PyPI need Michael to ask. Commit messages are one descriptive paragraph on a single line saying what changed and why (see `git log`); no `Co-Authored-By` lines.
 - Record user-visible changes in `CHANGELOG.md` under Unreleased. The version lives in `Cargo.toml` (`workspace.package.version`); `pyproject.toml` reads it dynamically.
 - Update the dependencies and the toolchain by [the process in plan 38](plans/38-dependency-updates.md#the-process-this-leaves-behind). If the next release needs the full gate anyway (`scripts/release_tier.sh`), do it on that release's branch once the feature work is done and before the gate starts, so one gate and one 24-hour soak cover both. Otherwise do it on its own branch right after a release. Never add a bump once the gate has started.
-- Release: pick the gate from the tiers below, then PGO wheels (`make wheels`) and PyPI. PyPI already holds a `0.0.1` placeholder and a yanked `0.1.0.dev1`; those filenames can never be reused.
+- Release: pick the gate from the tiers below. Once it passes on a commit that is on `main`, push that commit to `release`, and GitHub Actions builds the sdist and the 16 PGO wheels (macOS arm64, Linux aarch64 and x86_64, Windows amd64). Tagging the same commit `vX.Y.Z` publishes those exact files to PyPI with trusted publishing: no token, and each file attested to this repository's workflow. The tag is the moment of release. Then make the GitHub release by hand from the publish run's `publish-files`. The steps, and what to do when one fails, are in [plan 39](plans/39-release-builds-on-github.md#a-release-once-this-is-done). `make wheels` and `build_pgo.ps1` stay, for test wheels and as the fallback if GitHub is down, with `uv publish` and a PyPI token made for that release and revoked after. PyPI already holds a `0.0.1` placeholder and a yanked `0.1.0.dev1`; those filenames can never be reused.
 
 ### Release tiers
 
