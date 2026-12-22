@@ -1,0 +1,4 @@
+diskcache-oxide fanout
+format = 1
+shards = 2
+hash = xxh3-64 seed=0 range=mulhi
