@@ -446,7 +446,7 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <img src="./diskcache-oxide-logo.png" alt="diskcache-oxide" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-18">v0.6.11</span></span>
+    <span class="navbar-title">diskcache-oxide <span class="version-badge" title="Released 2026-12-21">v1.0.12</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -497,7 +497,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
     <h2 id="toc-title">Releases</h2>
    
   <ul>
-  <li><a href="#v0.6.11" id="toc-v0.6.11" class="nav-link active" data-scroll-target="#v0.6.11">v0.6.11</a></li>
+  <li><a href="#v1.0.12" id="toc-v1.0.12" class="nav-link active" data-scroll-target="#v1.0.12">v1.0.12</a></li>
+  <li><a href="#v0.6.11" id="toc-v0.6.11" class="nav-link" data-scroll-target="#v0.6.11">v0.6.11</a></li>
   <li><a href="#v0.6.10" id="toc-v0.6.10" class="nav-link" data-scroll-target="#v0.6.10">v0.6.10</a></li>
   <li><a href="#v0.5.8" id="toc-v0.5.8" class="nav-link" data-scroll-target="#v0.5.8">v0.5.8</a></li>
   <li><a href="#v0.4.7" id="toc-v0.4.7" class="nav-link" data-scroll-target="#v0.4.7">v0.4.7</a></li>
@@ -531,25 +532,58 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 
 
 <p>This changelog is the repository's <a href="https://github.com/mikeckennedy/diskcache-oxide/blob/main/CHANGELOG.md">CHANGELOG.md</a>, rendered at build time.</p>
-<section id="v0.6.11" class="level1 changelog-version">
-<h1 class="changelog-version">v0.6.11</h1>
-<p><em>2026-12-18</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.11">GitHub</a></p>
-<p>No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.</p>
-<section id="changed" class="level3">
-<h3 class="anchored" data-anchor-id="changed">Changed</h3>
+<section id="v1.0.12" class="level1 changelog-version">
+<h1 class="changelog-version">v1.0.12</h1>
+<p><em>2026-12-21</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v1.0.12">GitHub</a></p>
+<p>No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.11 and on this release share one cache through a rolling deploy. <strong>Two changes can break working code:</strong> <code>FanoutCache(path, 4)</code> now raises <code>TypeError</code>, and a hand-written cache typed or checked as <code>CacheLike</code> needs a <code>durable_stats()</code> method. Both are under Changed.</p>
+<section id="added" class="level3">
+<h3 class="anchored" data-anchor-id="added">Added</h3>
 <ul>
-<li>The bundled SQLite is 3.55.0 (from 3.54.1), through <code>rusqlite</code> 0.44.0. The write-ahead log’s format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.</li>
-<li>Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with <code>getrandom</code> at 0.4.4 and <code>base64</code> at 0.23.1; nothing they write to a cache changed.</li>
+<li><code>durable_stats()</code> on <code>Cache</code>, <code>FanoutCache</code>, <code>NullCache</code> and <code>DjangoCache</code>, returning a <code>DurableStats</code> dict: the failures <code>durable=True</code> has answered as a miss or False on that handle. <code>'busy'</code> and <code>'broken'</code> count by operation, and <code>'lost_deletes'</code> is how many <code>delete</code> calls failed in all, so <code>cache.durable_stats()['lost_deletes']</code> is how many invalidations were lost. The counts only go up. Without <code>durable=True</code> they’re all zero, and a <code>NullCache</code> gives the counts of its <code>invalidate=</code> cache.</li>
 </ul>
 </section>
 <section id="fixed" class="level3">
 <h3 class="anchored" data-anchor-id="fixed">Fixed</h3>
 <ul>
-<li>On Windows, <code>check()</code> and <code>check(fix=True)</code> no longer fail with <code>PermissionError</code> (“Access is denied”) when a large value is deleted or overwritten at the moment the check looks at its file. Windows can answer “denied”, not “not found”, for a file caught in the moment of its delete, and the check stopped with that error; it now sees that the entry has changed and moves on, as a <code>get</code> already did. No data was affected, and running the check again worked.</li>
+<li><code>check()</code> said nothing about an entry whose key or tag can’t be read. A key whose bytes don’t parse makes iteration raise <code>CorruptKeyError</code>, and the errors page sent you to a check that came back clean. It now reports the entry (<code>damaged row N: its key can't be read (WHY)</code>, or <code>its tag</code>), and <code>check(fix=True)</code> removes it with its value file, after which iteration works again. On a <code>FanoutCache</code> it also reports and removes an entry in a shard its key doesn’t hash to, which iteration lists and no lookup finds.</li>
+<li><code>check(fix=True)</code> could fail on a database with one damaged page, where the table and an index disagree and SQLite refuses the delete. It now rebuilds the indexes from the table first when SQLite’s integrity check finds anything, under the write lock, and reports it (<code>indexes rebuilt from the table</code>). If they can’t be rebuilt, because damage left two entries with one key, it says so and repairs nothing.</li>
+</ul>
+</section>
+<section id="changed" class="level3">
+<h3 class="anchored" data-anchor-id="changed">Changed</h3>
+<ul>
+<li><strong>Breaking:</strong> <code>FanoutCache</code> takes only its directory by position. <code>FanoutCache(path, 4)</code> now raises <code>TypeError</code>; in diskcache it means 4 shards, and here it used to open 8 shards with a 4-second timeout. Write <code>shards=4</code> or <code>timeout=4</code>.</li>
+<li><strong>Breaking for a hand-written cache:</strong> the <code>CacheLike</code> protocol has <code>durable_stats()</code>, so a fake typed or checked as <code>CacheLike</code> needs it too. <code>NullCache</code> has it.</li>
 </ul>
 </section>
 <section id="documentation" class="level3">
 <h3 class="anchored" data-anchor-id="documentation">Documentation</h3>
+<ul>
+<li>The docs said <code>FanoutCache</code> has no <code>reversed()</code> and no <code>read()</code>. It has both.</li>
+<li><a href="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html#what-1x-promises">What 1.x promises</a> is new on the upgrading page: which caches every 1.x release opens, what old and new workers sharing one can expect, what counts as the public API, and what isn’t promised.</li>
+<li>The roadmap no longer lists <code>AsyncCache</code> as next. It was left out, and the page says why; the cache server is described as a separate product, if it happens.</li>
+</ul>
+</section>
+</section>
+<section id="v0.6.11" class="level1 changelog-version">
+<h1 class="changelog-version">v0.6.11</h1>
+<p><em>2026-12-18</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.11">GitHub</a></p>
+<p>No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.10 and on this release share one cache through a rolling deploy.</p>
+<section id="changed-1" class="level3">
+<h3 class="anchored" data-anchor-id="changed-1">Changed</h3>
+<ul>
+<li>The bundled SQLite is 3.55.0 (from 3.54.1), through <code>rusqlite</code> 0.44.0. The write-ahead log’s format is the same, and 0.6.10 and this release were run against one cache at the same time, with workers killed on both sides, without losing a committed update.</li>
+<li>Built with Rust 1.100.1, which is now the minimum for building from source. Every other Rust dependency is at its newest compatible version, with <code>getrandom</code> at 0.4.4 and <code>base64</code> at 0.23.1; nothing they write to a cache changed.</li>
+</ul>
+</section>
+<section id="fixed-1" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-1">Fixed</h3>
+<ul>
+<li>On Windows, <code>check()</code> and <code>check(fix=True)</code> no longer fail with <code>PermissionError</code> (“Access is denied”) when a large value is deleted or overwritten at the moment the check looks at its file. Windows can answer “denied”, not “not found”, for a file caught in the moment of its delete, and the check stopped with that error; it now sees that the entry has changed and moves on, as a <code>get</code> already did. No data was affected, and running the check again worked.</li>
+</ul>
+</section>
+<section id="documentation-1" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-1">Documentation</h3>
 <ul>
 <li>A method’s reference page has a new address: <code>reference/Cache.get.html</code> is now <code>reference/diskcache_oxide.Cache.get.html</code>. The old addresses redirect.</li>
 <li>The roadmap lists free-threaded performance and large values as done. The README, the home page and the performance and concurrency pages no longer call free-threaded scaling the next thing to build: they say how far threads scale on Linux and on macOS, and why.</li>
@@ -560,15 +594,15 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.6.10</h1>
 <p><em>2026-12-16</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.6.10">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are, warm, and old and new workers share one cache through a rolling deploy. <strong>One thing to plan for:</strong> a worker on 0.5.8 or earlier can’t read a value this release stores compressed. It raises <code>ForeignValueError</code> for that key (a miss under <code>on_decode_error='miss'</code> or <code>durable=True</code>), leaves the entry alone, and still deletes, overwrites, expires and evicts it correctly. Nothing is compressed unless you use something new (a value stored from a file or an iterable with <code>read=True</code>, <code>compress_all=True</code>, or <code>compress=</code> on a call), so upgrade every worker first and start using those after. If new code must ship while old workers still run, have every new worker open the cache with <code>compress=False</code> and pass no <code>compress=</code> on a call until they’re gone, then open with <code>compress=3</code> again. See <a href="https://mkennedy.codes/docs/diskcache-oxide/recipes/upgrading.html">Upgrading</a>. 0.5.9 was tagged but never published to PyPI; its changes (the faster memoized call and the corrected multi-process explanation) are listed here.</p>
-<section id="added" class="level3">
-<h3 class="anchored" data-anchor-id="added">Added</h3>
+<section id="added-1" class="level3">
+<h3 class="anchored" data-anchor-id="added-1">Added</h3>
 <ul>
 <li><strong>Large values stream in and out.</strong> <code>set(key, source, read=True)</code> and <code>add(...)</code> store a value from a binary file object or an iterable of bytes chunks, in 1 MiB pieces, without holding it in memory: storing 1 GiB grows the process by about 6 MiB (on an Apple M5 Max). The source is read with no lock held, so a slow one holds up no other writer; <code>expire</code> counts from the commit; a source that fails leaves nothing behind and the old value in place. <code>read(key)</code> and <code>get(key, read=True)</code> return a <code>ValueReader</code>, a read-only stream over any <code>bytes</code> value with <code>read</code>, <code>readinto</code>, <code>seek</code>, <code>tell</code>, iteration in 1 MiB chunks and <code>len()</code>, which keeps the version it opened through an overwrite, delete or eviction and can be shared by threads. On <code>Cache</code>, <code>FanoutCache</code> and <code>NullCache</code>, with a <code>StreamingCacheLike</code> protocol beside <code>CacheLike</code>. The names are diskcache’s; the differences are D-065 to D-067. See the new <a href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/large-values.html">Large values</a> guide.</li>
 <li><strong>zstd compression for value files.</strong> A value stored from a source is compressed in its file at the cache’s <code>compress</code> level (1 to 9, default 3; 0 or <code>False</code> for none) when its first MiB shrinks by at least a fifth, and stored as it is otherwise, so already-compressed data costs nothing extra. 1 GiB of JSON lines took 220 MiB on disk and went in at about 550 MiB a second; source code shrank 19 times. <code>compress_all=True</code> also compresses every other value that goes to a file (a <code>str</code>, <code>bytes</code>, or serialized value of 64 KiB or more, from <code>set</code>, <code>add</code>, <code>push</code> or <code>memoize</code>); it’s off by default because it makes those writes slower. <code>compress=</code> on <code>set</code> and <code>add</code> decides for one call. Both settings are stored in the cache, like <code>size_limit</code>, and are constructor arguments, properties and <code>reset()</code> keys. Every read returns what was stored; a <code>ValueReader</code> over a compressed value reads forwards only (<code>seekable()</code> is False); <code>volume()</code> and <code>size_limit</code> count bytes on disk; a damaged file fails its checksum and raises <code>CorruptValueError</code> (D-068). A running process writes by the settings it read when it first opened the cache, until it restarts or calls <code>reset('compress')</code>. The files are plain zstd frames.</li>
 </ul>
 </section>
-<section id="changed-1" class="level3">
-<h3 class="anchored" data-anchor-id="changed-1">Changed</h3>
+<section id="changed-2" class="level3">
+<h3 class="anchored" data-anchor-id="changed-2">Changed</h3>
 <ul>
 <li>A slow disk no longer stops other Python threads. Every filesystem call on a value file (create, write, rename, open, stat, unlink) runs with the interpreter released, and a large <code>set</code>, <code>add</code> or <code>push</code> releases it once around the whole write. On macOS a metadata call can stall for a second or more under heavy I/O. Before, a stall like that held the interpreter, so every other thread in the process stopped with it (on 3.14t, a fork or a garbage collection did). Now only the call that stalls waits.</li>
 <li>A <code>delete</code>, overwrite, <code>pop</code>, <code>incr</code> or culling <code>set</code> of a large value returns before its old file is gone. The file is unlinked by one native thread per process, which stops for every <code>fork()</code> (CPython never warns about forking a multi-threaded process) and starts again after it. The row is gone when the call returns, so the value is never read again; a directory listing can show the file for a moment (D-070). <code>close()</code>, <code>clear()</code>, <code>check()</code> and interpreter exit wait for a cache’s queued unlinks, with a deadline. A spilled <code>delete</code> behind four busy threads took 27 ms when it had to win the interpreter back after its unlink, and now takes 0.04 ms.</li>
@@ -579,14 +613,14 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>A memoized call with positional arguments only, on a function decorated without <code>typed</code> or <code>ignore</code>, builds its key directly: a cache hit spends about 100 ns in the wrapper instead of about 400 (1.19 µs a hit against 1.50 on 3.14, on an Apple M5 Max). The key is the same tuple as before, so entries memoized by earlier versions are still found. Calls with keyword arguments build their key as before.</li>
 </ul>
 </section>
-<section id="fixed-1" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-1">Fixed</h3>
+<section id="fixed-2" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-2">Fixed</h3>
 <ul>
 <li>In a process forked without Python’s at-fork hooks (a C-level <code>fork()</code>: uWSGI’s workers by default, or an extension’s own), background maintenance never ran, since the child took its parent’s thread for its own, and an <code>os.fork()</code> or a <code>multiprocessing</code> start in that child then crashed it (<code>SIGTRAP</code> on macOS) trying to stop a thread that wasn’t there. The library’s threads now record the process they belong to, and such a child starts its own. In every release since 0.3.5, which brought background maintenance.</li>
 </ul>
 </section>
-<section id="documentation-1" class="level3">
-<h3 class="anchored" data-anchor-id="documentation-1">Documentation</h3>
+<section id="documentation-2" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-2">Documentation</h3>
 <ul>
 <li>Corrected: why a plain <code>Cache</code> slows past two or three worker processes is now measured, not guessed. The operating system serializes the shared lock every WAL read takes on the <code>-shm</code> file when several processes take it on one file: a loop that only takes and releases that lock falls the same way, and so do Python’s <code>sqlite3</code> module and diskcache’s plain <code>Cache</code>. It’s severe on macOS; on an x86-64 Linux host a plain <code>Cache</code> keeps climbing and only bends past 4 processes. <code>FanoutCache</code> is still the answer (<code>bench/results/read-sentinel-2026-11-24.md</code>).</li>
 </ul>
@@ -596,8 +630,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.5.8</h1>
 <p><em>2026-11-21</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.5.8">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are. One behavior change, for a child process forked at the wrong moment, and fixes from the same review as 0.4.7 that touch the engine’s core.</p>
-<section id="changed-2" class="level3">
-<h3 class="anchored" data-anchor-id="changed-2">Changed</h3>
+<section id="changed-3" class="level3">
+<h3 class="anchored" data-anchor-id="changed-3">Changed</h3>
 <ul>
 <li><strong>A child forked inside a transaction, or from inside a cache call that has its connection out, can’t use that cache at all.</strong> Every call on it in that child raises the new <code>ForkedInsideTransactionError</code>, a <code>RuntimeError</code>, at once, reads included, for the life of the process, on a <code>durable=True</code> handle too; <code>close()</code> still works, other caches are unaffected, and on a <code>FanoutCache</code> only the shard involved is refused. Before, a child forked inside <code>with cache.transact():</code> could still read, and one forked from a pickle hook or a <code>decode</code> function reading a small value inside a call could read and write. Both were unsafe: such a child holds none of the file locks SQLite believes it holds, so once the parent closed, its reads went stale and its <code>set</code> calls returned <code>True</code> and were lost, with no error and nothing for <code>check()</code> to find. Fork before or after the block, or start workers with <code>spawn</code> or <code>forkserver</code> (D-020; see <a href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/concurrency-and-forks.html#forking-from-inside-your-own-transaction">Concurrency and forks</a>). The child logs one warning on the <code>diskcache_oxide</code> logger naming the directories.</li>
 <li>A <code>Caches</code> lookup and a <code>durable=True</code> Django alias raise <code>ForkedInsideTransactionError</code> in such a child, where any other failed open hands out a <code>NullCache</code> and retries. No retry can help that child, and a silent <code>NullCache</code> would hide a fork in the wrong place for the life of the worker.</li>
@@ -605,8 +639,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li>The error <code>this database can't be written in a process forked inside a transaction</code> is gone: that child now gets the error above for every call.</li>
 </ul>
 </section>
-<section id="fixed-2" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-2">Fixed</h3>
+<section id="fixed-3" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-3">Fixed</h3>
 <ul>
 <li>Another library’s before-fork hook that used a cache (one registered before <code>diskcache_oxide</code> was imported, so it runs after ours) left its connection open across the fork, and the child then lost its writes once the parent closed. A connection given back between the fork hooks is closed now, and that child works.</li>
 <li>A child forked while another thread was leaving the forking thread’s transaction (<code>__exit__</code> called from a second thread) kept a lock level nothing could release: <code>os.fork()</code> from another thread of that child hung, and leaving the block there waited out the timeout. It raises <code>RuntimeError</code> at once now, and later forks go ahead.</li>
@@ -628,8 +662,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.4.7</h1>
 <p><em>2026-11-19</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.4.7">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 and later open as they are. Fixes from a bug, race and security review of 0.4.6.</p>
-<section id="fixed-3" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-3">Fixed</h3>
+<section id="fixed-4" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-4">Fixed</h3>
 <ul>
 <li><code>DjangoCache.delete_many</code> under <code>durable=True</code> no longer stops at a missing key once the batch has run for half a lock wait, which left every key after it undeleted on a healthy cache (with the default 1.0 s lock wait, any missing key after the first half second of a long batch; with a lock wait of 0, the first missing key). <code>set_many</code> had the same flaw for a key that failed at once: it and every key after it were returned as not stored without being tried. Both now stop only at a call that itself waited half a lock wait, which is what a held lock looks like, and with a lock wait of 0 they try every key.</li>
 <li><code>pull()</code> on a <code>timeout=0</code> handle with <code>on_decode_error='miss'</code> raised <code>Timeout</code> after removing an unreadable item from the front of the queue, although nothing held the lock, and so did any handle whose timeout ran out just as the item was removed. It now goes on to the next item, as documented; only a puller that loses a race with no time left raises <code>Timeout</code>.</li>
@@ -644,22 +678,22 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p><em>2026-11-19</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.4.6">GitHub</a></p>
 <p>No format change: caches made by 0.3.5 open as they are.</p>
 <p><strong>A Django cache backend.</strong> <code>'BACKEND': 'diskcache_oxide.DjangoCache'</code> runs Django’s cache framework on diskcache-oxide: the low-level API, the per-view and per-site cache, template fragments and the cache session engines, with every worker process sharing one cache on disk and <code>add()</code> and <code>incr()</code> atomic across processes. It passes Django’s own cache tests (<code>BaseCacheTests</code>, the middleware, template-response and i18n tests, and the cache and cached_db session tests) from the source of Django 5.2, 6.0 and 6.1, on Python 3.14 and 3.14t, and 6.1 on 3.15 and 3.15t. <code>OPTIONS</code> takes <code>Cache</code>’s keywords by their own names, and <code>shards</code> makes the alias a <code>FanoutCache</code>. Its defaults differ from <code>Cache</code>’s where Django needs them to: a 1.0 s lock wait, and <code>pickle=True</code>, since Django caches responses, <code>SafeString</code>s and model instances. Errors raise unless <code>OPTIONS['durable']</code> is set; a durable alias for the cache or cached_db session engine is refused. See the new Django cache backend page.</p>
-<section id="added-1" class="level3">
-<h3 class="anchored" data-anchor-id="added-1">Added</h3>
+<section id="added-2" class="level3">
+<h3 class="anchored" data-anchor-id="added-2">Added</h3>
 <ul>
 <li><code>diskcache_oxide.DjangoCache</code>, loaded on first use, so <code>import diskcache_oxide</code> still never imports Django. Beyond Django’s API it has <code>tag=</code> on <code>set</code> and <code>add</code>, <code>evict(tag)</code>, <code>pop</code>, <code>expire()</code>, <code>cull()</code>, <code>stats()</code>, <code>maintenance_stats()</code>, <code>check()</code> and <code>cache</code>, the <code>Cache</code> underneath; <code>diskcache_oxide.djangocache.close_all()</code> releases every handle it opened (it runs by itself when <code>override_settings</code> changes <code>CACHES</code>).</li>
 <li>The <code>django</code> extra, <code>pip install 'diskcache-oxide[django]'</code>, which asks for Django 5.2 or newer.</li>
 <li><code>examples/django/</code>, a Django project on two aliases (pages durable, sessions and counters plain) under gunicorn, with its tests.</li>
 </ul>
 </section>
-<section id="fixed-4" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-4">Fixed</h3>
+<section id="fixed-5" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-5">Fixed</h3>
 <ul>
 <li>A value holding a lone surrogate inside it, such as <code>{'q': '\ud800'}</code> (one can arrive in a JSON body and end up in a session), is now pickled under <code>pickle=True</code>, as diskcache stores it, instead of raising <code>UnicodeEncodeError</code> at <code>set</code>. Without pickle it still raises, and a lone surrogate in a top-level <code>str</code> still raises either way, as it does in diskcache. Values the serializer could already store are written exactly as before.</li>
 </ul>
 </section>
-<section id="documentation-2" class="level3">
-<h3 class="anchored" data-anchor-id="documentation-2">Documentation</h3>
+<section id="documentation-3" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-3">Documentation</h3>
 <ul>
 <li>An “Example apps” section: walkthroughs of the FastAPI example (<code>examples/webapp</code>) and the Django example (<code>examples/django</code>), file by file.</li>
 <li>The Django page has measured numbers: reads, writes, worker processes and threads against diskcache’s backend and Django’s own <code>FileBasedCache</code>, <code>DatabaseCache</code> and <code>LocMemCache</code> (<code>bench/django.py</code>), and why <code>aget</code> hops to a thread though the read is faster than the hop.</li>
@@ -673,8 +707,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <p><em>2026-11-16</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.3.5">GitHub</a></p>
 <p><strong>Upgrades across a format change no longer fail.</strong> A cache directory that holds a cache in another on-disk format (made by an older release, or by a newer one before a rollback) now opens a new, empty cache in its subdirectory <code>diskcache-oxide-format-N</code>, N being this release’s format (3), instead of raising <code>FormatMismatchError</code>, and logs a warning on the <code>diskcache_oxide</code> logger once per process. Of the other format’s cache, only its format is read, and its contents are never changed (if that read is the last connection to close on it, SQLite may checkpoint its write-ahead log into the database file, which changes no data). Once the subdirectory exists, every later open uses it. A <code>FanoutCache</code> moves as a whole. This release keeps format 3, so caches made by 0.2.3 open where they are, warm; a cache still at format 2 (0.1.2) opens <code>diskcache-oxide-format-3</code> beside it. See “Upgrading across a format change” in the recipes.</p>
 <p><strong>Caches look after themselves.</strong> One small thread per process now does each open cache’s housekeeping in the background, every 5 minutes by default: it removes expired entries and their files, trims a cache left over <code>size_limit</code> (<code>cull_limit</code> entries at a time; never under <code>eviction_policy='none'</code> or with <code>cull_limit=0</code>), checkpoints a write-ahead log grown past half of <code>wal_size_limit</code>, and hourly clears temporary files a killed writer left and empty value folders, <code>FanoutCache</code> shards included. There’s no longer an <code>expire()</code> to schedule. The caches in a process take turns across the interval, and the processes sharing a cache take turns through two new rows in its <code>settings</code> table (no format change: older releases ignore them). It never waits for a lock and holds the write lock only for short chunks, so requests don’t notice it, and it stops for every <code>os.fork()</code> and starts again after, so Python never warns about forking a multi-threaded process. A cache opened with <code>clock=</code> gets none. Pass <code>maintenance_interval=0</code>, on every handle the process opens on it, for a cache this process must never write, such as a read-only replica: even a tidy cache is written once an hour to coordinate the processes (D-061).</p>
-<section id="added-2" class="level3">
-<h3 class="anchored" data-anchor-id="added-2">Added</h3>
+<section id="added-3" class="level3">
+<h3 class="anchored" data-anchor-id="added-3">Added</h3>
 <ul>
 <li><p><code>maintenance_interval=</code> on <code>Cache</code>, <code>FanoutCache</code>, <code>Caches</code> and <code>Caches.register</code>: seconds between background maintenance turns for the cache in this process (default 300, 0 for off, 1 second to a day). Per process, not stored in the cache; the shortest any open handle asked for wins.</p></li>
 <li><p><code>maintenance_stats()</code> on <code>Cache</code>, <code>FanoutCache</code> and <code>NullCache</code>, returning a <code>MaintenanceStats</code> dict (<code>interval</code>, <code>turns</code>, <code>removed</code>, <code>failures</code>, <code>last_error</code>); <code>Caches.stats()</code> carries it as <code>CacheStats.maintenance</code>. A failure is also logged once per streak, as a WARNING on the <code>diskcache_oxide</code> logger, by the next single-key call on the cache.</p></li>
@@ -683,8 +717,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><p>Windows on x86_64, with wheels for CPython 3.14, 3.14t, 3.15 and 3.15t. The API and the on-disk format are the same; caches made on macOS or Linux aren’t affected. Windows has no <code>fork()</code>, so the fork guarantees are Unix-only. Getting started has a new Windows section: an open cache’s directory can’t be deleted, new directories inherit their parent’s permissions, and a value file another program holds past about 50 ms of retries is left until <code>check(fix=True)</code> removes it, an hour after it was written. SQLite uses its own Win32 mutexes there (<code>_sqlite_mutex_status()</code> reports <code>'native'</code>).</p></li>
 </ul>
 </section>
-<section id="changed-3" class="level3">
-<h3 class="anchored" data-anchor-id="changed-3">Changed</h3>
+<section id="changed-4" class="level3">
+<h3 class="anchored" data-anchor-id="changed-4">Changed</h3>
 <ul>
 <li><p>The <code>CacheLike</code> protocol gained <code>maintenance_stats()</code>, so a hand-written fake checked with <code>isinstance(x, CacheLike)</code> needs it too.</p></li>
 <li><p>An explicit <code>expire()</code> or <code>cull()</code> can return less than it did, since background maintenance may have removed the rows first, and <code>volume()</code> and the write-ahead log’s size can change between calls.</p></li>
@@ -694,8 +728,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><p><code>len()</code>, <code>iterkeys()</code>, <code>iter()</code> and <code>reversed()</code> leave out an entry the moment it expires, as <code>get</code> and <code>in</code> already did, on <code>Cache</code> and <code>FanoutCache</code> (D-060). Before, an expired entry was counted and listed until a <code>set()</code>, <code>expire()</code> or <code>cull()</code> removed its row, so a cache that’s mostly read could report entries nobody could read. Nothing is written by the check; the rows and their space, in <code>volume()</code>, stay until something removes them: a <code>set()</code>, <code>expire()</code> or <code>cull()</code>, or background maintenance, which frees a mostly-read cache’s space within its interval (D-061). <code>len()</code> now also counts the expired rows not yet removed, through the expiry index, so it costs a little more while such rows are waiting.</p></li>
 </ul>
 </section>
-<section id="fixed-5" class="level3">
-<h3 class="anchored" data-anchor-id="fixed-5">Fixed</h3>
+<section id="fixed-6" class="level3">
+<h3 class="anchored" data-anchor-id="fixed-6">Fixed</h3>
 <ul>
 <li><code>import diskcache_oxide</code> no longer calls <code>os.register_at_fork</code> where it doesn’t exist.</li>
 <li>A value file that hits a full quota (<code>EDQUOT</code>) now raises <code>OSError</code> with <code>errno.ENOSPC</code>, as a full disk does, since a full disk is recognized by the error’s kind rather than one Unix error number.</li>
@@ -703,8 +737,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>iter(cache)</code> and <code>reversed(cache)</code> no longer sort the whole table for every page of keys. Without SQLite statistics, the planner read insertion order through the key index and sorted it, so walking a large cache took time in proportion to its size for every 512 keys (about 2 s for 200,000 entries on an M5 Max, now 22 ms); each page now seeks on the row id.</li>
 </ul>
 </section>
-<section id="documentation-3" class="level3">
-<h3 class="anchored" data-anchor-id="documentation-3">Documentation</h3>
+<section id="documentation-4" class="level3">
+<h3 class="anchored" data-anchor-id="documentation-4">Documentation</h3>
 <ul>
 <li>An example app in <code>examples/webapp</code>: a FastAPI app with gunicorn, a background worker and Docker Compose, built the way the docs recommend, with tests that run it as real processes. Every page shows which cache reads served it.</li>
 <li>One recommended production setup throughout the docs: a durable <code>Caches</code> registry with <code>timeout=1.0</code> for data that can be rebuilt, and state (sessions, job claims, locks, queues) in plain caches opened directly, with eviction off, under one <code>/var/lib/my-app</code> directory. The Caches guide explains why state never goes through the registry.</li>
@@ -718,8 +752,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.2.3</h1>
 <p><em>2026-11-12</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.2.3">GitHub</a></p>
 <p><strong>Delete your caches when you upgrade.</strong> This release changes the on-disk format (format 3, for tags and the eviction policy). Opening a cache made by 0.1.2 raises <code>FormatMismatchError</code>, naming the database: stop every process using the cache, delete its directory (a FanoutCache’s whole root, never one shard), and it’s recreated empty on the next open. 0.1.2 refuses a format-3 cache the same way, and neither version writes anything into the other’s. A 0.1.2 worker still running when its cache is deleted and recreated can’t change the new one either: once it opens the new file, its writes, deletes and maintenance calls fail with “no such table” (only a <code>touch</code> gets through), because format 3 renames the table they all use.</p>
-<section id="added-3" class="level3">
-<h3 class="anchored" data-anchor-id="added-3">Added</h3>
+<section id="added-4" class="level3">
+<h3 class="anchored" data-anchor-id="added-4">Added</h3>
 <ul>
 <li>Keys of every native type: <code>bytes</code>, <code>int</code> (64-bit), <code>float</code>, <code>bool</code>, <code>None</code>, and tuples of those, nested up to 32 deep, beside <code>str</code>. They’re never pickled and compare by exact type, so <code>1</code>, <code>1.0</code> and <code>True</code> are three keys. <code>iterkeys()</code> lists <code>str</code> keys first, then the other types in a fixed order; <code>iterkeys(prefix=...)</code> lists <code>str</code> keys only. A FanoutCache routes every key type. Type checkers see <code>diskcache_oxide.Key</code>.</li>
 <li><code>memoize(name=None, typed=False, expire=None, tag=None, ignore=())</code> on <code>Cache</code>, <code>FanoutCache</code> and <code>NullCache</code>, as diskcache’s, with the same keys, so <code>f.__cache_key__(...)</code> returns the tuple diskcache would. Every argument must be a key type, checked before the function runs; <code>typed=True</code> stores type names. <code>Memoized</code> and <code>Memoizer</code> type the wrapper.</li>
@@ -736,8 +770,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <li><code>retry=True</code> (keyword-only) on <code>get</code>, <code>set</code>, <code>add</code>, <code>delete</code>, <code>pop</code>, <code>touch</code>, <code>incr</code>, <code>decr</code>, <code>expire</code>, <code>cull</code>, <code>clear</code> and <code>evict</code>: this cache’s own <code>Timeout</code> is retried until the call gets through, even on a <code>durable=True</code> handle; one raised by your code (a hook, a <code>clock</code>) is not. A retried <code>expire</code>, <code>cull</code>, <code>clear</code> or <code>evict</code> returns everything it removed.</li>
 </ul>
 </section>
-<section id="changed-4" class="level3">
-<h3 class="anchored" data-anchor-id="changed-4">Changed</h3>
+<section id="changed-5" class="level3">
+<h3 class="anchored" data-anchor-id="changed-5">Changed</h3>
 <ul>
 <li>Iterating a cache is typed <code>Iterator[Key]</code> rather than <code>Iterator[str]</code>, since keys can now be other types; <code>iterkeys(prefix=...)</code> is still <code>Iterator[str]</code>. Type-checked code that treats every iterated key as a <code>str</code> needs a narrowing (<code>isinstance(key, str)</code>).</li>
 <li>The <code>TypeError</code> for a key of the wrong type now names the types that are accepted.</li>
@@ -751,8 +785,8 @@ body.quarto-dark .dco-chart{--dco-s1:#3987e5;--dco-s2:#d95926;--dco-s3:#199e70;-
 <h1 class="changelog-version">v0.1.2</h1>
 <p><em>2026-11-09</em> · <a href="https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v0.1.2">GitHub</a></p>
 <p>The first release: diskcache’s <code>Cache</code> API on a Rust engine and SQLite storage, shared safely by threads, processes and <code>fork()</code>, on CPython 3.14 and 3.15 including the free-threaded builds. Wheels for macOS on Apple Silicon and Linux (glibc) on x86_64 and aarch64.</p>
-<section id="added-4" class="level3">
-<h3 class="anchored" data-anchor-id="added-4">Added</h3>
+<section id="added-5" class="level3">
+<h3 class="anchored" data-anchor-id="added-5">Added</h3>
 <ul>
 <li><code>Cache</code>, API compatible with diskcache 5.6.3’s <code>Cache</code>: <code>get</code>, <code>set</code>, <code>add</code>, <code>incr</code>/<code>decr</code>, <code>pop</code>, <code>delete</code>, <code>touch</code>, <code>expire</code>, <code>cull</code>, <code>clear</code>, <code>iterkeys</code>, <code>len</code>, <code>volume</code>, size limits with least-recently-stored eviction, and the mapping methods. It passes a conformance suite run against diskcache itself, apart from the <a href="https://mkennedy.codes/docs/diskcache-oxide/user-guide/divergences.html">documented divergences</a>.</li>
 <li><code>FanoutCache</code>, which shards keys over several databases so many writing processes don’t queue on one write lock.</li>

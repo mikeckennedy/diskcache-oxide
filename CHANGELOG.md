@@ -4,6 +4,8 @@ All notable changes to diskcache-oxide are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-21
+
 No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.11 and on this release share one cache through a rolling deploy. **Two changes can break working code:** `FanoutCache(path, 4)` now raises `TypeError`, and a hand-written cache typed or checked as `CacheLike` needs a `durable_stats()` method. Both are under Changed.
 
 ### Added
@@ -233,7 +235,8 @@ The first release: diskcache's `Cache` API on a Rust engine and SQLite storage, 
 
 Development before this release, including the `0.1.0.dev` builds (`0.1.0.dev1` was yanked from PyPI), is in the git history. A `0.1.0` and a `0.1.1` were built and verified but never published: new tests found two bugs just before the first upload and a third (a size-limited cache evicting entries it had room for) just before the second, each fixed first, so `0.1.2` is the first release on PyPI. `0.1.1` ran in production at Talk Python in the meantime. The `0.0.1` on PyPI is a name placeholder with no code.
 
-[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.11...HEAD
+[Unreleased]: https://github.com/mikeckennedy/diskcache-oxide/compare/v1.0.12...HEAD
+[1.0.12]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.11...v1.0.12
 [0.6.11]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.6.10...v0.6.11
 [0.6.10]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.5.8...v0.6.10
 [0.5.8]: https://github.com/mikeckennedy/diskcache-oxide/compare/v0.4.7...v0.5.8
