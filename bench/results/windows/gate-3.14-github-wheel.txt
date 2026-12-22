@@ -1,0 +1,54 @@
+# Plan 39, step 5 on Windows, 2026-12-21: Michael's desktop (host AlienwareRaceSim), on AC power, nothing else heavy running. diskcache-oxide 0.6.11, the cp314 win_amd64 PGO wheel GitHub built in the rehearsal (release-build run 50681612961, commit 19fc6bb9), installed from TestPyPI into a venv of its own; bench/ at 8e7703c2 (read_procs on os.times). Compare with gate-3.14.txt, a local editable build without PGO from 2026-11-12.
+round 1/4: diskcache done
+round 1/4: oxide done
+round 1/4: scaling done
+round 2/4: diskcache done
+round 2/4: oxide done
+round 2/4: scaling done
+round 3/4: diskcache done
+round 3/4: oxide done
+round 3/4: scaling done
+round 4/4: diskcache done
+round 4/4: oxide done
+round 4/4: scaling done
+
+Python 3.14.10 (GIL), 4 interleaved rounds, tolerance 1.05x
+
+workload                     variant          p50 us / ops  vs diskcache  verdict
+get_hit_small                diskcache               6.895
+get_hit_small                oxide                   3.449         0.50x  pass (target <= 0.55x)
+get_miss                     diskcache               5.498
+get_miss                     oxide                   3.036         0.55x  pass
+get_hit_small_dict           diskcache               9.594
+get_hit_small_dict           oxide                   4.646         0.48x  pass
+set_small                    diskcache              92.575
+set_small                    oxide                  60.363         0.65x  pass (target <= 0.85x)
+get_random_wide              diskcache              15.102
+get_random_wide              oxide                  14.400         0.95x  pass
+threads_99to1 x1             diskcache         113,886.649
+threads_99to1 x1             oxide             187,271.198         1.64x  pass
+threads_99to1 x2             diskcache          73,749.139
+threads_99to1 x2             oxide             182,467.426         2.47x  pass
+threads_99to1 x4             diskcache          56,071.031
+threads_99to1 x4             oxide             181,528.290         3.24x  pass
+threads_99to1 x8             diskcache          42,010.739
+threads_99to1 x8             oxide             180,700.619         4.30x  pass
+threads_1000to1 x1           diskcache         125,221.473
+threads_1000to1 x1           oxide             209,376.307         1.67x  pass
+threads_1000to1 x2           diskcache          70,640.238
+threads_1000to1 x2           oxide             202,813.615         2.87x  pass
+threads_1000to1 x4           diskcache          48,760.483
+threads_1000to1 x4           oxide             201,981.266         4.14x  pass
+threads_1000to1 x8           diskcache          28,576.577
+threads_1000to1 x8           oxide             201,303.273         7.04x  pass
+
+oxide scaling on AlienwareRaceSim (no floors for this machine, so no verdict): median calls a second, and the ratio to 1
+
+processes oxide Cache                    x1      170,563
+processes oxide Cache                    x2      316,578   1.86x
+processes oxide Cache                    x4      558,013   3.27x
+processes oxide FanoutCache(8)           x1      185,590
+processes oxide FanoutCache(8)           x2      353,442   1.90x
+processes oxide FanoutCache(8)           x4      640,983   3.45x
+
+oxide: GO (scaling not judged: no floors for 'AlienwareRaceSim')

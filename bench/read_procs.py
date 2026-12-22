@@ -38,7 +38,6 @@ import os
 import platform
 import queue
 import random
-import resource
 import shutil
 import sqlite3
 import statistics
@@ -193,8 +192,8 @@ def read_loop(cache: Any, seed: int, stop: Any, keys: list[str], writes: int, va
 
 
 def cpu_times() -> tuple[float, float]:
-    usage = resource.getrusage(resource.RUSAGE_SELF)
-    return usage.ru_utime, usage.ru_stime
+    times = os.times()  # this process's user and system CPU seconds; resource.getrusage has no Windows
+    return times.user, times.system
 
 
 def worker(
