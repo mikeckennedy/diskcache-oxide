@@ -46,7 +46,7 @@ class MaintenanceStats(TypedDict):
 
 
 class DurableStats(TypedDict):
-    """The failures `durable=True` has answered as a miss on one handle: `durable_stats()`.
+    """The failures `durable=True` has answered as a miss or False on one handle: `durable_stats()`.
 
     `busy` and `broken` count by operation (`'get'`, `'set'`, `'delete'` and so on; `key in cache` is
     `'in'`): `busy` is a lock or a fork that outlasted `timeout`, `broken` everything else (a full

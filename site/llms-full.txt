@@ -3487,7 +3487,7 @@ which turns found work and couldn't get to it (another connection kept the write
 
 DurableStats
 
-The failures `durable=True` has answered as a miss on one handle: `durable_stats()`.
+The failures `durable=True` has answered as a miss or False on one handle: `durable_stats()`.
 
 
 `busy` and `broken` count by operation (`'get'`, `'set'`, `'delete'` and so on; `key in cache` is

@@ -63,7 +63,7 @@ One cache's numbers, for an admin page. `error` says why it couldn't be read, if
 How background maintenance has gone on a cache in this process: `maintenance_stats()`.
 
 [DurableStats](DurableStats.md#diskcache_oxide.DurableStats)  
-The failures `durable=True` has answered as a miss on one handle: `durable_stats()`.
+The failures `durable=True` has answered as a miss or False on one handle: `durable_stats()`.
 
 ## Errors
 

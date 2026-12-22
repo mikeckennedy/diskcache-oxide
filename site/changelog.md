@@ -6,7 +6,7 @@ This changelog is generated automatically from [GitHub Releases](https://github.
 
 *2026-12-21* · [GitHub](https://github.com/mikeckennedy/diskcache-oxide/releases/tag/v1.0.12)
 
-No format change: caches made by 0.3.5 and later open as they are, warm, and workers on 0.6.11 and on this release share one cache through a rolling deploy. **Two changes can break working code:** `FanoutCache(path, 4)` now raises `TypeError`, and a hand-written cache typed or checked as `CacheLike` needs a `durable_stats()` method. Both are under Changed.
+No format change: caches made by 0.2.3 and later open as they are, warm, and workers on 0.6.11 and on this release share one cache through a rolling deploy. **Two changes can break working code:** `FanoutCache(path, 4)` now raises `TypeError`, and a hand-written cache typed or checked as `CacheLike` needs a `durable_stats()` method. Both are under Changed.
 
 #### Added
 
@@ -21,6 +21,10 @@ No format change: caches made by 0.3.5 and later open as they are, warm, and wor
 
 - **Breaking:** `FanoutCache` takes only its directory by position. `FanoutCache(path, 4)` now raises `TypeError`; in diskcache it means 4 shards, and here it used to open 8 shards with a 4-second timeout. Write `shards=4` or `timeout=4`.
 - **Breaking for a hand-written cache:** the `CacheLike` protocol has `durable_stats()`, so a fake typed or checked as `CacheLike` needs it too. `NullCache` has it.
+
+#### Build
+
+- The wheels and the source distribution are built and published by GitHub Actions, from a `release` branch and a `v*` tag, with PyPI's trusted publishing: no upload token, and each file carries a PyPI attestation naming this repository and its workflow.
 
 #### Documentation
 

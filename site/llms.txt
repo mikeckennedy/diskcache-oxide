@@ -314,7 +314,7 @@ Measured against the defunct python-diskcache 5.6.3 (last release August 2023), 
 - [Caches](https://mkennedy.codes/docs/diskcache-oxide/reference/Caches.html): A registry of named caches under one base directory
 - [CacheStats](https://mkennedy.codes/docs/diskcache-oxide/reference/CacheStats.html): One cache's numbers, for an admin page. `error` says why it couldn't be read, if it couldn't
 - [MaintenanceStats](https://mkennedy.codes/docs/diskcache-oxide/reference/MaintenanceStats.html): How background maintenance has gone on a cache in this process: `maintenance_stats()`
-- [DurableStats](https://mkennedy.codes/docs/diskcache-oxide/reference/DurableStats.html): The failures `durable=True` has answered as a miss on one handle: `durable_stats()`
+- [DurableStats](https://mkennedy.codes/docs/diskcache-oxide/reference/DurableStats.html): The failures `durable=True` has answered as a miss or False on one handle: `durable_stats()`
 
 #### Caches Methods
 > Methods for the Caches class

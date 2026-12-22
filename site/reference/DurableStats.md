@@ -1,6 +1,6 @@
 # DurableStats
 
-The failures `durable=True` has answered as a miss on one handle: `durable_stats()`.
+The failures `durable=True` has answered as a miss or False on one handle: `durable_stats()`.
 
 Usage
 
